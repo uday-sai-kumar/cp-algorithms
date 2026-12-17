@@ -404,7 +404,8 @@ def with_dry_run(source, steps, panel_id, heading_level, language_label):
     heading = f"h{heading_level}"
     return (f'<a class="code-dry-run-link" href="#{target}" '
             f'aria-label="Jump to the {language_label} dry run">Jump to dry run</a>'
-            f'{source}<section class="code-dry-run prose" id="{target}" aria-labelledby="{target}-title">'
+            f'{source}<section class="code-dry-run prose" id="{target}" tabindex="-1" '
+            f'aria-labelledby="{target}-title">'
             f'<{heading} id="{target}-title">{language_label} step-by-step dry run</{heading}>'
             f'{steps}</section>')
 

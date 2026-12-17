@@ -248,7 +248,17 @@ if (codeTabGroups.size) {
   });
   document.addEventListener("click", event => {
     const link = event.target instanceof Element && event.target.closest('a[href^="#"]');
-    if (link && link.hash === window.location.hash) revealCodeTarget();
+    if (!link || event.defaultPrevented) return;
+    const unmodifiedClick = event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    if (link.classList.contains("code-dry-run-link") && unmodifiedClick) {
+      event.preventDefault();
+      // A queued hashchange could replace a tab selection made immediately after the jump.
+      if (link.hash !== window.location.hash) window.history.pushState(null, "", link.hash);
+      revealCodeTarget();
+      document.getElementById(link.hash.slice(1))?.focus({ preventScroll: true });
+    } else if (link.hash === window.location.hash) {
+      revealCodeTarget();
+    }
   });
 }
 
