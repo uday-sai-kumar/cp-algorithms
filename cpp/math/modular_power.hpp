@@ -35,6 +35,7 @@ inline std::uint64_t mul_mod(std::uint64_t a, std::uint64_t b,
     return result;
 }
 
+// docs:begin modular-power-iterative
 inline std::uint64_t pow_mod(std::uint64_t base, std::uint64_t exponent,
                               std::uint64_t modulus) {
     if (modulus == 0) throw std::invalid_argument("zero modulus");
@@ -46,7 +47,9 @@ inline std::uint64_t pow_mod(std::uint64_t base, std::uint64_t exponent,
     }
     return answer;
 }
+// docs:end modular-power-iterative
 
+// docs:begin modular-power-recursive
 inline std::uint64_t pow_mod_recursive(std::uint64_t base,
                                         std::uint64_t exponent,
                                         std::uint64_t modulus) {
@@ -56,4 +59,6 @@ inline std::uint64_t pow_mod_recursive(std::uint64_t base,
     const auto square = mul_mod(half, half, modulus);
     return exponent & 1 ? mul_mod(square, base, modulus) : square;
 }
+// docs:end modular-power-recursive
+
 }  // namespace cp

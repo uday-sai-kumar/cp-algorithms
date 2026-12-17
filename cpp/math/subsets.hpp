@@ -2,7 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <numeric>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace cp {
@@ -60,4 +62,38 @@ inline bool next_combination(std::vector<std::size_t>& selection, std::size_t n)
     }
     return false;
 }
+// docs:begin combinations-iterative
+template<class Visitor>
+void for_each_combination_iterative(std::size_t n, std::size_t k, Visitor visit) {
+    if (k > n) return;
+    std::vector<std::size_t> selection(k);
+    std::iota(selection.begin(), selection.end(), std::size_t{0});
+    do {
+        visit(std::as_const(selection));
+    } while (next_combination(selection, n));
+}
+// docs:end combinations-iterative
+
+// docs:begin combinations-recursive
+template<class Visitor>
+void for_each_combination_recursive(std::size_t n, std::size_t k, Visitor visit) {
+    if (k > n) return;
+    std::vector<std::size_t> selection;
+    selection.reserve(k);
+    auto enumerate = [&](auto&& self, std::size_t first) -> void {
+        const auto remaining = k - selection.size();
+        if (remaining == 0) {
+            visit(std::as_const(selection));
+            return;
+        }
+        for (auto pick = first; pick <= n - remaining; ++pick) {
+            selection.push_back(pick);
+            self(self, pick + 1);
+            selection.pop_back();
+        }
+    };
+    enumerate(enumerate, 0);
+}
+// docs:end combinations-recursive
+
 }  // namespace cp

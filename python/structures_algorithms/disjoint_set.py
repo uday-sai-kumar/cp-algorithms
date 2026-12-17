@@ -9,6 +9,7 @@ class DisjointSet:
         self._size = [1] * size
         self._components = size
 
+    # docs:begin find-root-iterative
     def find(self, vertex: int) -> int:
         if not 0 <= vertex < len(self._parent):
             raise IndexError("invalid vertex")
@@ -16,6 +17,16 @@ class DisjointSet:
             self._parent[vertex] = self._parent[self._parent[vertex]]
             vertex = self._parent[vertex]
         return vertex
+    # docs:end find-root-iterative
+
+    # docs:begin find-root-recursive
+    def find_recursive(self, vertex: int) -> int:
+        if not 0 <= vertex < len(self._parent):
+            raise IndexError("invalid vertex")
+        if self._parent[vertex] != vertex:
+            self._parent[vertex] = self.find_recursive(self._parent[vertex])
+        return self._parent[vertex]
+    # docs:end find-root-recursive
 
     def unite(self, a: int, b: int) -> bool:
         a, b = self.find(a), self.find(b)

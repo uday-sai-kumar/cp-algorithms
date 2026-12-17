@@ -64,6 +64,15 @@ inline void crossing(std::span<const unsigned> left, std::span<const unsigned> r
     }
 }
 
+inline void split_crossings(std::span<const unsigned> left, std::span<const unsigned> right,
+                            std::size_t offset, std::vector<RepetitionGroup>& output) {
+    crossing(left, right, offset, false, output);
+    const std::vector<unsigned> reverse_right(right.rbegin(), right.rend());
+    const std::vector<unsigned> reverse_left(left.rbegin(), left.rend());
+    crossing(reverse_right, reverse_left, offset, true, output);
+}
+
+// docs:begin repetition-splits-recursive
 inline void recurse(std::span<const unsigned> symbols, std::size_t offset,
                     std::vector<RepetitionGroup>& output) {
     if (symbols.size() < 2) return;
@@ -72,21 +81,58 @@ inline void recurse(std::span<const unsigned> symbols, std::size_t offset,
     const auto right = symbols.subspan(split);
     recurse(left, offset, output);
     recurse(right, offset + split, output);
-    crossing(left, right, offset, false, output);
-    const std::vector<unsigned> reverse_right(right.rbegin(), right.rend());
-    const std::vector<unsigned> reverse_left(left.rbegin(), left.rend());
-    crossing(reverse_right, reverse_left, offset, true, output);
+    split_crossings(left, right, offset, output);
+}
+// docs:end repetition-splits-recursive
+
+// docs:begin repetition-splits-iterative
+inline void iterate(std::span<const unsigned> symbols, std::size_t offset,
+                    std::vector<RepetitionGroup>& output) {
+    struct Frame {
+        std::span<const unsigned> symbols;
+        std::size_t offset;
+        bool children_done;
+    };
+    std::vector<Frame> stack{{symbols, offset, false}};
+    while (!stack.empty()) {
+        const auto frame = stack.back();
+        stack.pop_back();
+        if (frame.symbols.size() < 2) continue;
+        const auto split = frame.symbols.size() / 2;
+        const auto left = frame.symbols.first(split);
+        const auto right = frame.symbols.subspan(split);
+        if (frame.children_done) {
+            split_crossings(left, right, frame.offset, output);
+            continue;
+        }
+        stack.push_back({frame.symbols, frame.offset, true});
+        stack.push_back({right, frame.offset + split, false});
+        stack.push_back({left, frame.offset, false});
+    }
+}
+// docs:end repetition-splits-iterative
+
+inline std::vector<unsigned> bytes_to_symbols(std::string_view text) {
+    std::vector<unsigned> symbols;
+    symbols.reserve(text.size());
+    for (auto c : text) symbols.push_back(static_cast<unsigned char>(c));
+    return symbols;
 }
 
 }  // namespace repetition_detail
 
 // Each start in [first,last) yields two adjacent equal substrings of length period.
 inline std::vector<RepetitionGroup> tandem_repetition_groups(std::string_view text) {
-    std::vector<unsigned> symbols;
-    symbols.reserve(text.size());
-    for (auto c : text) symbols.push_back(static_cast<unsigned char>(c));
+    const auto symbols = repetition_detail::bytes_to_symbols(text);
     std::vector<RepetitionGroup> output;
     repetition_detail::recurse(symbols, 0, output);
+    return output;
+}
+
+inline std::vector<RepetitionGroup> tandem_repetition_groups_iterative(std::string_view text) {
+    const auto symbols = repetition_detail::bytes_to_symbols(text);
+    std::vector<RepetitionGroup> output;
+    repetition_detail::iterate(symbols, 0, output);
     return output;
 }
 

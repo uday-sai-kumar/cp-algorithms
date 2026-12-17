@@ -26,12 +26,22 @@ public:
         }
     }
 
+    // docs:begin prefix-sum-iterative
     std::int64_t prefix_sum(std::size_t end) const {
         if (end >= tree_.size()) throw std::out_of_range("invalid prefix");
         std::int64_t sum = 0;
         for (; end > 0; end -= lowbit(end)) sum += tree_[end];
         return sum;
     }
+    // docs:end prefix-sum-iterative
+
+    // docs:begin prefix-sum-recursive
+    std::int64_t prefix_sum_recursive(std::size_t end) const {
+        if (end >= tree_.size()) throw std::out_of_range("invalid prefix");
+        if (end == 0) return 0;
+        return tree_[end] + prefix_sum_recursive(end - lowbit(end));
+    }
+    // docs:end prefix-sum-recursive
 
     std::int64_t range_sum(std::size_t left, std::size_t right) const {
         if (left > right) throw std::out_of_range("invalid range");

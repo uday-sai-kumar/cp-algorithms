@@ -36,6 +36,7 @@ def manhattan_diameter(points: Iterable[Point]) -> int:
     return max(max_sum - min_sum, max_diff - min_diff)
 
 
+# docs:begin floor-sum-iterative
 def lattice_floor_sum(n: int, m: int, a: int, b: int) -> int:
     """Sum floor((a*i + b)/m) for the integer positions i in [0, n)."""
     if n < 0 or m <= 0 or a < 0 or b < 0:
@@ -51,3 +52,25 @@ def lattice_floor_sum(n: int, m: int, a: int, b: int) -> int:
         n, b = divmod(upper, m)
         a, m = m, a
     return total
+# docs:end floor-sum-iterative
+
+
+# docs:begin floor-sum-recursive
+def lattice_floor_sum_recursive(n: int, m: int, a: int, b: int) -> int:
+    """Count lattice heights using one smaller denominator per recursive step."""
+    if n < 0 or m <= 0 or a < 0 or b < 0:
+        raise ValueError("invalid floor-sum inputs")
+
+    def sum_terms(count: int, divisor: int, slope: int, intercept: int) -> int:
+        if not count:
+            return 0
+        quotient, slope = divmod(slope, divisor)
+        whole, intercept = divmod(intercept, divisor)
+        terms = count * (count - 1) // 2 * quotient + count * whole
+        next_count, next_intercept = divmod(slope * count + intercept, divisor)
+        if next_count == 0:
+            return terms
+        return terms + sum_terms(next_count, slope, divisor, next_intercept)
+
+    return sum_terms(n, m, a, b)
+# docs:end floor-sum-recursive

@@ -2,9 +2,9 @@ import itertools
 import random
 import unittest
 
-from geometry_algorithms.closest_pair import closest_pair_squared
+from geometry_algorithms.closest_pair import closest_pair_squared, closest_pair_squared_iterative
 from geometry_algorithms.li_chao import AffineLine, LiChaoMin
-from geometry_algorithms.measurements import interval_union_length, lattice_floor_sum, manhattan_diameter
+from geometry_algorithms.measurements import interval_union_length, lattice_floor_sum, lattice_floor_sum_recursive, manhattan_diameter
 from geometry_algorithms.minkowski import minkowski_sum
 from geometry_algorithms.planar_faces import planar_face_walks
 from geometry_algorithms.points import Point, line_intersection, line_through, segment_intersection, segments_intersect, turn
@@ -42,8 +42,9 @@ class GeometryTests(unittest.TestCase):
             points = [Point(rng.randint(-10, 10), rng.randint(-10, 10)) for _ in range(20)]
             other = [Point(rng.randint(-5, 8), rng.randint(-5, 8)) for _ in range(10)]
             pairs = list(itertools.combinations(points, 2))
-            self.assertEqual(closest_pair_squared(points),
-                             min((a.x-b.x)**2 + (a.y-b.y)**2 for a, b in pairs))
+            distance = min((a.x-b.x)**2 + (a.y-b.y)**2 for a, b in pairs)
+            self.assertEqual(closest_pair_squared(points), distance)
+            self.assertEqual(closest_pair_squared_iterative(points), distance)
             self.assertEqual(manhattan_diameter(points),
                              max(abs(a.x-b.x) + abs(a.y-b.y) for a, b in pairs))
             hull = convex_hull(points)
@@ -58,6 +59,7 @@ class GeometryTests(unittest.TestCase):
             self.assertEqual(len(merged), len(expected))
             self.assertEqual(polygon_twice_area(merged), polygon_twice_area(expected))
         self.assertIsNone(closest_pair_squared([Point(0, 0)]))
+        self.assertIsNone(closest_pair_squared_iterative([Point(0, 0)]))
         self.assertEqual(closest_pair_squared([Point(7, 7), Point(7, 7)]), 0)
 
     def test_union_and_li_chao(self):
@@ -67,9 +69,11 @@ class GeometryTests(unittest.TestCase):
         rng = random.Random(2)
         for _ in range(300):
             n, m, a, b = (rng.randrange(20) for _ in range(4))
-            self.assertEqual(lattice_floor_sum(n, m + 1, a, b), sum((a * i + b) // (m + 1) for i in range(n)))
+            expected = sum((a * i + b) // (m + 1) for i in range(n))
+            self.assertEqual(lattice_floor_sum(n, m + 1, a, b), expected)
+            self.assertEqual(lattice_floor_sum_recursive(n, m + 1, a, b), expected)
         xs = list(range(-12, 13, 2))
-        tree = LiChaoMin(xs)
+        tree, iterative = LiChaoMin(xs), LiChaoMin(xs)
         self.assertIsNone(tree.query(0))
         with self.assertRaises(ValueError):
             tree.query(1)
@@ -77,6 +81,9 @@ class GeometryTests(unittest.TestCase):
         for _ in range(50):
             line = AffineLine(rng.randrange(-25, 26), rng.randrange(-100, 101))
             tree.add(line)
+            iterative.add_iterative(line)
             lines.append(line)
             for x in xs:
-                self.assertEqual(tree.query(x), min(line.at(x) for line in lines))
+                expected = min(line.at(x) for line in lines)
+                self.assertEqual(tree.query(x), expected)
+                self.assertEqual(iterative.query(x), expected)

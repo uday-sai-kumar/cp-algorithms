@@ -43,11 +43,46 @@ inline RootedTree root_tree(int n, const std::vector<std::pair<int, int>>& edges
     return tree;
 }
 
+// docs:begin tarjan-lca-walk-iterative
+template<class Finish, class Join>
+void tarjan_walk_iterative(const RootedTree& tree, int root, Finish finish, Join join) {
+    std::vector<std::pair<int, std::size_t>> frames{{root, 0}};
+    while (!frames.empty()) {
+        auto& [vertex, position] = frames.back();
+        const auto& row = tree.graph[vertex];
+        if (position < row.size()) {
+            int next = row[position++];
+            if (next != tree.parent[vertex]) frames.emplace_back(next, 0);
+            continue;
+        }
+        finish(vertex);
+        if (vertex != root) join(tree.parent[vertex], vertex);
+        frames.pop_back();
+    }
+}
+// docs:end tarjan-lca-walk-iterative
+
+// docs:begin tarjan-lca-walk-recursive
+template<class Finish, class Join>
+void tarjan_walk_recursive(const RootedTree& tree, int root, Finish finish, Join join) {
+    const auto visit = [&](const auto& self, int vertex) -> void {
+        for (int next : tree.graph[vertex]) {
+            if (next == tree.parent[vertex]) continue;
+            self(self, next);
+            join(vertex, next);
+        }
+        finish(vertex);
+    };
+    visit(visit, root);
+}
+// docs:end tarjan-lca-walk-recursive
+
 }  // namespace tree_structure_detail
 
 inline std::vector<int> tarjan_offline_lca(
         int n, const std::vector<std::pair<int, int>>& edges,
-        const std::vector<std::pair<int, int>>& queries, int root = 0) {
+        const std::vector<std::pair<int, int>>& queries, int root = 0,
+        bool recursive = false) {
     auto tree = tree_structure_detail::root_tree(n, edges, root);
     std::vector<std::vector<std::pair<int, std::size_t>>> pending(n);
     for (std::size_t i = 0; i < queries.size(); ++i) {
@@ -69,44 +104,66 @@ inline std::vector<int> tarjan_offline_lca(
 
     std::vector<bool> finished(n);
     std::vector<int> answer(queries.size());
-    std::vector<std::pair<int, std::size_t>> frames{{root, 0}};
-    while (!frames.empty()) {
-        auto& [vertex, position] = frames.back();
-        const auto& row = tree.graph[vertex];
-        if (position < row.size()) {
-            int next = row[position++];
-            if (next != tree.parent[vertex]) frames.emplace_back(next, 0);
-            continue;
-        }
-
+    const auto finish = [&](int vertex) {
         finished[vertex] = true;
         for (auto [other, query] : pending[vertex]) {
             if (finished[other]) answer[query] = ancestor[find(other)];
         }
-        int up = tree.parent[vertex];
-        if (vertex != root) {
-            int a = find(up), b = find(vertex);
-            if (size[a] < size[b]) std::swap(a, b);
-            leader[b] = a;
-            size[a] += size[b];
-            ancestor[a] = up;
-        }
-        frames.pop_back();
-    }
+    };
+    const auto join = [&](int up, int child) {
+        int a = find(up), b = find(child);
+        if (size[a] < size[b]) std::swap(a, b);
+        leader[b] = a;
+        size[a] += size[b];
+        ancestor[a] = up;
+    };
+    if (recursive) tree_structure_detail::tarjan_walk_recursive(tree, root, finish, join);
+    else tree_structure_detail::tarjan_walk_iterative(tree, root, finish, join);
     return answer;
 }
 
-// Returns the parent of each original vertex in the centroid tree.
-inline std::vector<int> centroid_decomposition(
-        int n, const std::vector<std::pair<int, int>>& edges) {
-    if (n == 0 && edges.empty()) return {};
-    auto tree = tree_structure_detail::root_tree(n, edges, 0);
-    std::vector<int> parent(n, -1), local_parent(n), size(n);
-    std::vector<bool> removed(n);
+namespace tree_structure_detail {
+
+// docs:begin centroid-decomposition-iterative
+template<class Split>
+void centroid_walk_iterative(const RootedTree& tree, const std::vector<bool>& removed,
+                             Split split) {
     std::vector<std::pair<int, int>> pending{{0, -1}};
     while (!pending.empty()) {
         auto [seed, previous] = pending.back();
         pending.pop_back();
+        int center = split(seed, previous);
+        for (int next : tree.graph[center]) {
+            if (!removed[next]) pending.emplace_back(next, center);
+        }
+    }
+}
+// docs:end centroid-decomposition-iterative
+
+// docs:begin centroid-decomposition-recursive
+template<class Split>
+void centroid_walk_recursive(const RootedTree& tree, const std::vector<bool>& removed,
+                             Split split) {
+    const auto divide = [&](const auto& self, int seed, int previous) -> void {
+        int center = split(seed, previous);
+        for (int next : tree.graph[center]) {
+            if (!removed[next]) self(self, next, center);
+        }
+    };
+    divide(divide, 0, -1);
+}
+// docs:end centroid-decomposition-recursive
+
+}  // namespace tree_structure_detail
+
+// Returns the parent of each original vertex in the centroid tree.
+inline std::vector<int> centroid_decomposition(
+        int n, const std::vector<std::pair<int, int>>& edges, bool recursive = false) {
+    if (n == 0 && edges.empty()) return {};
+    auto tree = tree_structure_detail::root_tree(n, edges, 0);
+    std::vector<int> parent(n, -1), local_parent(n), size(n);
+    std::vector<bool> removed(n);
+    const auto split = [&](int seed, int previous) {
         std::vector<int> component{seed};
         local_parent[seed] = -1;
         for (std::size_t i = 0; i < component.size(); ++i) {
@@ -138,10 +195,10 @@ inline std::vector<int> centroid_decomposition(
         }
         removed[center] = true;
         parent[center] = previous;
-        for (int next : tree.graph[center]) {
-            if (!removed[next]) pending.emplace_back(next, center);
-        }
-    }
+        return center;
+    };
+    if (recursive) tree_structure_detail::centroid_walk_recursive(tree, removed, split);
+    else tree_structure_detail::centroid_walk_iterative(tree, removed, split);
     return parent;
 }
 
@@ -154,7 +211,7 @@ struct TreePathSegment {
 class HeavyLightDecomposition {
 public:
     HeavyLightDecomposition(int n, const std::vector<std::pair<int, int>>& edges,
-                            int root = 0) {
+                            int root = 0, bool recursive = false) {
         auto tree = tree_structure_detail::root_tree(n, edges, root);
         size_.assign(n, 1);
         std::vector<int> heavy(n, -1);
@@ -167,21 +224,8 @@ public:
         }
         head_.resize(n);
         position_.resize(n);
-        std::vector<int> pending{root};
-        while (!pending.empty()) {
-            int head = pending.back();
-            pending.pop_back();
-            for (int vertex = head; vertex != -1; vertex = heavy[vertex]) {
-                head_[vertex] = head;
-                position_[vertex] = static_cast<int>(vertices_.size());
-                vertices_.push_back(vertex);
-                for (int next : tree.graph[vertex]) {
-                    if (next != tree.parent[vertex] && next != heavy[vertex]) {
-                        pending.push_back(next);
-                    }
-                }
-            }
-        }
+        if (recursive) layout_recursive(tree, heavy, root);
+        else layout_iterative(tree, heavy, root);
         parent_ = std::move(tree.parent);
         depth_ = std::move(tree.depth);
     }
@@ -218,6 +262,47 @@ public:
     }
 
 private:
+    // docs:begin heavy-light-layout-iterative
+    void layout_iterative(const tree_structure_detail::RootedTree& tree,
+                          const std::vector<int>& heavy, int root) {
+        std::vector<int> pending{root};
+        while (!pending.empty()) {
+            int head = pending.back();
+            pending.pop_back();
+            for (int vertex = head; vertex != -1; vertex = heavy[vertex]) {
+                head_[vertex] = head;
+                position_[vertex] = static_cast<int>(vertices_.size());
+                vertices_.push_back(vertex);
+                for (int next : tree.graph[vertex]) {
+                    if (next != tree.parent[vertex] && next != heavy[vertex]) {
+                        pending.push_back(next);
+                    }
+                }
+            }
+        }
+    }
+    // docs:end heavy-light-layout-iterative
+
+    // docs:begin heavy-light-layout-recursive
+    void layout_recursive(const tree_structure_detail::RootedTree& tree,
+                          const std::vector<int>& heavy, int root) {
+        const auto visit = [&](const auto& self, int vertex, int head) -> void {
+            head_[vertex] = head;
+            position_[vertex] = static_cast<int>(vertices_.size());
+            vertices_.push_back(vertex);
+            if (heavy[vertex] != -1) self(self, heavy[vertex], head);
+            const auto& row = tree.graph[vertex];
+            for (auto it = row.rbegin(); it != row.rend(); ++it) {
+                int next = *it;
+                if (next != tree.parent[vertex] && next != heavy[vertex]) {
+                    self(self, next, next);
+                }
+            }
+        };
+        visit(visit, root, root);
+    }
+    // docs:end heavy-light-layout-recursive
+
     std::vector<int> size_, head_, position_, vertices_, parent_, depth_;
 };
 

@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <random>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace cp {
@@ -24,6 +26,7 @@ struct MaximumSubarray {
     std::size_t left, right;
 };
 
+// docs:begin max-subarray-iterative
 inline MaximumSubarray maximum_subarray(const std::vector<std::int64_t>& values) {
     if (values.empty()) throw std::invalid_argument("expected nonempty values");
     MaximumSubarray best{values[0], 0, 1};
@@ -39,6 +42,39 @@ inline MaximumSubarray maximum_subarray(const std::vector<std::int64_t>& values)
     }
     return best;
 }
+// docs:end max-subarray-iterative
+
+// docs:begin max-subarray-recursive
+inline MaximumSubarray maximum_subarray_recursive(const std::vector<std::int64_t>& values) {
+    if (values.empty()) throw std::invalid_argument("expected nonempty values");
+    struct Segment {
+        std::int64_t total;
+        MaximumSubarray prefix, suffix, best;
+    };
+    const auto better = [](MaximumSubarray a, MaximumSubarray b) {
+        if (a.sum != b.sum) return a.sum > b.sum ? a : b;
+        if (a.right != b.right) return a.right < b.right ? a : b;
+        return a.left < b.left ? a : b;
+    };
+    const auto solve = [&](const auto& self, std::size_t lo, std::size_t hi) -> Segment {
+        if (hi - lo == 1) {
+            const MaximumSubarray one{values[lo], lo, hi};
+            return {one.sum, one, one, one};
+        }
+        const auto mid = lo + (hi - lo) / 2;
+        const auto a = self(self, lo, mid);
+        const auto b = self(self, mid, hi);
+        return {
+            a.total + b.total,
+            better(a.prefix, {a.total + b.prefix.sum, lo, b.prefix.right}),
+            better(b.suffix, {a.suffix.sum + b.total, a.suffix.left, hi}),
+            better(better(a.best, b.best),
+                   {a.suffix.sum + b.prefix.sum, a.suffix.left, b.prefix.right}),
+        };
+    };
+    return solve(solve, 0, values.size()).best;
+}
+// docs:end max-subarray-recursive
 
 inline std::int64_t kth_smallest(std::vector<std::int64_t> values, std::size_t k) {
     if (k >= values.size()) throw std::out_of_range("invalid order statistic");
@@ -46,5 +82,49 @@ inline std::int64_t kth_smallest(std::vector<std::int64_t> values, std::size_t k
     std::nth_element(values.begin(), position, values.end());
     return *position;
 }
+
+namespace sequence_detail {
+
+inline std::pair<std::size_t, std::size_t> partition_around(
+    std::vector<std::int64_t>& values, std::size_t lo, std::size_t hi, std::int64_t pivot) {
+    const auto begin = values.begin();
+    const auto first = std::partition(begin + lo, begin + hi, [=](auto value) { return value < pivot; });
+    const auto last = std::partition(first, begin + hi, [=](auto value) { return value == pivot; });
+    return {first - begin, last - begin};
+}
+
+}  // namespace sequence_detail
+
+// docs:begin quickselect-iterative
+inline std::int64_t quickselect_iterative(std::vector<std::int64_t> values, std::size_t k,
+                                          std::uint64_t seed = 1) {
+    if (k >= values.size()) throw std::out_of_range("invalid order statistic");
+    std::mt19937_64 random(seed);
+    std::size_t lo = 0, hi = values.size();
+    for (;;) {
+        const auto pivot = values[std::uniform_int_distribution<std::size_t>(lo, hi - 1)(random)];
+        const auto [first, last] = sequence_detail::partition_around(values, lo, hi, pivot);
+        if (k < first) hi = first;
+        else if (k >= last) lo = last;
+        else return pivot;
+    }
+}
+// docs:end quickselect-iterative
+
+// docs:begin quickselect-recursive
+inline std::int64_t quickselect_recursive(std::vector<std::int64_t> values, std::size_t k,
+                                          std::uint64_t seed = 1) {
+    if (k >= values.size()) throw std::out_of_range("invalid order statistic");
+    std::mt19937_64 random(seed);
+    const auto select = [&](const auto& self, std::size_t lo, std::size_t hi) -> std::int64_t {
+        const auto pivot = values[std::uniform_int_distribution<std::size_t>(lo, hi - 1)(random)];
+        const auto [first, last] = sequence_detail::partition_around(values, lo, hi, pivot);
+        if (k < first) return self(self, lo, first);
+        if (k >= last) return self(self, last, hi);
+        return pivot;
+    };
+    return select(select, 0, values.size());
+}
+// docs:end quickselect-recursive
 
 }  // namespace cp

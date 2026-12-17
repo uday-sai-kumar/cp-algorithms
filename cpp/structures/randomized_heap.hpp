@@ -41,7 +41,12 @@ public:
         if (&other != this) root_ = join(std::move(root_), std::move(other.root_));
     }
 
+    void meld_iterative(RandomizedHeap& other) {
+        if (&other != this) root_ = join_iterative(std::move(root_), std::move(other.root_));
+    }
+
 private:
+    // docs:begin heap-join-recursive
     std::unique_ptr<Node> join(std::unique_ptr<Node> a, std::unique_ptr<Node> b) {
         if (!a) return b;
         if (!b) return a;
@@ -51,6 +56,24 @@ private:
         child = join(std::move(child), std::move(b));
         return a;
     }
+    // docs:end heap-join-recursive
+
+    // docs:begin heap-join-iterative
+    std::unique_ptr<Node> join_iterative(std::unique_ptr<Node> a, std::unique_ptr<Node> b) {
+        std::unique_ptr<Node> result;
+        // Track the empty child link where the next selected root belongs.
+        auto* link = &result;
+        while (a && b) {
+            if (a->value > b->value) a.swap(b);
+            *link = std::move(a);
+            auto& child = (random_() & 1) ? (*link)->left : (*link)->right;
+            a = std::move(child);
+            link = &child;
+        }
+        *link = a ? std::move(a) : std::move(b);
+        return result;
+    }
+    // docs:end heap-join-iterative
 
     std::unique_ptr<Node> root_;
     std::mt19937_64 random_;

@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import markdown
 
-from build_site import ROOT, article_url, code_panel, implementations, paired_anchor, site_page, upstream_catalog
+from build_site import LANGUAGES, ROOT, article_url, code_tabs, implementations, paired_anchor, site_page, upstream_catalog
 
 
 SOURCE = ROOT / "upstream"
@@ -29,7 +29,6 @@ LEGACY_ARTICLES = {
     "sequences/longest_increasing_subsequence.md": "dynamic_programming/longest_increasing_subsequence.md",
 }
 IMPLEMENTATIONS_ID = "paired-implementations"
-LANGUAGES = (("cpp", "C++23"), ("python", "Python"))
 PRACTICE_SECTIONS = ("practice", "problems", "exercises", "references", "bibliography",
                      "further reading", "see also", "related problems", "external links")
 EXTENSIONS = [
@@ -175,7 +174,7 @@ def article_links(path, topics):
     return '<nav class="article-nav" aria-label="Article links">' + " · ".join(links) + "</nav>"
 
 
-def article_implementations(topics):
+def article_implementations(topics, article):
     headings = [(IMPLEMENTATIONS_ID, "C++23 and Python", 2)]
     blocks = [f'<section id="{IMPLEMENTATIONS_ID}"><h2>C++23 and Python</h2>']
     for topic in topics:
@@ -186,23 +185,19 @@ def article_implementations(topics):
             title = f'<h3>{escape(topic["title"])}</h3>'
             headings.append((anchor, topic["title"], 3))
             heading_level = 4
-        panels = []
         for language, label in LANGUAGES:
-            panel_id = f"{anchor}-{language}"
-            panels.append(code_panel(topic, language, label,
-                                     panel_id=panel_id, heading_level=heading_level))
-            headings.append((panel_id, label, heading_level))
+            headings.append((f"{anchor}-{language}", label, heading_level))
         blocks.append(f"""<section class="detail" id="{anchor}">{title}
 <p>{escape(topic["summary"])}</p>
 <dl><dt>Input and behavior</dt><dd>{escape(topic["contract"])}</dd>
 <dt>Complexity</dt><dd>{escape(topic["complexity"])}</dd></dl>
-<div class="code-pair">{"".join(panels)}</div>
+{code_tabs(topic, anchor=anchor, heading_level=heading_level, article=article)}
 </section>""")
     blocks.append('<p role="status" id="copy-status"></p></section>')
     return "".join(blocks), headings
 
 
-def insert_implementations(parser, topics):
+def insert_implementations(parser, topics, article):
     # Put the local code where the article reaches implementation or practice.
     title_end = parser.title_span[1] if parser.title_span else 0
     offset, heading_index = len(parser.result), len(parser.headings)
@@ -218,7 +213,7 @@ def insert_implementations(parser, topics):
                                           for name in PRACTICE_SECTIONS):
                 offset, heading_index = start, index
                 break
-    html, headings = article_implementations(topics)
+    html, headings = article_implementations(topics, article)
     parser.result.insert(offset, html)
     parser.headings[heading_index:heading_index] = headings
 
@@ -264,7 +259,7 @@ def render():
         if parser.suppressed:
             raise ValueError(f"Unclosed blocked markup in {path}")
         nav = article_links(path, mapped[path])
-        insert_implementations(parser, mapped[path])
+        insert_implementations(parser, mapped[path], LEGACY_ARTICLES.get(path, path))
         credit = ("https://github.com/cp-algorithms/cp-algorithms/blob/" + revision + "/src/" + quote(path))
         attribution = f"""<p class="subcategory">Article by CP-Algorithms contributors.
 <a href="{credit}">Source at {revision[:12]}</a> ·

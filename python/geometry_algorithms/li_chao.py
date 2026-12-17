@@ -20,6 +20,7 @@ class LiChaoMin:
             raise ValueError("need at least one x-coordinate")
         self._tree: list[AffineLine | None] = [None] * (4 * len(self._xs))
 
+# docs:begin li-chao-insert-recursive
     def add(self, line: AffineLine) -> None:
         def insert(node: int, left: int, right: int, candidate: AffineLine) -> None:
             saved = self._tree[node]
@@ -39,6 +40,29 @@ class LiChaoMin:
                 insert(2 * node + 1, middle, right, candidate)
 
         insert(1, 0, len(self._xs), line)
+
+# docs:end li-chao-insert-recursive
+
+# docs:begin li-chao-insert-iterative
+    def add_iterative(self, line: AffineLine) -> None:
+        node, left, right = 1, 0, len(self._xs)
+        while True:
+            saved = self._tree[node]
+            if saved is None:
+                self._tree[node] = line
+                return
+            middle = (left + right) // 2
+            better_left = line.at(self._xs[left]) < saved.at(self._xs[left])
+            better_mid = line.at(self._xs[middle]) < saved.at(self._xs[middle])
+            if better_mid:
+                self._tree[node], line = line, saved
+            if right - left == 1:
+                return
+            if better_left != better_mid:
+                node, right = 2 * node, middle
+            else:
+                node, left = 2 * node + 1, middle
+# docs:end li-chao-insert-iterative
 
     def query(self, x: int) -> int | None:
         position = bisect_left(self._xs, x)

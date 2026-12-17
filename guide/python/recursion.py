@@ -1,13 +1,16 @@
 from collections.abc import Sequence
 
 
+# docs:begin sum-iterative
 def sum_iterative(values: Sequence[int]) -> int:
     total = 0
     for value in values:
         total += value
     return total
+# docs:end sum-iterative
 
 
+# docs:begin sum-recursive
 def sum_divide_and_conquer(values: Sequence[int]) -> int:
     def total(start: int, stop: int) -> int:
         if start == stop:
@@ -18,6 +21,7 @@ def sum_divide_and_conquer(values: Sequence[int]) -> int:
         return total(start, middle) + total(middle, stop)
 
     return total(0, len(values))
+# docs:end sum-recursive
 
 
 if __name__ == "__main__":

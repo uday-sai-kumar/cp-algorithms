@@ -32,21 +32,12 @@ public:
     // Mutates the residual network and returns the additional flow sent.
     long long max_flow(int source, int sink,
                        long long limit = std::numeric_limits<long long>::max()) {
-        check_vertex(source);
-        check_vertex(sink);
-        if (source == sink || limit < 0) throw std::invalid_argument("invalid flow request");
-        long long flow = 0;
-        while (flow < limit) {
-            auto level = levels(source);
-            if (level[sink] == -1) break;
-            std::vector<std::size_t> cursor(adjacency_.size());
-            while (flow < limit) {
-                long long amount = augment(source, sink, limit - flow, level, cursor);
-                if (amount == 0) break;
-                flow += amount;
-            }
-        }
-        return flow;
+        return run_flow(source, sink, limit, &Dinic::augment);
+    }
+
+    long long max_flow_recursive(int source, int sink,
+                                 long long limit = std::numeric_limits<long long>::max()) {
+        return run_flow(source, sink, limit, &Dinic::augment_recursive);
     }
 
     // The source side of a minimum cut after a completed maximum flow.
@@ -74,6 +65,27 @@ private:
     std::vector<Arc> arcs_;
     std::vector<std::vector<std::size_t>> adjacency_;
 
+    using Search = long long (Dinic::*)(int, int, long long,
+                                       std::vector<int>&, std::vector<std::size_t>&);
+
+    long long run_flow(int source, int sink, long long limit, Search search) {
+        check_vertex(source);
+        check_vertex(sink);
+        if (source == sink || limit < 0) throw std::invalid_argument("invalid flow request");
+        long long flow = 0;
+        while (flow < limit) {
+            auto level = levels(source);
+            if (level[sink] == -1) break;
+            std::vector<std::size_t> cursor(adjacency_.size());
+            while (flow < limit) {
+                long long amount = (this->*search)(source, sink, limit - flow, level, cursor);
+                if (amount == 0) break;
+                flow += amount;
+            }
+        }
+        return flow;
+    }
+
     void check_vertex(int vertex) const {
         if (vertex < 0 || static_cast<std::size_t>(vertex) >= adjacency_.size()) {
             throw std::out_of_range("vertex is outside the network");
@@ -97,6 +109,7 @@ private:
         return level;
     }
 
+    // docs:begin dinic-level-path-iterative
     long long augment(int source, int sink, long long limit, std::vector<int>& level,
                       std::vector<std::size_t>& cursor) {
         std::vector<int> vertices{source};
@@ -137,6 +150,32 @@ private:
         }
         return 0;
     }
+    // docs:end dinic-level-path-iterative
+
+    // docs:begin dinic-level-path-recursive
+    long long augment_recursive(int vertex, int sink, long long limit,
+                                std::vector<int>& level, std::vector<std::size_t>& cursor) {
+        if (vertex == sink) return limit;
+        auto& position = cursor[vertex];
+        const auto& row = adjacency_[vertex];
+        while (position < row.size()) {
+            std::size_t edge = row[position];
+            auto& arc = arcs_[edge];
+            if (arc.remaining > 0 && level[arc.to] == level[vertex] + 1) {
+                long long amount = augment_recursive(
+                    arc.to, sink, std::min(limit, arc.remaining), level, cursor);
+                if (amount > 0) {
+                    arc.remaining -= amount;
+                    arcs_[edge ^ 1].remaining += amount;
+                    return amount;
+                }
+            }
+            ++position;
+        }
+        level[vertex] = -1;
+        return 0;
+    }
+    // docs:end dinic-level-path-recursive
 };
 
 // Edges are (from, to, lower, upper). Without terminals this is a circulation.

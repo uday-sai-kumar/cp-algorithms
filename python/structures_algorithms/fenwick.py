@@ -19,6 +19,7 @@ class Fenwick:
             self._tree[i] += delta
             i += i & -i
 
+    # docs:begin prefix-sum-iterative
     def prefix_sum(self, end: int) -> int:
         if not 0 <= end < len(self._tree):
             raise IndexError("invalid prefix")
@@ -27,6 +28,16 @@ class Fenwick:
             result += self._tree[end]
             end -= end & -end
         return result
+    # docs:end prefix-sum-iterative
+
+    # docs:begin prefix-sum-recursive
+    def prefix_sum_recursive(self, end: int) -> int:
+        if not 0 <= end < len(self._tree):
+            raise IndexError("invalid prefix")
+        if end == 0:
+            return 0
+        return self._tree[end] + self.prefix_sum_recursive(end - (end & -end))
+    # docs:end prefix-sum-recursive
 
     def range_sum(self, left: int, right: int) -> int:
         if left > right:

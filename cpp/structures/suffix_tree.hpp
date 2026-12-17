@@ -42,6 +42,7 @@ public:
         return true;
     }
 
+    // docs:begin suffix-order-iterative
     std::vector<std::size_t> suffix_order() const {
         std::vector<std::size_t> starts, stack{0};
         while (!stack.empty()) {
@@ -54,6 +55,20 @@ public:
         }
         return starts;
     }
+    // docs:end suffix-order-iterative
+
+    // docs:begin suffix-order-recursive
+    std::vector<std::size_t> suffix_order_recursive() const {
+        std::vector<std::size_t> starts;
+        const auto visit = [&](auto&& self, std::size_t node) -> void {
+            const auto start = nodes_[node].suffix;
+            if (start < data_.size() - 1) starts.push_back(start);
+            for (const auto& entry : nodes_[node].next) self(self, entry.second);
+        };
+        visit(visit, 0);
+        return starts;
+    }
+    // docs:end suffix-order-recursive
 
 private:
     static Symbol symbol(char c) { return static_cast<unsigned char>(c) + 1; }

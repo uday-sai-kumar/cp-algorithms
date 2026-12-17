@@ -23,8 +23,14 @@ inline auto predecessors(const std::vector<std::vector<std::size_t>>& moves) {
     return std::pair(std::move(incoming), std::move(remaining));
 }
 
+inline std::size_t mex(const std::vector<bool>& present) {
+    return static_cast<std::size_t>(
+        std::find(present.begin(), present.end(), false) - present.begin());
+}
+
 }  // namespace game_detail
 
+// docs:begin grundy-iterative
 inline std::vector<std::size_t> grundy_numbers(
     const std::vector<std::vector<std::size_t>>& moves) {
     auto [incoming, remaining] = game_detail::predecessors(moves);
@@ -42,8 +48,7 @@ inline std::vector<std::size_t> grundy_numbers(
         for (auto target : moves[vertex]) {
             if (values[target] < present.size()) present[values[target]] = true;
         }
-        values[vertex] = static_cast<std::size_t>(
-            std::find(present.begin(), present.end(), false) - present.begin());
+        values[vertex] = game_detail::mex(present);
         for (auto source : incoming[vertex]) {
             if (--remaining[source] == 0) ready.push(source);
         }
@@ -51,6 +56,32 @@ inline std::vector<std::size_t> grundy_numbers(
     if (computed != moves.size()) throw std::invalid_argument("Grundy values require a DAG");
     return values;
 }
+// docs:end grundy-iterative
+
+// docs:begin grundy-recursive
+inline std::vector<std::size_t> grundy_numbers_recursive(
+    const std::vector<std::vector<std::size_t>>& moves) {
+    enum class Visit { unseen, active, done };
+    std::vector<Visit> state(moves.size(), Visit::unseen);
+    std::vector<std::size_t> values(moves.size());
+
+    const auto visit = [&](const auto& self, std::size_t vertex) -> std::size_t {
+        if (vertex >= moves.size()) throw std::out_of_range("invalid destination");
+        if (state[vertex] == Visit::active) throw std::invalid_argument("Grundy values require a DAG");
+        if (state[vertex] == Visit::done) return values[vertex];
+        state[vertex] = Visit::active;
+        std::vector<bool> present(moves[vertex].size() + 1, false);
+        for (auto target : moves[vertex]) {
+            const auto value = self(self, target);
+            if (value < present.size()) present[value] = true;
+        }
+        state[vertex] = Visit::done;
+        return values[vertex] = game_detail::mex(present);
+    };
+    for (std::size_t vertex = 0; vertex < moves.size(); ++vertex) visit(visit, vertex);
+    return values;
+}
+// docs:end grundy-recursive
 
 enum class GameOutcome { draw, win, lose };
 

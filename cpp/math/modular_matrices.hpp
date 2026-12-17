@@ -45,6 +45,7 @@ inline ModMatrix matrix_multiply_mod(const ModMatrix& left, const ModMatrix& rig
     return result;
 }
 
+// docs:begin matrix-power-iterative
 inline ModMatrix matrix_power_mod(ModMatrix base, std::uint64_t exponent,
                                    std::uint64_t modulus) {
     if (modulus == 0 || math_detail::columns(base) != base.size()) {
@@ -59,4 +60,27 @@ inline ModMatrix matrix_power_mod(ModMatrix base, std::uint64_t exponent,
     }
     return result;
 }
+// docs:end matrix-power-iterative
+
+// docs:begin matrix-power-recursive
+inline ModMatrix matrix_power_mod_recursive(const ModMatrix& base, std::uint64_t exponent,
+                                             std::uint64_t modulus) {
+    if (modulus == 0 || math_detail::columns(base) != base.size()) {
+        throw std::invalid_argument("need positive modulus and square matrix");
+    }
+    auto power = [&](auto&& self, std::uint64_t e) -> ModMatrix {
+        if (e == 0) {
+            ModMatrix identity(base.size(), std::vector<std::uint64_t>(base.size()));
+            for (std::size_t i = 0; i < base.size(); ++i) identity[i][i] = 1 % modulus;
+            return identity;
+        }
+        const auto half = self(self, e / 2);
+        auto square = matrix_multiply_mod(half, half, modulus);
+        if (e & 1) return matrix_multiply_mod(square, base, modulus);
+        return square;
+    };
+    return power(power, exponent);
+}
+// docs:end matrix-power-recursive
+
 }  // namespace cp

@@ -7,6 +7,7 @@
 
 namespace cp {
 // pred is monotone false-to-true on [lo, hi). hi is the not-found result.
+// docs:begin first-true-iterative
 template<class Predicate>
 std::int64_t first_true(std::int64_t lo, std::int64_t hi, Predicate pred) {
     if (lo > hi) throw std::invalid_argument("reversed interval");
@@ -17,6 +18,21 @@ std::int64_t first_true(std::int64_t lo, std::int64_t hi, Predicate pred) {
     }
     return lo;
 }
+// docs:end first-true-iterative
+
+// docs:begin first-true-recursive
+template<class Predicate>
+std::int64_t first_true_recursive(std::int64_t lo, std::int64_t hi, Predicate pred) {
+    if (lo > hi) throw std::invalid_argument("reversed interval");
+    auto search = [&](auto&& self, std::int64_t left, std::int64_t right) -> std::int64_t {
+        if (left == right) return left;
+        const auto mid = std::midpoint(left, right);
+        if (pred(mid)) return self(self, left, mid);
+        return self(self, mid + 1, right);
+    };
+    return search(search, lo, hi);
+}
+// docs:end first-true-recursive
 
 // Closed interval, strictly decreasing then flat at the minimum then
 // strictly increasing. Returns the leftmost minimizer.

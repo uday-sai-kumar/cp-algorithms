@@ -15,6 +15,7 @@ public:
         std::iota(parent_.begin(), parent_.end(), std::size_t{0});
     }
 
+    // docs:begin find-root-iterative
     std::size_t find(std::size_t vertex) {
         if (vertex >= parent_.size()) throw std::out_of_range("invalid vertex");
         while (parent_[vertex] != vertex) {
@@ -23,6 +24,17 @@ public:
         }
         return vertex;
     }
+    // docs:end find-root-iterative
+
+    // docs:begin find-root-recursive
+    std::size_t find_recursive(std::size_t vertex) {
+        if (vertex >= parent_.size()) throw std::out_of_range("invalid vertex");
+        if (parent_[vertex] != vertex) {
+            parent_[vertex] = find_recursive(parent_[vertex]);
+        }
+        return parent_[vertex];
+    }
+    // docs:end find-root-recursive
 
     bool unite(std::size_t a, std::size_t b) {
         a = find(a);

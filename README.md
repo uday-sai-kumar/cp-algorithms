@@ -10,10 +10,11 @@ article collection, paired implementations, and a combined language guide.
 | [Language guide](docs/guide.html) | Runnable C++23 and Python examples for contest fundamentals, OOP, and debugging |
 | [C++23 headers](cpp/) and [Python modules](python/) | The reusable source behind the paired pages |
 
-Every reference article includes its paired implementations, with C++23
-followed by Python below the explanation. Some examples focus on one technique inside a
-broader article, or use a simpler variant with explicitly documented complexity.
-Full source for the paired pages is available under the language directories above.
+Every reference article includes C++23 and Python tabs below the explanation.
+Where both approaches are useful, the selected tab stacks the iterative and
+recursive versions and links to **Complete source** for shared helpers.
+Some examples focus on one technique inside a broader article or use a simpler
+variant with documented complexity.
 
 ## Use the code
 

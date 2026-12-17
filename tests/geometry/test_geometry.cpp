@@ -31,6 +31,7 @@ int main() {
     assert(interval_union_length({{-2, 1}, {0, 3}, {5, 8}, {8, 8}}) == 8);
     assert(interval_union_length({}) == 0);
     assert(lattice_floor_sum(5, 7, 3, 2) == 4);
+    assert(lattice_floor_sum_recursive(5, 7, 3, 2) == 4);
     auto faces = planar_face_walks(square, {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {0, 2}});
     std::vector<std::int64_t> areas;
     for (const auto& face : faces) {
@@ -55,6 +56,7 @@ int main() {
             farthest = std::max(farthest, std::abs(delta.x) + std::abs(delta.y));
         }
         assert(closest_pair_squared(points) == best);
+        assert(closest_pair_squared_iterative(points) == best);
         assert(manhattan_diameter(points) == farthest);
         auto left = convex_hull(points), right = convex_hull(other);
         std::vector<Point> sums;
@@ -66,21 +68,25 @@ int main() {
         assert(polygon_twice_area(merged) == polygon_twice_area(expected));
     }
     assert(!closest_pair_squared({{1, 1}}));
+    assert(!closest_pair_squared_iterative({{1, 1}}));
+    assert(closest_pair_squared_iterative({{7, 7}, {7, 7}}) == 0);
     assert(closest_pair_squared({{7, 7}, {7, 7}}) == 0);
 
     std::vector<std::int64_t> xs;
     for (int x = -12; x <= 12; x += 2) xs.push_back(x);
-    LiChaoMin tree(xs);
+    LiChaoMin tree(xs), iterative(xs);
     assert(!tree.query(0));
     std::vector<AffineLine> lines;
     for (int i = 0; i < 100; ++i) {
         AffineLine line{coordinate(rng), coordinate(rng)};
         lines.push_back(line);
         tree.add(line);
+        iterative.add_iterative(line);
         for (auto x : xs) {
             auto best = std::numeric_limits<std::int64_t>::max();
             for (auto candidate : lines) best = std::min(best, candidate.at(x));
             assert(tree.query(x) == best);
+            assert(iterative.query(x) == best);
         }
     }
 }

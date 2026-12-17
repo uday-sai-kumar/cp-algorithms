@@ -36,6 +36,7 @@ public:
 
     bool erase(std::int64_t key) { return erase_at(root_, key); }
 
+    // docs:begin select-by-rank-iterative
     std::int64_t kth(std::size_t rank) const {
         if (rank >= size()) throw std::out_of_range("invalid rank");
         auto* node = root_.get();
@@ -51,6 +52,21 @@ public:
         }
         throw std::logic_error("inconsistent treap size");
     }
+    // docs:end select-by-rank-iterative
+
+    // docs:begin select-by-rank-recursive
+    std::int64_t kth_recursive(std::size_t rank) const {
+        if (rank >= size()) throw std::out_of_range("invalid rank");
+        const auto select = [](auto&& visit, const Node* node, std::size_t rank) -> std::int64_t {
+            if (!node) throw std::logic_error("inconsistent treap size");
+            const auto smaller = size_of(node->left);
+            if (rank == smaller) return node->key;
+            if (rank < smaller) return visit(visit, node->left.get(), rank);
+            return visit(visit, node->right.get(), rank - smaller - 1);
+        };
+        return select(select, root_.get(), rank);
+    }
+    // docs:end select-by-rank-recursive
 
 private:
     using Child = std::unique_ptr<Node>;

@@ -67,10 +67,53 @@ public:
         if (left < right) add_impl(1, 0, base_, left, right, delta);
     }
 
+    // docs:begin lazy-range-sum-recursive
     std::int64_t range_sum(std::size_t left, std::size_t right) const {
         check_range(left, right);
-        return left == right ? 0 : sum_impl(1, 0, base_, left, right, 0);
+        if (left == right) return 0;
+
+        auto sum = [&](auto&& visit, std::size_t node, std::size_t begin,
+                       std::size_t end, std::int64_t inherited) -> std::int64_t {
+            if (right <= begin || end <= left) return 0;
+            if (left <= begin && end <= right) {
+                return sums_[node] + inherited * static_cast<std::int64_t>(end - begin);
+            }
+            const auto mid = begin + (end - begin) / 2;
+            inherited += pending_[node];
+            return visit(visit, 2 * node, begin, mid, inherited)
+                   + visit(visit, 2 * node + 1, mid, end, inherited);
+        };
+        return sum(sum, 1, 0, base_, 0);
     }
+    // docs:end lazy-range-sum-recursive
+
+    // docs:begin lazy-range-sum-iterative
+    std::int64_t range_sum_iterative(std::size_t left, std::size_t right) const {
+        check_range(left, right);
+        if (left == right) return 0;
+
+        struct Frame {
+            std::size_t node, begin, end;
+            std::int64_t inherited;
+        };
+        std::vector<Frame> stack{{1, 0, base_, 0}};
+        std::int64_t result = 0;
+        while (!stack.empty()) {
+            auto [node, begin, end, inherited] = stack.back();
+            stack.pop_back();
+            if (right <= begin || end <= left) continue;
+            if (left <= begin && end <= right) {
+                result += sums_[node] + inherited * static_cast<std::int64_t>(end - begin);
+                continue;
+            }
+            const auto mid = begin + (end - begin) / 2;
+            inherited += pending_[node];
+            stack.push_back({2 * node + 1, mid, end, inherited});
+            stack.push_back({2 * node, begin, mid, inherited});
+        }
+        return result;
+    }
+    // docs:end lazy-range-sum-iterative
 
 private:
     void check_range(std::size_t left, std::size_t right) const {
@@ -92,19 +135,6 @@ private:
         add_impl(2 * node + 1, mid, end, left, right, delta);
         sums_[node] = sums_[2 * node] + sums_[2 * node + 1]
                       + pending_[node] * static_cast<std::int64_t>(end - begin);
-    }
-
-    std::int64_t sum_impl(std::size_t node, std::size_t begin, std::size_t end,
-                          std::size_t left, std::size_t right,
-                          std::int64_t inherited) const {
-        if (right <= begin || end <= left) return 0;
-        if (left <= begin && end <= right) {
-            return sums_[node] + inherited * static_cast<std::int64_t>(end - begin);
-        }
-        const auto mid = begin + (end - begin) / 2;
-        inherited += pending_[node];
-        return sum_impl(2 * node, begin, mid, left, right, inherited)
-               + sum_impl(2 * node + 1, mid, end, left, right, inherited);
     }
 
     std::size_t size_, base_ = 1;

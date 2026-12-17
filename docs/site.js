@@ -136,6 +136,71 @@ if (filter) {
   }
 }
 
+const codeTabGroups = new Map();
+
+for (const group of document.querySelectorAll("[data-code-tabs]")) {
+  const tabList = group.querySelector('[role="tablist"]');
+  const tabs = [...tabList.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+
+  function select(index) {
+    tabs.forEach((tab, position) => {
+      const active = position === index;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panels[position].hidden = !active;
+    });
+  }
+
+  tabs.forEach((tab, index) => {
+    panels[index].setAttribute("role", "tabpanel");
+    panels[index].setAttribute("aria-labelledby", tab.id);
+    panels[index].tabIndex = 0;
+    codeTabGroups.set(panels[index], () => select(index));
+    tab.addEventListener("focus", () => select(index));
+    tab.addEventListener("click", () => select(index));
+    tab.addEventListener("keydown", event => {
+      let next;
+      switch (event.key) {
+        case "ArrowLeft": next = (index + tabs.length - 1) % tabs.length; break;
+        case "ArrowRight": next = (index + 1) % tabs.length; break;
+        case "Home": next = 0; break;
+        case "End": next = tabs.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      tabs[next].focus();
+    });
+  });
+  select(0);
+  tabList.hidden = false;
+}
+
+if (codeTabGroups.size) {
+  function revealCodeTarget() {
+    let id;
+    try {
+      id = decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      return;
+    }
+    const target = document.getElementById(id);
+    const panel = target?.closest(".code-language");
+    if (!codeTabGroups.has(panel)) return;
+    codeTabGroups.get(panel)();
+    const source = target.closest("details.code-source");
+    if (source) source.open = true;
+    const scrollTarget = target === panel ? panel.closest("[data-code-tabs]") : target;
+    requestAnimationFrame(() => scrollTarget.scrollIntoView());
+  }
+  revealCodeTarget();
+  window.addEventListener("hashchange", revealCodeTarget);
+  document.addEventListener("click", event => {
+    const link = event.target instanceof Element && event.target.closest('a[href^="#"]');
+    if (link && link.hash === window.location.hash) revealCodeTarget();
+  });
+}
+
 if (navigator.clipboard?.writeText) {
   const status = document.querySelector("#copy-status");
   for (const button of document.querySelectorAll("[data-copy]")) {

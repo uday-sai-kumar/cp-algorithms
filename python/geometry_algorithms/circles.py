@@ -120,6 +120,7 @@ def _circumcircle(a: CirclePoint, b: CirclePoint, c: CirclePoint) -> Circle:
     return Circle(center, max(_distance(center, point) for point in (a, b, c)))
 
 
+# docs:begin enclosing-circle-iterative
 def minimum_enclosing_circle(points: Iterable[CirclePoint], seed: int = 0,
                              epsilon: float = 1e-12) -> Circle | None:
     """Return the randomized incremental enclosing circle, or None for empty input."""
@@ -150,3 +151,40 @@ def minimum_enclosing_circle(points: Iterable[CirclePoint], seed: int = 0,
                     best = _circumcircle(order[i], order[j], order[k])
     radius = max(_distance(best.center, point) for point in order)
     return Circle(best.center, max(best.radius, radius))
+# docs:end enclosing-circle-iterative
+
+
+# docs:begin enclosing-circle-recursive
+def minimum_enclosing_circle_recursive(points: Iterable[CirclePoint], seed: int = 0,
+                                       epsilon: float = 1e-12) -> Circle | None:
+    if not 0 <= epsilon < 1:
+        raise ValueError("invalid relative tolerance")
+    order = list(points)
+    for point in order:
+        _check_point(point)
+    if not order:
+        return None
+    Random(seed).shuffle(order)
+
+    def cover(prefix: int, boundary: tuple[CirclePoint, ...]) -> Circle | None:
+        fixed = len(boundary)
+        if fixed == 3:
+            return _circumcircle(*boundary)
+        best = None
+        if fixed == 1:
+            best = Circle(boundary[0], 0)
+        elif fixed == 2:
+            best = _diameter(*boundary)
+        for i in range(prefix):
+            if best is not None:
+                gap = _distance(best.center, order[i])
+                if gap <= best.radius or _close(gap, best.radius, epsilon):
+                    continue
+            best = cover(i, (*boundary, order[i]))
+        return best
+
+    best = cover(len(order), ())
+    assert best is not None
+    radius = max(_distance(best.center, point) for point in order)
+    return Circle(best.center, max(best.radius, radius))
+# docs:end enclosing-circle-recursive

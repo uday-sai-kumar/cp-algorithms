@@ -8,8 +8,9 @@ from .tree import EulerTourLca
 
 
 class TreePainting:
-    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0):
-        self._lca = EulerTourLca(n, edges, root)
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0,
+                 *, recursive: bool = False) -> None:
+        self._lca = EulerTourLca(n, edges, root, recursive=recursive)
         self._position = [0] * n
         self._forward = [0] * len(edges)
         self._backward = [0] * len(edges)
@@ -19,7 +20,11 @@ class TreePainting:
         for index, (u, v) in enumerate(edges):
             graph[u].append((v, index))
             graph[v].append((u, index))
+        schedule = self._schedule_recursive if recursive else self._schedule_iterative
+        schedule(graph, root)
 
+    # docs:begin tree-painting-events-iterative
+    def _schedule_iterative(self, graph: list[list[tuple[int, int]]], root: int) -> None:
         stack = [(root, root, 0, iter(graph[root]))]
         time = 0
         while stack:
@@ -38,6 +43,26 @@ class TreePainting:
             time += 1
             self._position[child] = time
             stack.append((child, vertex, edge, iter(graph[child])))
+    # docs:end tree-painting-events-iterative
+
+    # docs:begin tree-painting-events-recursive
+    def _schedule_recursive(self, graph: list[list[tuple[int, int]]], root: int) -> None:
+        time = 0
+
+        def visit(vertex: int, parent: int) -> None:
+            nonlocal time
+            for child, edge in graph[vertex]:
+                if child == parent:
+                    continue
+                self._forward[edge] = time
+                time += 1
+                self._position[child] = time
+                visit(child, vertex)
+                self._backward[edge] = time
+                time += 1
+
+        visit(root, root)
+    # docs:end tree-painting-events-recursive
 
     def set_painted(self, edge: int, painted: bool) -> None:
         if not 0 <= edge < len(self._painted):

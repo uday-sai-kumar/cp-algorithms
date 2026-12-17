@@ -5,22 +5,24 @@ import unittest
 from structures_algorithms.aho_corasick import AhoCorasick
 from structures_algorithms.bracket_sequences import balanced_parentheses, next_balanced_parentheses
 from structures_algorithms.disjoint_set import DisjointSet
-from structures_algorithms.divide_conquer_dp import partition_cost
+from structures_algorithms.divide_conquer_dp import partition_cost, partition_cost_iterative
 from structures_algorithms.expression import evaluate_expression
 from structures_algorithms.fenwick import Fenwick
 from structures_algorithms.knuth_dp import knuth_merge_cost
-from structures_algorithms.knapsack import knapsack
-from structures_algorithms.lis import lis_indices
+from structures_algorithms.knapsack import knapsack, knapsack_recursive
+from structures_algorithms.lis import lis_indices, lis_length_iterative, lis_length_recursive
 from structures_algorithms.lyndon import lyndon_factors, minimum_rotation
 from structures_algorithms.manacher import palindrome_radii
 from structures_algorithms.min_queue import MinQueue, MinStack
 from structures_algorithms.pattern_matching import kmp_matches, prefix_function, z_function
-from structures_algorithms.profile_dp import domino_tilings
+from structures_algorithms.profile_dp import domino_tilings, domino_tilings_iterative
 from structures_algorithms.randomized_heap import RandomizedHeap
 from structures_algorithms.rollback_dsu import RollbackDisjointSet
 from structures_algorithms.rolling_hash import RollingHash, rabin_karp_matches
 from structures_algorithms.segment_tree import LazySegmentSum, SegmentSum
-from structures_algorithms.sequence_dp import edit_distance, lcs_length
+from structures_algorithms.sequence_dp import (
+    edit_distance, edit_distance_recursive, lcs_length, lcs_length_recursive,
+)
 from structures_algorithms.sparse_table import SparseMinTable
 from structures_algorithms.sqrt_blocks import SqrtSum
 from structures_algorithms.suffix_array import lcp_array, suffix_array
@@ -60,6 +62,8 @@ class StructuresTests(unittest.TestCase):
                 expected = sum(values[left:right])
                 for tree in [fenwick, lazy, *mutable]:
                     self.assertEqual(tree.range_sum(left, right), expected)
+                self.assertEqual(fenwick.prefix_sum_recursive(right), sum(values[:right]))
+                self.assertEqual(lazy.range_sum_iterative(left, right), expected)
                 delta = random.randrange(-5, 6)
                 lazy.add(left, right, delta)
                 for i in range(left, right):
@@ -71,6 +75,10 @@ class StructuresTests(unittest.TestCase):
             Fenwick([1]).add(-1, 4)
         with self.assertRaises(IndexError):
             LazySegmentSum([]).add(0, 1, 4)
+        with self.assertRaises(IndexError):
+            LazySegmentSum([0]).range_sum_iterative(1, 0)
+        with self.assertRaises(IndexError):
+            Fenwick([]).prefix_sum_recursive(-1)
 
     def test_dsu_and_treap(self):
         groups = DisjointSet(5)
@@ -79,6 +87,15 @@ class StructuresTests(unittest.TestCase):
         self.assertFalse(groups.unite(0, 4))
         self.assertEqual(groups.component_size(2), 3)
         self.assertEqual(groups.components(), 3)
+
+        balanced = DisjointSet(16)
+        for step in (1, 2, 4, 8):
+            for root in range(0, 16, 2 * step):
+                balanced.unite(root, root + step)
+        for vertex in reversed(range(16)):
+            self.assertEqual(balanced.find_recursive(vertex), balanced.find(vertex))
+        with self.assertRaises(IndexError):
+            balanced.find_recursive(16)
 
         random = Random(13)
         treap, reference = TreapSet(), set()
@@ -92,8 +109,11 @@ class StructuresTests(unittest.TestCase):
                 reference.discard(key)
             self.assertEqual(key in treap, key in reference)
             self.assertEqual([treap.kth(i) for i in range(len(treap))], sorted(reference))
+            self.assertEqual([treap.kth_recursive(i) for i in range(len(treap))], sorted(reference))
         with self.assertRaises(IndexError):
             treap.kth(len(reference))
+        with self.assertRaises(IndexError):
+            treap.kth_recursive(-1)
 
 
 class DynamicProgrammingTests(unittest.TestCase):
@@ -108,6 +128,22 @@ class DynamicProgrammingTests(unittest.TestCase):
         self.assertEqual(edit_distance("", "abc"), 3)
         self.assertEqual(lcs_length("banana", "cabana"), 4)
         self.assertEqual(lcs_length("abc", ""), 0)
+
+        random = Random(35)
+        for _ in range(100):
+            items = [(random.randrange(1, 8), random.randrange(-5, 10))
+                     for _ in range(random.randrange(9))]
+            capacity = random.randrange(17)
+            for unbounded in (False, True):
+                self.assertEqual(knapsack_recursive(iter(items), capacity, unbounded),
+                                 knapsack(items, capacity, unbounded))
+            a, b = ("".join(random.choices("abé", k=random.randrange(8))) for _ in range(2))
+            self.assertEqual(edit_distance_recursive(a, b), edit_distance(a, b))
+            self.assertEqual(lcs_length_recursive(a, b), lcs_length(a, b))
+        with self.assertRaises(ValueError):
+            knapsack_recursive([(0, 4)], 0)
+        with self.assertRaises(ValueError):
+            knapsack_recursive([], -1)
 
     def test_lis_against_quadratic(self):
         random = Random(4)
@@ -124,7 +160,10 @@ class DynamicProgrammingTests(unittest.TestCase):
                         default=0,
                     ))
                 indices = lis_indices(data, strict)
-                self.assertEqual(len(indices), max(lengths, default=0))
+                expected = max(lengths, default=0)
+                self.assertEqual(len(indices), expected)
+                self.assertEqual(lis_length_iterative(data, strict), expected)
+                self.assertEqual(lis_length_recursive(data, strict), expected)
                 for a, b in zip(indices, indices[1:]):
                     self.assertLess(a, b)
                     self.assertTrue(ordered(data[a], data[b]))
@@ -135,6 +174,10 @@ class DynamicProgrammingTests(unittest.TestCase):
         self.assertEqual(domino_tilings(4, 4, modulus=13), 10)
         self.assertEqual(domino_tilings(3, 3), 0)
         self.assertEqual(domino_tilings(0, 12), 1)
+        for height, width in itertools.product(range(8), repeat=2):
+            for modulus in (1, 13, (1 << 32) - 1):
+                self.assertEqual(domino_tilings_iterative(height, width, modulus),
+                                 domino_tilings(height, width, modulus))
 
         random = Random(23)
         for _ in range(40):
@@ -151,6 +194,7 @@ class DynamicProgrammingTests(unittest.TestCase):
                     for splits in itertools.combinations(range(1, len(values)), groups - 1)
                 )
                 self.assertEqual(partition_cost(len(values), groups, cost), expected)
+                self.assertEqual(partition_cost_iterative(len(values), groups, cost), expected)
 
 
 class StringTests(unittest.TestCase):
@@ -266,16 +310,20 @@ class AdvancedTests(unittest.TestCase):
 class ExtraArticlesTests(unittest.TestCase):
     def test_randomized_heap_meld(self):
         random = Random(82)
-        left, right = RandomizedHeap(), RandomizedHeap(2)
         values = random.choices(range(-20, 21), k=250)
-        for i, value in enumerate(values):
-            (left if i % 2 else right).push(value)
-        left.meld(left)
-        left.meld(right)
-        self.assertFalse(right)
-        self.assertEqual([left.pop() for _ in values], sorted(values))
-        with self.assertRaises(IndexError):
-            left.minimum()
+        for meld in (RandomizedHeap.meld, RandomizedHeap.meld_iterative):
+            left, right = RandomizedHeap(), RandomizedHeap(2)
+            for i, value in enumerate(values):
+                (left if i % 2 else right).push(value)
+            meld(left, left)
+            meld(left, right)
+            self.assertFalse(right)
+            meld(right, left)
+            self.assertFalse(left)
+            meld(right, left)
+            self.assertEqual([right.pop() for _ in values], sorted(values))
+            with self.assertRaises(IndexError):
+                right.minimum()
 
     def test_histograms_match_exhaustive_rectangles(self):
         random = Random(83)

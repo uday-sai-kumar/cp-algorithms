@@ -11,6 +11,7 @@
 
 namespace cp {
 
+// docs:begin topological-order-iterative
 inline std::optional<std::vector<int>> topological_order(
         const std::vector<std::vector<int>>& graph) {
     std::vector<std::size_t> indegree(graph.size());
@@ -34,15 +35,58 @@ inline std::optional<std::vector<int>> topological_order(
     if (order.size() != graph.size()) return std::nullopt;
     return order;
 }
+// docs:end topological-order-iterative
+
+// docs:begin topological-order-recursive
+inline std::optional<std::vector<int>> topological_order_recursive(
+        const std::vector<std::vector<int>>& graph) {
+    std::vector<int> state(graph.size());
+    std::vector<int> order;
+    const auto visit = [&](const auto& self, int vertex) -> bool {
+        state[vertex] = 1;
+        for (int next : graph[vertex]) {
+            if (state[next] == 1) return false;
+            if (state[next] == 0 && !self(self, next)) return false;
+        }
+        state[vertex] = 2;
+        order.push_back(vertex);
+        return true;
+    };
+    for (int root = 0; root < static_cast<int>(graph.size()); ++root) {
+        if (state[root] == 0 && !visit(visit, root)) return std::nullopt;
+    }
+    std::reverse(order.begin(), order.end());
+    return order;
+}
+// docs:end topological-order-recursive
+
+namespace directed_detail {
+
+inline std::vector<std::vector<int>> transpose(const std::vector<std::vector<int>>& graph) {
+    std::vector<std::vector<int>> reversed(graph.size());
+    for (int vertex = 0; vertex < static_cast<int>(graph.size()); ++vertex) {
+        for (int next : graph[vertex]) reversed[next].push_back(vertex);
+    }
+    return reversed;
+}
+
+inline std::vector<int> restore_cycle(int vertex, int ancestor,
+                                      const std::vector<int>& parent) {
+    std::vector<int> cycle{vertex};
+    while (cycle.back() != ancestor) cycle.push_back(parent[cycle.back()]);
+    std::reverse(cycle.begin(), cycle.end());
+    cycle.push_back(ancestor);
+    return cycle;
+}
+
+}  // namespace directed_detail
 
 // The components are listed in topological order of the condensation DAG.
+// docs:begin kosaraju-iterative
 inline std::vector<std::vector<int>> strongly_connected_components(
         const std::vector<std::vector<int>>& graph) {
     const int n = static_cast<int>(graph.size());
-    std::vector<std::vector<int>> transpose(n);
-    for (int vertex = 0; vertex < n; ++vertex) {
-        for (int next : graph[vertex]) transpose[next].push_back(vertex);
-    }
+    auto transpose = directed_detail::transpose(graph);
 
     std::vector<bool> seen(n);
     std::vector<int> finish;
@@ -85,8 +129,43 @@ inline std::vector<std::vector<int>> strongly_connected_components(
     }
     return groups;
 }
+// docs:end kosaraju-iterative
+
+// docs:begin kosaraju-recursive
+inline std::vector<std::vector<int>> strongly_connected_components_recursive(
+        const std::vector<std::vector<int>>& graph) {
+    auto transpose = directed_detail::transpose(graph);
+    std::vector<bool> seen(graph.size());
+    std::vector<int> finish;
+    const auto visit = [&](const auto& self, int vertex) -> void {
+        seen[vertex] = true;
+        for (int next : graph[vertex]) {
+            if (!seen[next]) self(self, next);
+        }
+        finish.push_back(vertex);
+    };
+    for (int root = 0; root < static_cast<int>(graph.size()); ++root) {
+        if (!seen[root]) visit(visit, root);
+    }
+
+    std::fill(seen.begin(), seen.end(), false);
+    std::vector<std::vector<int>> groups;
+    const auto collect = [&](const auto& self, int vertex, std::vector<int>& group) -> void {
+        seen[vertex] = true;
+        group.push_back(vertex);
+        for (int next : transpose[vertex]) {
+            if (!seen[next]) self(self, next, group);
+        }
+    };
+    for (auto it = finish.rbegin(); it != finish.rend(); ++it) {
+        if (!seen[*it]) collect(collect, *it, groups.emplace_back());
+    }
+    return groups;
+}
+// docs:end kosaraju-recursive
 
 // Return the vertices of a directed cycle, repeating the first at the end.
+// docs:begin directed-cycle-iterative
 inline std::optional<std::vector<int>> find_directed_cycle(
         const std::vector<std::vector<int>>& graph) {
     std::vector<int> state(graph.size()), parent(graph.size(), -1);
@@ -108,16 +187,38 @@ inline std::optional<std::vector<int>> find_directed_cycle(
                 parent[next] = vertex;
                 frames.emplace_back(next, 0);
             } else if (state[next] == 1) {
-                std::vector<int> cycle{vertex};
-                while (cycle.back() != next) cycle.push_back(parent[cycle.back()]);
-                std::reverse(cycle.begin(), cycle.end());
-                cycle.push_back(next);
-                return cycle;
+                return directed_detail::restore_cycle(vertex, next, parent);
             }
         }
     }
     return std::nullopt;
 }
+// docs:end directed-cycle-iterative
+
+// docs:begin directed-cycle-recursive
+inline std::optional<std::vector<int>> find_directed_cycle_recursive(
+        const std::vector<std::vector<int>>& graph) {
+    std::vector<int> state(graph.size()), parent(graph.size(), -1);
+    const auto visit = [&](const auto& self, int vertex) -> std::optional<std::vector<int>> {
+        state[vertex] = 1;
+        for (int next : graph[vertex]) {
+            if (state[next] == 1) return directed_detail::restore_cycle(vertex, next, parent);
+            if (state[next] == 0) {
+                parent[next] = vertex;
+                if (auto cycle = self(self, next)) return cycle;
+            }
+        }
+        state[vertex] = 2;
+        return std::nullopt;
+    };
+    for (int root = 0; root < static_cast<int>(graph.size()); ++root) {
+        if (state[root] == 0) {
+            if (auto cycle = visit(visit, root)) return cycle;
+        }
+    }
+    return std::nullopt;
+}
+// docs:end directed-cycle-recursive
 
 class TwoSat {
 public:

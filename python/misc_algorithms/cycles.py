@@ -23,6 +23,7 @@ def floyd_cycle(start: State, step: Callable[[State], State]) -> tuple[int, int]
     return prefix, length
 
 
+# docs:begin josephus-iterative
 def josephus_survivor(count: int, step: int) -> int:
     """Return the zero-based survivor by eliminating every step-th person."""
     if count <= 0 or step <= 0:
@@ -31,3 +32,15 @@ def josephus_survivor(count: int, step: int) -> int:
     for size in range(2, count + 1):
         survivor = (survivor + step) % size
     return survivor
+# docs:end josephus-iterative
+
+
+# docs:begin josephus-recursive
+def josephus_survivor_recursive(count: int, step: int) -> int:
+    """Return the zero-based survivor using the one-smaller circle."""
+    if count <= 0 or step <= 0:
+        raise ValueError("count and step must be positive")
+    if count == 1:
+        return 0
+    return (josephus_survivor_recursive(count - 1, step) + step) % count
+# docs:end josephus-recursive

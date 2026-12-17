@@ -21,6 +21,9 @@ UPSTREAM = "https://cp-algorithms.com"
 SLUG = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*")
 ARTICLE = re.compile(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.md")
 SOURCE = re.compile(r"[a-z0-9_]+/[a-z0-9_]+/[a-z0-9_]+\.(?:hpp|py)")
+LANGUAGES = (("cpp", "C++23"), ("python", "Python"))
+VERSIONS = (("iterative", "Iterative"), ("recursive", "Recursive"))
+EXAMPLE_MARKER = re.compile(r"\s*(?://|#) docs:(begin|end) ([a-z0-9_-]+)\s*")
 GROUPS = (
     "Algebra", "Data Structures", "Dynamic Programming", "String Processing",
     "Linear Algebra", "Combinatorics", "Numerical Methods", "Geometry", "Graphs",
@@ -64,6 +67,14 @@ def implementations(articles):
                 source = (ROOT / name).resolve()
                 if not source.is_relative_to(ROOT / language) or not source.is_file():
                     raise ValueError(f"Missing source file for {slug}: {name}")
+            seen = set()
+            for variant in topic.get("variants", ()):
+                name = variant["id"]
+                if not SLUG.fullmatch(name) or name in seen:
+                    raise ValueError(f"Invalid or duplicate variant for {slug}: {name!r}")
+                seen.add(name)
+                if not set(variant.get("upstream", ())) <= set(topic["upstream"]):
+                    raise ValueError(f"Variant {name} for {slug} references an unrelated article")
             topics[slug] = topic
     if not topics:
         raise ValueError("Add at least one paired implementation.")
@@ -301,16 +312,87 @@ def highlight_source(source, language):
     return html if source.endswith("\n") else html.removesuffix("\n")
 
 
-def code_panel(topic, language, label, *, panel_id=None, heading_level=2):
-    path = topic[language]
-    source = highlight_source((ROOT / path).read_text(encoding="utf-8"), language)
-    panel_id = escape(panel_id or language)
+@cache
+def read_source(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+@cache
+def source_examples(path):
+    lines = read_source(path).splitlines(keepends=True)
+    examples = {}
+    pending = None
+    for number, line in enumerate(lines, 1):
+        match = EXAMPLE_MARKER.fullmatch(line)
+        if not match:
+            continue
+        action, key = match.groups()
+        if action == "begin" and pending is None and key not in examples:
+            pending = key, number + 1
+        elif action == "end" and pending is not None and pending[0] == key:
+            start = pending[1]
+            if start == number:
+                raise ValueError(f"Empty example {key} in {path}:{number}")
+            examples[key] = "".join(lines[start - 1:number - 1]), start, number - 1
+            pending = None
+        else:
+            raise ValueError(f"Unmatched or duplicate example marker in {path}:{number}")
+    if pending is not None:
+        raise ValueError(f"Unclosed example {pending[0]} in {path}")
+    return examples
+
+
+def code_panel(path, language, label, panel_id, heading_level, *, example=None):
+    source_link = f"{REPO}/blob/main/{path}"
+    if example is None:
+        text = read_source(path)
+    else:
+        examples = source_examples(path)
+        if example not in examples:
+            raise ValueError(f"Missing example {example} in {path}")
+        text, start, end = examples[example]
+        source_link += f"#L{start}-L{end}"
+    source = highlight_source(text, language)
+    panel_id = escape(panel_id)
     label = escape(label)
     heading = f"h{heading_level}"
-    return f"""<section class="code-panel" id="{panel_id}">
-<div class="code-header"><{heading}>{label}</{heading}><a href="{REPO}/blob/main/{path}">View source</a>
+    return f"""<section class="code-panel">
+<div class="code-header"><{heading}>{label}</{heading}><a href="{source_link}">View source</a>
 <button type="button" data-copy="{panel_id}-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="{label} source"><code id="{panel_id}-code">{source}</code></pre></section>"""
+
+
+def code_tabs(topic, *, anchor="", heading_level=2, article=None):
+    variants = topic.get("variants", ())
+    if article is not None:
+        variants = [item for item in variants if "upstream" not in item or article in item["upstream"]]
+    label = escape(topic["title"])
+    tabs = []
+    panes = []
+    for language, name in LANGUAGES:
+        panel_id = f"{anchor}-{language}" if anchor else language
+        tab_id = panel_id + "-tab"
+        tabs.append(f'<button type="button" role="tab" id="{tab_id}" aria-controls="{panel_id}">{name}</button>')
+        path = topic[language]
+        full_source = code_panel(path, language, name, panel_id, heading_level)
+        if variants:
+            groups = []
+            for variant in variants:
+                key = variant["id"]
+                title = escape(variant["title"])
+                note = f'<p>{escape(variant["note"])}</p>' if variant.get("note") else ""
+                panels = []
+                for version, version_label in VERSIONS:
+                    example = f"{key}-{version}"
+                    panels.append(code_panel(path, language, version_label, f"{panel_id}-{example}",
+                                             heading_level + 1, example=example))
+                groups.append(f'<section class="code-versions"><h{heading_level}>{title}</h{heading_level}>'
+                              f'{note}{"".join(panels)}</section>')
+            full_source = ("".join(groups) + '<details class="code-source"><summary>Complete source</summary>'
+                           + full_source + "</details>")
+        panes.append(f'<div class="code-language" id="{panel_id}">{full_source}</div>')
+    return (f'<div class="code-tabs" data-code-tabs><div class="code-tab-list" role="tablist" '
+            f'aria-label="{label} languages" hidden>{"".join(tabs)}</div>{"".join(panes)}</div>')
 
 
 def implementation_page(topic, articles):
@@ -326,7 +408,7 @@ def implementation_page(topic, articles):
 <dt>Complexity</dt><dd>{escape(topic["complexity"])}</dd></dl>
 <nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
 <a href="#reading">Related reading</a></nav></div>
-<div class="code-pair">{code_panel(topic, "cpp", "C++23")}{code_panel(topic, "python", "Python")}</div>
+{code_tabs(topic)}
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul>{source_links}</ul></section>"""
     return site_page(topic["title"], content, "../", active_article=topic["upstream"][0],
@@ -354,11 +436,10 @@ def guide_files():
             sample = ('<h2 id="sample-input">Sample input</h2><pre><code>' + escape(lesson["input"]) + "</code></pre>"
                       if lesson.get("input") else "")
             sample += f'<h2 id="output">Expected output in both languages</h2><pre><code>{escape(lesson["output"])}</code></pre>'
-            sources = {"cpp": f"guide/cpp/{slug}.cpp", "python": f"guide/python/{slug}.py"}
-            panels = code_panel(sources, "cpp", "C++23") + code_panel(sources, "python", "Python")
+            sources = dict(lesson, cpp=f"guide/cpp/{slug}.cpp", python=f"guide/python/{slug}.py")
             content = f"""<div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
 <h1>{title}</h1><p>{summary}</p></div>
-<div class="code-pair">{panels}</div><p role="status" id="copy-status"></p>
+{code_tabs(sources)}<p role="status" id="copy-status"></p>
 <section class="prose">{sample}<h2 id="notes">What to know</h2><ul>{notes}</ul></section>"""
             headings = [("cpp", "C++23", 2), ("python", "Python", 2)]
             if lesson.get("input"):

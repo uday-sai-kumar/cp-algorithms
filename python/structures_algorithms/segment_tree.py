@@ -70,17 +70,42 @@ class LazySegmentSum:
         self._sums[node] = (self._sums[2 * node] + self._sums[2 * node + 1]
                             + self._pending[node] * (end - start))
 
+    # docs:begin lazy-range-sum-recursive
     def range_sum(self, left: int, right: int) -> int:
         self._check_range(left, right)
-        return self._sum(1, 0, self._base, left, right, 0) if left < right else 0
-
-    def _sum(self, node: int, start: int, end: int,
-             left: int, right: int, inherited: int) -> int:
-        if right <= start or end <= left:
+        if left == right:
             return 0
-        if left <= start and end <= right:
-            return self._sums[node] + inherited * (end - start)
-        middle = (start + end) // 2
-        inherited += self._pending[node]
-        return (self._sum(2 * node, start, middle, left, right, inherited)
-                + self._sum(2 * node + 1, middle, end, left, right, inherited))
+
+        def visit(node: int, start: int, end: int, inherited: int) -> int:
+            if right <= start or end <= left:
+                return 0
+            if left <= start and end <= right:
+                return self._sums[node] + inherited * (end - start)
+            middle = (start + end) // 2
+            inherited += self._pending[node]
+            return (visit(2 * node, start, middle, inherited)
+                    + visit(2 * node + 1, middle, end, inherited))
+
+        return visit(1, 0, self._base, 0)
+    # docs:end lazy-range-sum-recursive
+
+    # docs:begin lazy-range-sum-iterative
+    def range_sum_iterative(self, left: int, right: int) -> int:
+        self._check_range(left, right)
+        if left == right:
+            return 0
+        result = 0
+        stack = [(1, 0, self._base, 0)]
+        while stack:
+            node, start, end, inherited = stack.pop()
+            if right <= start or end <= left:
+                continue
+            if left <= start and end <= right:
+                result += self._sums[node] + inherited * (end - start)
+                continue
+            middle = (start + end) // 2
+            inherited += self._pending[node]
+            stack.append((2 * node + 1, middle, end, inherited))
+            stack.append((2 * node, start, middle, inherited))
+        return result
+    # docs:end lazy-range-sum-iterative

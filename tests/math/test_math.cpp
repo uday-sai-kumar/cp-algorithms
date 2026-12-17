@@ -71,6 +71,8 @@ void test_scalar_math() {
         const auto [g, x, y] = cp::extended_gcd(a, b);
         assert(g == std::gcd(a, b));
         assert(a * x + b * y == g);
+        const auto recursive = cp::extended_gcd_recursive(a, b);
+        assert(recursive.gcd == g && recursive.x == x && recursive.y == y);
         assert(cp::gcd_euclid(ua, ub) == static_cast<u64>(g));
         assert(cp::gcd_recursive(ua, ub) == static_cast<u64>(g));
         assert(cp::lcm_checked(ua, ub) == std::lcm(ua, ub));
@@ -78,6 +80,8 @@ void test_scalar_math() {
     const auto maximum = std::numeric_limits<i64>::max();
     const auto edge = cp::extended_gcd(maximum, maximum - 1);
     assert(edge.gcd == 1 && edge.x == 1 && edge.y == -1);
+    const auto signed_edge = cp::extended_gcd_recursive(-maximum, maximum - 1);
+    assert(signed_edge.gcd == 1 && signed_edge.x == -1 && signed_edge.y == -1);
     require_throw<std::invalid_argument>([] { cp::extended_gcd(std::numeric_limits<i64>::min(), 0); });
     require_throw<std::overflow_error>([] { cp::lcm_checked(std::numeric_limits<u64>::max(), 2); });
 
@@ -92,11 +96,14 @@ void test_scalar_math() {
     u64 a = 0, b = 1;
     for (u64 i = 0; i < 75; ++i) {
         assert(cp::fibonacci_mod(i, mod) == a);
+        assert(cp::fibonacci_mod_iterative(i, mod) == a);
         const auto next = a + b;
         a = b;
         b = next;
     }
     assert(cp::fibonacci_mod(1000, 1) == 0);
+    const auto large_index = std::numeric_limits<u64>::max();
+    assert(cp::fibonacci_mod_iterative(large_index, mod) == cp::fibonacci_mod(large_index, mod));
 }
 
 void test_primes_and_counts() {
@@ -180,10 +187,22 @@ void test_search_and_masks() {
     while (cp::next_combination(pair, 4)) observed.push_back(pair);
     assert((observed == std::vector<std::vector<std::size_t>>{
         {0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}}));
+    for (std::size_t n = 0; n < 8; ++n) {
+        for (std::size_t k = 0; k <= n + 1; ++k) {
+            std::vector<std::vector<std::size_t>> iterative, recursive;
+            cp::for_each_combination_iterative(n, k, [&](const auto& next) { iterative.push_back(next); });
+            cp::for_each_combination_recursive(n, k, [&](const auto& next) { recursive.push_back(next); });
+            assert(iterative == recursive && iterative.size() == cp::binomial(n, k));
+            assert(std::ranges::is_sorted(iterative));
+        }
+    }
     constexpr auto lo = std::numeric_limits<i64>::min();
     constexpr auto hi = std::numeric_limits<i64>::max();
     assert(cp::first_true(lo, hi, [](i64 x) { return x >= -23; }) == -23);
     assert(cp::first_true(lo, hi, [](i64) { return false; }) == hi);
+    assert(cp::first_true_recursive(lo, hi, [](i64 x) { return x >= -23; }) == -23);
+    assert(cp::first_true_recursive(lo, hi, [](i64) { return false; }) == hi);
+    assert(cp::first_true_recursive(lo, hi, [](i64) { return true; }) == lo);
     assert(cp::ternary_min_integer(lo, hi, [](i64 x) {
         return std::abs(static_cast<long double>(x) + 5);
     }) == -5);
@@ -200,6 +219,11 @@ void test_linear_and_numerical() {
     assert((cp::matrix_multiply_mod({{1, 2, 3}}, {{4}, {5}, {6}}, 29) == cp::ModMatrix{{3}}));
     assert((cp::matrix_power_mod({{1, 1}, {1, 0}}, 10, 101) == cp::ModMatrix{{89, 55}, {55, 34}}));
     assert((cp::matrix_power_mod({{8}}, 0, 1) == cp::ModMatrix{{0}}));
+    for (u64 e = 0; e < 42; ++e) {
+        assert(cp::matrix_power_mod_recursive({{1, 1}, {1, 0}}, e, 101) ==
+               cp::matrix_power_mod({{1, 1}, {1, 0}}, e, 101));
+    }
+    assert((cp::matrix_power_mod_recursive({{8}}, 0, 1) == cp::ModMatrix{{0}}));
     const cp::RealMatrix matrix{{0, 3}, {1, 2}};
     assert(cp::determinant(matrix) == -3 && cp::determinant({}) == 1);
     assert(cp::matrix_rank({{1, 2}, {2, 4}}) == 1);
@@ -234,12 +258,16 @@ void test_convolutions() {
         }
         assert(cp::convolution_ntt(a, b) == products);
         const auto real = cp::convolution_fft({a.begin(), a.end()}, {b.begin(), b.end()});
-        assert(real.size() == products.size());
+        const auto recursive = cp::convolution_fft_recursive({a.begin(), a.end()}, {b.begin(), b.end()});
+        assert(real.size() == products.size() && recursive.size() == products.size());
         for (std::size_t i = 0; i < real.size(); ++i) {
             assert(std::abs(real[i] - static_cast<double>(products[i])) < 1e-6);
+            assert(std::abs(recursive[i] - static_cast<double>(products[i])) < 1e-6);
         }
     }
     assert(cp::convolution_fft({}, {4}).empty());
+    assert(cp::convolution_fft_recursive({}, {4}).empty());
+    assert(cp::convolution_fft_recursive({3}, {-4}) == std::vector<double>{-12});
     assert(cp::convolution_ntt({5}, {4}) == std::vector<u64>{20});
     assert(cp::convolution_ntt({cp::ntt_modulus - 1}, {cp::ntt_modulus - 1}) == std::vector<u64>{1});
 }
@@ -359,9 +387,15 @@ void test_counting_patterns() {
             });
         }
         assert(cp::count_multiples(limit, divisors) == brute);
+        assert(cp::count_multiples_iterative(limit, divisors) == brute);
     }
     const auto top = std::numeric_limits<u64>::max();
     assert(cp::count_multiples(top, {1, 2, 3, 4, top}) == top);
+    assert(cp::count_multiples_iterative(top, {1, 2, 3, 4, top}) == top);
+    assert(cp::count_multiples_iterative(top, {top - 2, top}) == 2);
+    assert(cp::count_multiples_iterative(top, {top / 2, top}) == 3);
+    assert(cp::count_multiples_iterative(top, {}) == 0);
+    require_throw<std::invalid_argument>([] { cp::count_multiples_iterative(0, {0}); });
     assert(cp::rotational_necklaces(4, 2, 101) == 6);
     assert(cp::rotational_necklaces(6, 3, 101) == 29);
     require_throw<std::invalid_argument>([] { cp::rotational_necklaces(4, 3, 6); });

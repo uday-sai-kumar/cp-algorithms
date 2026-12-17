@@ -42,6 +42,7 @@ inline std::int64_t manhattan_diameter(const std::vector<Point>& points) {
 }
 
 // Sum floor((a*i + b)/m) for i in [0, n), using the Euclidean recurrence.
+// docs:begin floor-sum-iterative
 inline std::int64_t lattice_floor_sum(std::int64_t n, std::int64_t m,
                                      std::int64_t a, std::int64_t b) {
     if (n < 0 || m <= 0 || a < 0 || b < 0) throw std::invalid_argument("invalid floor-sum inputs");
@@ -58,5 +59,25 @@ inline std::int64_t lattice_floor_sum(std::int64_t n, std::int64_t m,
     }
     return total;
 }
+
+// docs:end floor-sum-iterative
+
+// docs:begin floor-sum-recursive
+inline std::int64_t lattice_floor_sum_recursive(std::int64_t n, std::int64_t m,
+                                               std::int64_t a, std::int64_t b) {
+    if (n < 0 || m <= 0 || a < 0 || b < 0) throw std::invalid_argument("invalid floor-sum inputs");
+    auto sum = [](auto&& self, std::int64_t count, std::int64_t divisor,
+                  std::int64_t slope, std::int64_t intercept) -> std::int64_t {
+        if (count == 0) return 0;
+        const auto terms = (count * (count - 1) / 2) * (slope / divisor)
+                          + count * (intercept / divisor);
+        slope %= divisor;
+        const auto upper = slope * count + intercept % divisor;
+        if (upper < divisor) return terms;
+        return terms + self(self, upper / divisor, slope, divisor, upper % divisor);
+    };
+    return sum(sum, n, m, a, b);
+}
+// docs:end floor-sum-recursive
 
 }  // namespace cp

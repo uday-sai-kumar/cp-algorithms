@@ -15,6 +15,7 @@
 #include <numeric>
 #include <random>
 #include <set>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -31,6 +32,8 @@ void check_sequences_and_cycles() {
         auto sorted = values;
         std::sort(sorted.begin(), sorted.end());
         assert(cp::kth_smallest(values, rank) == sorted[rank]);
+        assert(cp::quickselect_iterative(values, rank) == sorted[rank]);
+        assert(cp::quickselect_recursive(values, rank) == sorted[rank]);
         std::int64_t excluded = 0;
         while (std::find(values.begin(), values.end(), excluded) != values.end()) ++excluded;
         assert(cp::mex(values) == static_cast<std::size_t>(excluded));
@@ -43,6 +46,8 @@ void check_sequences_and_cycles() {
             }
         }
         const auto best = cp::maximum_subarray(values);
+        const auto divided = cp::maximum_subarray_recursive(values);
+        assert(divided.sum == best.sum && divided.left == best.left && divided.right == best.right);
         assert(best.sum == largest);
         assert(std::accumulate(values.begin() + best.left, values.begin() + best.right,
                                std::int64_t{0}) == best.sum);
@@ -67,8 +72,10 @@ void check_sequences_and_cycles() {
             circle.erase(circle.begin() + cursor);
         }
         assert(cp::josephus_survivor(size, stride) == circle.front());
+        assert(cp::josephus_survivor_recursive(size, stride) == circle.front());
     }
     assert(cp::josephus_survivor(2, std::numeric_limits<std::size_t>::max()) == 1);
+    assert(cp::josephus_survivor_recursive(2, std::numeric_limits<std::size_t>::max()) == 1);
 }
 
 void check_schedules() {
@@ -189,12 +196,22 @@ void check_games_and_arithmetic() {
             while (reachable.contains(nimbers[i])) ++nimbers[i];
         }
         assert(cp::grundy_numbers(moves) == nimbers);
+        assert(cp::grundy_numbers_recursive(moves) == nimbers);
     }
+    bool rejected_cycle = false;
+    try {
+        cp::grundy_numbers_recursive({{0}});
+    } catch (const std::invalid_argument&) {
+        rejected_cycle = true;
+    }
+    assert(rejected_cycle);
     for (std::uint64_t p = 1; p <= 35; ++p) {
         for (std::uint64_t q = 1; q <= 35; ++q) {
             const auto divisor = std::gcd(p, q);
-            assert(cp::stern_brocot_decode(cp::stern_brocot_path(p, q))
-                   == std::pair(p / divisor, q / divisor));
+            const auto path = cp::stern_brocot_path(p, q);
+            assert(cp::stern_brocot_path_recursive(p, q) == path);
+            assert(cp::stern_brocot_decode(path) == std::pair(p / divisor, q / divisor));
+            assert(cp::stern_brocot_decode_recursive(path) == std::pair(p / divisor, q / divisor));
         }
     }
     for (std::uint32_t order = 1; order <= 20; ++order) {

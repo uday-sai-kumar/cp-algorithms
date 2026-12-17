@@ -6,7 +6,7 @@ from graph_algorithms.advanced_rmq import (
 )
 from graph_algorithms.lowlink import bridges_and_cut_vertices
 from graph_algorithms.online_bridges import OnlineBridges
-from graph_algorithms.tree import LowestCommonAncestor
+from graph_algorithms.tree import EulerTourLca, LowestCommonAncestor
 from graph_algorithms.tree_structures import (
     HeavyLightDecomposition, centroid_decomposition, tarjan_offline_lca,
 )
@@ -19,10 +19,18 @@ class AdvancedGraphTests(unittest.TestCase):
             edges = [(i, rng.randrange(i)) for i in range(1, n)]
             root = rng.randrange(n)
             reference = LowestCommonAncestor(n, edges, root)
+            recursive = LowestCommonAncestor(n, edges, root, recursive=True)
+            euler = EulerTourLca(n, edges, root, recursive=True)
             fast = FarachColtonBenderLca(n, edges, root)
             queries = [(rng.randrange(n), rng.randrange(n)) for _ in range(60)]
             expected = [reference.lca(a, b) for a, b in queries]
             self.assertEqual(tarjan_offline_lca(n, edges, queries, root), expected)
+            self.assertEqual(tarjan_offline_lca(n, edges, queries, root, recursive=True), expected)
+            self.assertEqual([recursive.lca(a, b) for a, b in queries], expected)
+            self.assertEqual([euler.lca(a, b) for a, b in queries], expected)
+            for a, b in queries:
+                self.assertEqual(recursive.distance(a, b), reference.distance(a, b))
+                self.assertEqual(recursive.kth_ancestor(a, b), reference.kth_ancestor(a, b))
             self.assertEqual([fast.lca(a, b) for a, b in queries], expected)
 
     def test_linear_rmq_and_ties(self):
@@ -45,9 +53,11 @@ class AdvancedGraphTests(unittest.TestCase):
     def test_centroid_tree_balance(self):
         rng = random.Random(83)
         self.assertEqual(centroid_decomposition(0, []), [])
+        self.assertEqual(centroid_decomposition(0, [], recursive=True), [])
         for n in range(1, 41):
             edges = [(i, rng.randrange(i)) for i in range(1, n)]
             parent = centroid_decomposition(n, edges)
+            self.assertEqual(parent, centroid_decomposition(n, edges, recursive=True))
             self.assertEqual(parent.count(-1), 1)
             tree = [[] for _ in range(n)]
             for a, b in edges:
@@ -77,14 +87,18 @@ class AdvancedGraphTests(unittest.TestCase):
             parent = [0] + [rng.randrange(vertex) for vertex in range(1, n)]
             edges = [(v, parent[v]) for v in range(1, n)]
             hld = HeavyLightDecomposition(n, edges)
+            recursive = HeavyLightDecomposition(n, edges, recursive=True)
             reference = LowestCommonAncestor(n, edges)
             self.assertEqual({hld.vertex_at(i) for i in range(n)}, set(range(n)))
             for vertex in range(n):
                 left, right = hld.subtree_range(vertex)
+                self.assertEqual(recursive.subtree_range(vertex), (left, right))
+                self.assertEqual(recursive.vertex_at(vertex), hld.vertex_at(vertex))
                 expected = {v for v in range(n) if reference.lca(v, vertex) == vertex}
                 self.assertEqual({hld.vertex_at(i) for i in range(left, right)}, expected)
             for _ in range(60):
                 a, b = rng.randrange(n), rng.randrange(n)
+                self.assertEqual(recursive.path_segments(a, b), hld.path_segments(a, b))
                 ancestor = reference.lca(a, b)
                 first, second = [], []
                 while a != ancestor:

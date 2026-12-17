@@ -89,6 +89,7 @@ class UkkonenSuffixTree:
                 i += 1
         return True
 
+    # docs:begin suffix-order-iterative
     def suffix_order(self) -> list[int]:
         starts, stack = [], [0]
         while stack:
@@ -97,3 +98,19 @@ class UkkonenSuffixTree:
                 starts.append(node.suffix)
             stack.extend(node.next[key] for key in sorted(node.next, reverse=True))
         return starts
+    # docs:end suffix-order-iterative
+
+    # docs:begin suffix-order-recursive
+    def suffix_order_recursive(self) -> list[int]:
+        starts: list[int] = []
+
+        def visit(index: int) -> None:
+            node = self._nodes[index]
+            if node.suffix is not None and node.suffix < len(self._data) - 1:
+                starts.append(node.suffix)
+            for key in sorted(node.next):
+                visit(node.next[key])
+
+        visit(0)
+        return starts
+    # docs:end suffix-order-recursive

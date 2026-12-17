@@ -5,7 +5,7 @@ from math import hypot, isclose, sqrt
 
 from geometry_algorithms.circles import (
     Circle, CirclePoint, circle_circle_intersection, circle_line_intersection,
-    minimum_enclosing_circle,
+    minimum_enclosing_circle, minimum_enclosing_circle_recursive,
 )
 
 
@@ -41,6 +41,7 @@ class CircleTests(unittest.TestCase):
 
     def test_minimum_enclosing_circle(self):
         self.assertIsNone(minimum_enclosing_circle([]))
+        self.assertIsNone(minimum_enclosing_circle_recursive([]))
         self.assertEqual(minimum_enclosing_circle([CirclePoint(3, 5)] * 5),
                          Circle(CirclePoint(3, 5), 0))
         line = [CirclePoint(i, 4) for i in (3, 0, -3, 1)]
@@ -66,10 +67,12 @@ class CircleTests(unittest.TestCase):
                     ))
             expected = min(max(hypot(center.x - p.x, center.y - p.y) for p in points)
                            for center in centers)
-            actual = minimum_enclosing_circle(points, seed=rng.randrange(1000))
-            self.assertAlmostEqual(actual.radius, expected, places=9)
-            self.assertTrue(all(hypot(actual.center.x - p.x, actual.center.y - p.y)
-                                <= actual.radius for p in points))
+            seed = rng.randrange(1000)
+            for variant in (minimum_enclosing_circle, minimum_enclosing_circle_recursive):
+                actual = variant(points, seed=seed)
+                self.assertAlmostEqual(actual.radius, expected, places=9)
+                self.assertTrue(all(hypot(actual.center.x - p.x, actual.center.y - p.y)
+                                    <= actual.radius for p in points))
 
 
 if __name__ == "__main__":

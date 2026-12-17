@@ -92,6 +92,7 @@ class TreapSet:
         _refresh(node)
         return node, erased
 
+    # docs:begin select-by-rank-iterative
     def kth(self, rank: int) -> int:
         if not 0 <= rank < len(self):
             raise IndexError("invalid rank")
@@ -106,3 +107,22 @@ class TreapSet:
                 rank -= smaller + 1
                 node = node.right
         raise RuntimeError("inconsistent treap size")
+    # docs:end select-by-rank-iterative
+
+    # docs:begin select-by-rank-recursive
+    def kth_recursive(self, rank: int) -> int:
+        if not 0 <= rank < len(self):
+            raise IndexError("invalid rank")
+
+        def select(node: _Node | None, rank: int) -> int:
+            if node is None:
+                raise RuntimeError("inconsistent treap size")
+            smaller = _size(node.left)
+            if rank == smaller:
+                return node.key
+            if rank < smaller:
+                return select(node.left, rank)
+            return select(node.right, rank - smaller - 1)
+
+        return select(self._root, rank)
+    # docs:end select-by-rank-recursive

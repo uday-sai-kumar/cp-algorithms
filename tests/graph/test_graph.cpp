@@ -26,29 +26,44 @@ namespace {
 void test_traversal_and_directed() {
     std::vector<std::vector<int>> graph{{1, 2}, {3}, {3}, {}, {}};
     assert((cp::bfs(graph, 0) == std::vector{0, 1, 1, 2, -1}));
+    assert(cp::bfs_recursive(graph, 0) == cp::bfs(graph, 0));
+    assert((cp::bfs_recursive({{0, 1, 1}, {0}}, 0) == std::vector{0, 1}));
     assert((cp::bipartite_coloring({{1}, {0}, {}}) == std::vector{0, 1, 0}));
+    assert(cp::bipartite_coloring_recursive({{1}, {0}, {}}) ==
+           cp::bipartite_coloring({{1}, {0}, {}}));
     assert(!cp::bipartite_coloring({{0}}));
+    assert(!cp::bipartite_coloring_recursive({{0}}));
     assert((cp::dfs_iterative(graph, 0) == std::vector{0, 1, 3, 2}));
     assert(cp::dfs_iterative(graph, 0) == cp::dfs_recursive(graph, 0));
     assert(cp::connected_components({{1}, {0}, {}}) ==
            (std::vector<std::vector<int>>{{0, 1}, {2}}));
+    assert(cp::connected_components_recursive({{1}, {0}, {}}) ==
+           cp::connected_components({{1}, {0}, {}}));
 
-    auto order = cp::topological_order(graph);
-    assert(order && order->size() == graph.size());
-    std::vector<int> position(graph.size());
-    for (int i = 0; i < static_cast<int>(order->size()); ++i) {
-        position[(*order)[i]] = i;
+    for (auto sort : {cp::topological_order, cp::topological_order_recursive}) {
+        auto order = sort(graph);
+        assert(order && order->size() == graph.size());
+        std::vector<int> position(graph.size());
+        for (int i = 0; i < static_cast<int>(order->size()); ++i) {
+            position[(*order)[i]] = i;
+        }
+        for (int u = 0; u < static_cast<int>(graph.size()); ++u) {
+            for (int v : graph[u]) assert(position[u] < position[v]);
+        }
+        assert(!sort({{1}, {0}}));
+        assert(sort({})->empty());
     }
-    for (int u = 0; u < static_cast<int>(graph.size()); ++u) {
-        for (int v : graph[u]) assert(position[u] < position[v]);
-    }
-    assert(!cp::topological_order({{1}, {0}}));
     assert((cp::find_directed_cycle({{}, {2}, {3}, {1}}) == std::vector{1, 2, 3, 1}));
+    assert(cp::find_directed_cycle_recursive({{}, {2}, {3}, {1}}) ==
+           cp::find_directed_cycle({{}, {2}, {3}, {1}}));
     assert(!cp::find_directed_cycle(graph));
-    assert(cp::topological_order({})->empty());
-    auto groups = cp::strongly_connected_components({{1}, {0, 2}, {3}, {2, 4}, {}});
-    for (auto& group : groups) std::sort(group.begin(), group.end());
-    assert(groups == (std::vector<std::vector<int>>{{0, 1}, {2, 3}, {4}}));
+    assert(!cp::find_directed_cycle_recursive(graph));
+    for (auto components : {cp::strongly_connected_components,
+                            cp::strongly_connected_components_recursive}) {
+        auto groups = components({{1}, {0, 2}, {3}, {2, 4}, {}});
+        for (auto& group : groups) std::sort(group.begin(), group.end());
+        assert(groups == (std::vector<std::vector<int>>{{0, 1}, {2, 3}, {4}}));
+    }
 
     cp::TwoSat formula(2);
     formula.add_clause(0, true, 0, true);
@@ -64,13 +79,19 @@ void test_undirected() {
     auto lowlink = cp::bridges_and_cut_vertices(4, edges);
     assert(lowlink.bridge_ids == std::vector{3});
     assert(lowlink.cut_vertices == std::vector{1});
+    auto recursive = cp::bridges_and_cut_vertices_recursive(4, edges);
+    assert(recursive.bridge_ids == lowlink.bridge_ids);
+    assert(recursive.cut_vertices == lowlink.cut_vertices);
     assert(!cp::strong_orientation(4, edges));
+    assert(!cp::strong_orientation_recursive(4, edges));
     auto oriented = cp::strong_orientation(3, {{0, 1}, {0, 1}, {1, 2}, {2, 0}, {2, 2}});
+    assert(oriented == cp::strong_orientation_recursive(3, {{0, 1}, {0, 1}, {1, 2}, {2, 0}, {2, 2}}));
     assert(oriented && oriented->size() == 5);
     std::vector<std::vector<int>> directed(3);
     for (auto [a, b] : *oriented) directed[a].push_back(b);
     assert(cp::strongly_connected_components(directed).size() == 1);
     auto trail = cp::undirected_euler_trail(4, edges);
+    assert(trail == cp::undirected_euler_trail_recursive(4, edges));
     assert(trail && trail->size() == edges.size() + 1);
     std::map<std::pair<int, int>, int> remaining;
     for (auto [a, b] : edges) ++remaining[std::minmax(a, b)];
@@ -78,8 +99,10 @@ void test_undirected() {
         assert(--remaining[std::minmax((*trail)[i - 1], (*trail)[i])] >= 0);
     }
     assert(!cp::undirected_euler_trail(4, {{0, 0}, {1, 1}}));
+    assert(!cp::undirected_euler_trail_recursive(4, {{0, 0}, {1, 1}}));
     assert(!cp::undirected_euler_trail(4, {{0, 1}, {0, 2}, {0, 3}}));
     assert(cp::undirected_euler_trail(0, {})->empty());
+    assert(cp::undirected_euler_trail_recursive(0, {})->empty());
     assert(cp::undirected_euler_trail(1, {}) == std::vector{0});
 
     auto forest = cp::kruskal_forest(
@@ -128,6 +151,9 @@ void test_tree_and_matching() {
     auto matching = cp::maximum_bipartite_matching({{0, 1}, {0}, {1, 2}, {}}, 3);
     assert((matching.left_to_right == std::vector{1, 0, 2, -1}));
     assert((matching.right_to_left == std::vector{1, 0, 2}));
+    auto recursive = cp::maximum_bipartite_matching_recursive({{0, 1}, {0}, {1, 2}, {}}, 3);
+    assert(recursive.left_to_right == matching.left_to_right);
+    assert(recursive.right_to_left == matching.right_to_left);
 }
 
 void test_flow_against_all_cuts() {
@@ -135,6 +161,7 @@ void test_flow_against_all_cuts() {
     for (int trial = 0; trial < 100; ++trial) {
         int n = 2 + static_cast<int>(random() % 5);
         cp::Dinic flow(n);
+        cp::Dinic recursive(n);
         std::vector<cp::WeightedEdge> edges;
         for (int edge = 0; edge < 14; ++edge) {
             int a = static_cast<int>(random() % n);
@@ -142,6 +169,7 @@ void test_flow_against_all_cuts() {
             long long capacity = random() % 7;
             edges.emplace_back(a, b, capacity);
             flow.add_edge(a, b, capacity);
+            recursive.add_edge(a, b, capacity);
         }
         long long expected = std::numeric_limits<long long>::max();
         for (int mask = 1; mask < (1 << (n - 1)); mask += 2) {
@@ -153,8 +181,11 @@ void test_flow_against_all_cuts() {
         }
         long long initial = flow.max_flow(0, n - 1, 2);
         assert(initial == std::min(2LL, expected));
+        assert(recursive.max_flow_recursive(0, n - 1, 2) == initial);
         assert(initial + flow.max_flow(0, n - 1) == expected);
+        assert(initial + recursive.max_flow_recursive(0, n - 1) == expected);
         assert(flow.max_flow(0, n - 1) == 0);
+        assert(recursive.max_flow(0, n - 1) == 0);
         auto reachable = flow.min_cut_reachable(0);
         long long cut_capacity = 0;
         for (auto [a, b, weight] : edges) {

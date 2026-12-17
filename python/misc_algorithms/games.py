@@ -1,7 +1,7 @@
 """Normal-play impartial games on finite directed graphs."""
 
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from enum import Enum
 
 
@@ -17,6 +17,15 @@ def _predecessors(moves: Sequence[Sequence[int]]) -> tuple[list[list[int]], list
     return incoming, remaining
 
 
+def _mex(values: Iterable[int]) -> int:
+    present = set(values)
+    value = 0
+    while value in present:
+        value += 1
+    return value
+
+
+# docs:begin grundy-iterative
 def grundy_numbers(moves: Sequence[Sequence[int]]) -> list[int]:
     """Return Grundy numbers for a directed acyclic game graph."""
     incoming, remaining = _predecessors(moves)
@@ -26,11 +35,7 @@ def grundy_numbers(moves: Sequence[Sequence[int]]) -> list[int]:
     while ready:
         vertex = ready.popleft()
         computed += 1
-        child_values = {values[target] for target in moves[vertex]}
-        value = 0
-        while value in child_values:
-            value += 1
-        values[vertex] = value
+        values[vertex] = _mex(values[target] for target in moves[vertex])
         for source in incoming[vertex]:
             remaining[source] -= 1
             if remaining[source] == 0:
@@ -38,6 +43,30 @@ def grundy_numbers(moves: Sequence[Sequence[int]]) -> list[int]:
     if computed != len(moves):
         raise ValueError("Grundy values require a DAG")
     return values
+# docs:end grundy-iterative
+
+
+# docs:begin grundy-recursive
+def grundy_numbers_recursive(moves: Sequence[Sequence[int]]) -> list[int]:
+    """Memoize nimbers while rejecting edges back into the active path."""
+    values = [-1] * len(moves)
+    active = [False] * len(moves)
+
+    def visit(vertex: int) -> int:
+        if not 0 <= vertex < len(moves):
+            raise IndexError("invalid destination")
+        if active[vertex]:
+            raise ValueError("Grundy values require a DAG")
+        if values[vertex] == -1:
+            active[vertex] = True
+            values[vertex] = _mex(visit(target) for target in moves[vertex])
+            active[vertex] = False
+        return values[vertex]
+
+    for vertex in range(len(moves)):
+        visit(vertex)
+    return values
+# docs:end grundy-recursive
 
 
 class GameOutcome(Enum):

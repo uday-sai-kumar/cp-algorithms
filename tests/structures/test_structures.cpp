@@ -63,8 +63,10 @@ void check_sums() {
             const auto sum = std::accumulate(values.begin() + left, values.begin() + right,
                                              std::int64_t{0});
             assert(fenwick.range_sum(left, right) == sum);
+            assert(fenwick.prefix_sum_recursive(right) == fenwick.prefix_sum(right));
             assert(segment.range_sum(left, right) == sum);
             assert(lazy.range_sum(left, right) == sum);
+            assert(lazy.range_sum_iterative(left, right) == sum);
             assert(blocks.range_sum(left, right) == sum);
 
             const auto delta = static_cast<std::int64_t>(random() % 11) - 5;
@@ -103,6 +105,16 @@ void check_sets_and_queue() {
     assert(groups.unite(0, 2) && groups.unite(2, 4));
     assert(!groups.unite(0, 4));
     assert(groups.component_size(2) == 3 && groups.components() == 3);
+    cp::DisjointSet balanced(16);
+    for (std::size_t step : {1, 2, 4, 8}) {
+        for (std::size_t root = 0; root < 16; root += 2 * step) {
+            assert(balanced.unite(root, root + step));
+        }
+    }
+    for (std::size_t vertex = 16; vertex > 0; --vertex) {
+        const auto root = balanced.find_recursive(vertex - 1);
+        assert(root == balanced.find(vertex - 1));
+    }
 
     cp::TreapSet treap(9);
     std::set<std::int64_t> reference;
@@ -114,7 +126,11 @@ void check_sets_and_queue() {
         assert(treap.size() == reference.size());
         assert(treap.contains(key) == reference.contains(key));
         std::size_t rank = 0;
-        for (auto value : reference) assert(treap.kth(rank++) == value);
+        for (auto value : reference) {
+            assert(treap.kth(rank) == value);
+            assert(treap.kth_recursive(rank) == value);
+            ++rank;
+        }
     }
 }
 
@@ -131,8 +147,34 @@ void check_dp() {
     assert(cp::domino_tilings(4, 4, 13) == 10);
     assert(cp::domino_tilings(3, 3) == 0);
     assert(cp::domino_tilings(0, 4) == 1);
+    constexpr std::uint32_t moduli[] = {1, 13, std::numeric_limits<std::uint32_t>::max()};
+    for (std::size_t height = 0; height < 8; ++height) {
+        for (std::size_t width = 0; width < 8; ++width) {
+            for (auto modulus : moduli) {
+                assert(cp::domino_tilings_iterative(height, width, modulus) ==
+                       cp::domino_tilings(height, width, modulus));
+            }
+        }
+    }
 
     std::mt19937 random(23);
+    for (int trial = 0; trial < 100; ++trial) {
+        std::vector<cp::KnapsackItem> items(random() % 9);
+        for (auto& [weight, value] : items) {
+            weight = 1 + random() % 7;
+            value = static_cast<std::int64_t>(random() % 15) - 5;
+        }
+        const std::size_t capacity = random() % 17;
+        for (bool unbounded : {false, true}) {
+            assert(cp::knapsack_recursive(items, capacity, unbounded) ==
+                   cp::knapsack(items, capacity, unbounded));
+        }
+        std::string a(random() % 8, 'a'), b(random() % 8, 'a');
+        for (auto& c : a) c += random() % 3;
+        for (auto& c : b) c += random() % 3;
+        assert(cp::edit_distance_recursive(a, b) == cp::edit_distance(a, b));
+        assert(cp::lcs_length_recursive(a, b) == cp::lcs_length(a, b));
+    }
     for (int trial = 0; trial < 150; ++trial) {
         const std::size_t size = random() % 24;
         std::vector<std::int64_t> values(size), prefix(size + 1);
@@ -154,6 +196,8 @@ void check_dp() {
             }
             const auto indices = cp::lis_indices(values, strict);
             assert(indices.size() == longest);
+            assert(cp::lis_length_iterative(values, strict) == longest);
+            assert(cp::lis_length_recursive(values, strict) == longest);
             for (std::size_t i = 1; i < indices.size(); ++i) {
                 assert(indices[i - 1] < indices[i]);
                 assert(ordered(values[indices[i - 1]], values[indices[i]]));
@@ -176,6 +220,7 @@ void check_dp() {
                 previous.swap(next);
             }
             assert(cp::partition_cost(size, groups, cost) == previous[size]);
+            assert(cp::partition_cost_iterative(size, groups, cost) == previous[size]);
         }
     }
 }
@@ -331,19 +376,24 @@ void check_advanced() {
 
 void check_extra_articles() {
     std::mt19937 random(82);
-    cp::RandomizedHeap first, second(2);
-    std::vector<std::int64_t> values;
-    for (int i = 0; i < 250; ++i) {
-        const auto value = static_cast<int>(random() % 41) - 20;
-        values.push_back(value);
-        (i % 2 ? first : second).push(value);
+    std::vector<std::int64_t> values(250);
+    for (auto& value : values) value = static_cast<int>(random() % 41) - 20;
+    auto expected_order = values;
+    std::sort(expected_order.begin(), expected_order.end());
+    for (auto meld : {&cp::RandomizedHeap::meld, &cp::RandomizedHeap::meld_iterative}) {
+        cp::RandomizedHeap first, second(2);
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            (i % 2 ? first : second).push(values[i]);
+        }
+        (first.*meld)(first);
+        (first.*meld)(second);
+        assert(second.empty());
+        (second.*meld)(first);
+        assert(first.empty());
+        (second.*meld)(first);
+        for (auto value : expected_order) assert(second.pop() == value);
+        assert(second.empty());
     }
-    first.meld(first);
-    first.meld(second);
-    assert(second.empty());
-    std::sort(values.begin(), values.end());
-    for (auto value : values) assert(first.pop() == value);
-    assert(first.empty());
 
     for (int trial = 0; trial < 110; ++trial) {
         const std::size_t h = random() % 7, w = random() % 7;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -137,6 +138,7 @@ inline std::optional<std::vector<CirclePoint>> circle_circle_intersection(
                                     {base.x + uy * height, base.y - ux * height}};
 }
 
+// docs:begin enclosing-circle-iterative
 inline std::optional<Circle> minimum_enclosing_circle(
         std::vector<CirclePoint> points, std::uint64_t seed = 0,
         long double epsilon = 1e-12L) {
@@ -164,5 +166,38 @@ inline std::optional<Circle> minimum_enclosing_circle(
     }
     return best;
 }
+
+// docs:end enclosing-circle-iterative
+
+// docs:begin enclosing-circle-recursive
+inline std::optional<Circle> minimum_enclosing_circle_recursive(
+        std::vector<CirclePoint> points, std::uint64_t seed = 0,
+        long double epsilon = 1e-12L) {
+    circle_detail::check(Circle{{0, 0}, 0}, epsilon);
+    for (const auto point : points) circle_detail::check(point);
+    if (points.empty()) return std::nullopt;
+    std::mt19937_64 generator(seed);
+    std::shuffle(points.begin(), points.end(), generator);
+
+    std::array<CirclePoint, 3> boundary{};
+    auto cover = [&](auto&& self, std::size_t prefix, std::size_t fixed) -> std::optional<Circle> {
+        if (fixed == 3) return circle_detail::circumcircle(boundary[0], boundary[1], boundary[2]);
+        std::optional<Circle> best;
+        if (fixed == 1) best = Circle{boundary[0], 0};
+        else if (fixed == 2) best = circle_detail::diameter(boundary[0], boundary[1]);
+        for (std::size_t i = 0; i < prefix; ++i) {
+            if (best && circle_detail::contains(*best, points[i], epsilon)) continue;
+            boundary[fixed] = points[i];
+            best = self(self, i, fixed + 1);
+        }
+        return best;
+    };
+    auto best = *cover(cover, points.size(), 0);
+    for (const auto point : points) {
+        best.radius = std::max(best.radius, circle_detail::distance(best.center, point));
+    }
+    return best;
+}
+// docs:end enclosing-circle-recursive
 
 }  // namespace cp

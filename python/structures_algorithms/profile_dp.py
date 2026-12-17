@@ -1,8 +1,61 @@
 """Count 1x2 domino tilings by row profiles, modulo a positive integer."""
 
+from collections.abc import Callable
+
+
+# docs:begin row-transitions-recursive
+def _row_transitions(width: int, occupied: int) -> list[int]:
+    transitions: list[int] = []
+
+    def fill_row(col: int, next_mask: int) -> None:
+        if col == width:
+            transitions.append(next_mask)
+            return
+        bit = 1 << col
+        if occupied & bit:
+            fill_row(col + 1, next_mask)
+            return
+        fill_row(col + 1, next_mask | bit)
+        if col + 1 < width and not (occupied & (bit << 1)):
+            fill_row(col + 2, next_mask)
+
+    fill_row(0, 0)
+    return transitions
+# docs:end row-transitions-recursive
+
+
+# docs:begin row-transitions-iterative
+def _row_transitions_iterative(width: int, occupied: int) -> list[int]:
+    transitions: list[int] = []
+    stack = [(0, 0)]
+    while stack:
+        col, next_mask = stack.pop()
+        if col == width:
+            transitions.append(next_mask)
+            continue
+        bit = 1 << col
+        if occupied & bit:
+            stack.append((col + 1, next_mask))
+            continue
+        if col + 1 < width and not (occupied & (bit << 1)):
+            stack.append((col + 2, next_mask))
+        stack.append((col + 1, next_mask | bit))
+    return transitions
+# docs:end row-transitions-iterative
+
 
 def domino_tilings(height: int, width: int,
                     modulus: int = 1_000_000_007) -> int:
+    return _count_tilings(height, width, modulus, _row_transitions)
+
+
+def domino_tilings_iterative(height: int, width: int,
+                              modulus: int = 1_000_000_007) -> int:
+    return _count_tilings(height, width, modulus, _row_transitions_iterative)
+
+
+def _count_tilings(height: int, width: int, modulus: int,
+                   build_row: Callable[[int, int], list[int]]) -> int:
     if height < 0 or width < 0:
         raise ValueError("dimensions must be nonnegative")
     if not 0 < modulus < 1 << 32:
@@ -16,22 +69,7 @@ def domino_tilings(height: int, width: int,
         return 0
 
     masks = 1 << width
-    transitions: list[list[int]] = [[] for _ in range(masks)]
-
-    def fill_row(col: int, occupied: int, next_mask: int, dest: list[int]) -> None:
-        if col == width:
-            dest.append(next_mask)
-            return
-        bit = 1 << col
-        if occupied & bit:
-            fill_row(col + 1, occupied, next_mask, dest)
-            return
-        fill_row(col + 1, occupied, next_mask | bit, dest)
-        if col + 1 < width and not (occupied & (bit << 1)):
-            fill_row(col + 2, occupied, next_mask, dest)
-
-    for mask in range(masks):
-        fill_row(0, mask, 0, transitions[mask])
+    transitions = [build_row(width, mask) for mask in range(masks)]
 
     current = [1 % modulus] + [0] * (masks - 1)
     for _ in range(height):

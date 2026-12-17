@@ -63,12 +63,14 @@ int main() {
     assert(std::abs(triangle_union_area({t0, t0}) - 8) < 1e-9L);
     assert(std::abs(triangle_union_area({t0, t1}) - 14) < 1e-9L);
 
-    TreePainting painter(5, {{0, 1}, {1, 2}, {1, 3}, {3, 4}}, 3);
-    for (auto edge : {0, 2, 3}) painter.set_painted(edge, true);
-    assert(painter.path_count(0, 4) == 3);
-    assert(painter.path_count(2, 4) == 2);
-    painter.set_painted(2, false);
-    painter.set_painted(2, false);
-    assert(painter.path_count(2, 4) == 1);
-    assert(painter.path_count(3, 3) == 0);
+    for (bool recursive : {false, true}) {
+        TreePainting painter(5, {{0, 1}, {1, 2}, {1, 3}, {3, 4}}, 3, recursive);
+        for (auto edge : {0, 2, 3}) painter.set_painted(edge, true);
+        assert(painter.path_count(0, 4) == 3);
+        assert(painter.path_count(2, 4) == 2);
+        painter.set_painted(2, false);
+        painter.set_painted(2, false);
+        assert(painter.path_count(2, 4) == 1);
+        assert(painter.path_count(3, 3) == 0);
+    }
 }

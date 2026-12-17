@@ -1,6 +1,6 @@
 """Tarjan offline LCA, centroid decomposition, and heavy-light decomposition."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 
@@ -28,8 +28,43 @@ def _root_tree(n: int, edges: Sequence[tuple[int, int]], root: int):
     return graph, parent, depth, order
 
 
+# docs:begin tarjan-lca-walk-iterative
+def _tarjan_walk_iterative(graph: list[list[int]], parent: list[int], root: int,
+                          finish: Callable[[int], None],
+                          join: Callable[[int, int], None]) -> None:
+    frames = [(root, iter(graph[root]))]
+    while frames:
+        vertex, row = frames[-1]
+        neighbor = next(row, None)
+        if neighbor is not None:
+            if neighbor != parent[vertex]:
+                frames.append((neighbor, iter(graph[neighbor])))
+            continue
+        finish(vertex)
+        if vertex != root:
+            join(parent[vertex], vertex)
+        frames.pop()
+# docs:end tarjan-lca-walk-iterative
+
+
+# docs:begin tarjan-lca-walk-recursive
+def _tarjan_walk_recursive(graph: list[list[int]], parent: list[int], root: int,
+                          finish: Callable[[int], None],
+                          join: Callable[[int, int], None]) -> None:
+    def visit(vertex: int) -> None:
+        for neighbor in graph[vertex]:
+            if neighbor != parent[vertex]:
+                visit(neighbor)
+                join(vertex, neighbor)
+        finish(vertex)
+
+    visit(root)
+# docs:end tarjan-lca-walk-recursive
+
+
 def tarjan_offline_lca(n: int, edges: Sequence[tuple[int, int]],
-                       queries: Sequence[tuple[int, int]], root: int = 0) -> list[int]:
+                       queries: Sequence[tuple[int, int]], root: int = 0,
+                       *, recursive: bool = False) -> list[int]:
     """Answer a batch of rooted lowest common ancestor queries."""
     graph, parent, _, _ = _root_tree(n, edges, root)
     pending = [[] for _ in range(n)]
@@ -51,32 +86,51 @@ def tarjan_offline_lca(n: int, edges: Sequence[tuple[int, int]],
             vertex = leader[vertex]
         return vertex
 
-    frames = [(root, iter(graph[root]))]
-    while frames:
-        vertex, row = frames[-1]
-        neighbor = next(row, None)
-        if neighbor is not None:
-            if neighbor != parent[vertex]:
-                frames.append((neighbor, iter(graph[neighbor])))
-            continue
-
+    def finish(vertex: int) -> None:
         finished[vertex] = True
         for other, query in pending[vertex]:
             if finished[other]:
                 answer[query] = ancestor[find(other)]
-        if vertex != root:
-            up = parent[vertex]
-            a, b = find(up), find(vertex)
-            if size[a] < size[b]:
-                a, b = b, a
-            leader[b] = a
-            size[a] += size[b]
-            ancestor[a] = up
-        frames.pop()
+
+    def join(up: int, child: int) -> None:
+        a, b = find(up), find(child)
+        if size[a] < size[b]:
+            a, b = b, a
+        leader[b] = a
+        size[a] += size[b]
+        ancestor[a] = up
+
+    walk = _tarjan_walk_recursive if recursive else _tarjan_walk_iterative
+    walk(graph, parent, root, finish, join)
     return answer
 
 
-def centroid_decomposition(n: int, edges: Sequence[tuple[int, int]]) -> list[int]:
+# docs:begin centroid-decomposition-iterative
+def _centroid_walk_iterative(graph: list[list[int]], removed: list[bool],
+                             split: Callable[[int, int], int]) -> None:
+    pending = [(0, -1)]
+    while pending:
+        seed, previous = pending.pop()
+        center = split(seed, previous)
+        pending.extend((neighbor, center) for neighbor in graph[center] if not removed[neighbor])
+# docs:end centroid-decomposition-iterative
+
+
+# docs:begin centroid-decomposition-recursive
+def _centroid_walk_recursive(graph: list[list[int]], removed: list[bool],
+                             split: Callable[[int, int], int]) -> None:
+    def divide(seed: int, previous: int) -> None:
+        center = split(seed, previous)
+        for neighbor in graph[center]:
+            if not removed[neighbor]:
+                divide(neighbor, center)
+
+    divide(0, -1)
+# docs:end centroid-decomposition-recursive
+
+
+def centroid_decomposition(n: int, edges: Sequence[tuple[int, int]],
+                           *, recursive: bool = False) -> list[int]:
     """Return the centroid-tree parent of every vertex, using -1 for the root."""
     if n == 0 and not edges:
         return []
@@ -85,9 +139,7 @@ def centroid_decomposition(n: int, edges: Sequence[tuple[int, int]]) -> list[int
     local_parent = [-1] * n
     size = [1] * n
     removed = [False] * n
-    pending = [(0, -1)]
-    while pending:
-        seed, previous = pending.pop()
+    def split(seed: int, previous: int) -> int:
         component = [seed]
         local_parent[seed] = -1
         for vertex in component:
@@ -112,7 +164,10 @@ def centroid_decomposition(n: int, edges: Sequence[tuple[int, int]]) -> list[int
                 break
         removed[center] = True
         parent[center] = previous
-        pending.extend((neighbor, center) for neighbor in graph[center] if not removed[neighbor])
+        return center
+
+    walk = _centroid_walk_recursive if recursive else _centroid_walk_iterative
+    walk(graph, removed, split)
     return parent
 
 
@@ -125,7 +180,8 @@ class TreePathSegment(NamedTuple):
 class HeavyLightDecomposition:
     """Map rooted subtrees and ordered vertex paths to half-open base-array ranges."""
 
-    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0) -> None:
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0,
+                 *, recursive: bool = False) -> None:
         graph, self._parent, self._depth, order = _root_tree(n, edges, root)
         self._size = [1] * n
         heavy = [-1] * n
@@ -139,6 +195,11 @@ class HeavyLightDecomposition:
         self._head = [0] * n
         self._position = [0] * n
         self._vertices = []
+        layout = self._layout_recursive if recursive else self._layout_iterative
+        layout(graph, heavy, root)
+
+    # docs:begin heavy-light-layout-iterative
+    def _layout_iterative(self, graph: list[list[int]], heavy: list[int], root: int) -> None:
         pending = [root]
         while pending:
             head = pending.pop()
@@ -150,6 +211,22 @@ class HeavyLightDecomposition:
                 pending.extend(neighbor for neighbor in graph[vertex]
                                if neighbor not in (self._parent[vertex], heavy[vertex]))
                 vertex = heavy[vertex]
+    # docs:end heavy-light-layout-iterative
+
+    # docs:begin heavy-light-layout-recursive
+    def _layout_recursive(self, graph: list[list[int]], heavy: list[int], root: int) -> None:
+        def visit(vertex: int, head: int) -> None:
+            self._head[vertex] = head
+            self._position[vertex] = len(self._vertices)
+            self._vertices.append(vertex)
+            if heavy[vertex] != -1:
+                visit(heavy[vertex], head)
+            for neighbor in reversed(graph[vertex]):
+                if neighbor not in (self._parent[vertex], heavy[vertex]):
+                    visit(neighbor, neighbor)
+
+        visit(root, root)
+    # docs:end heavy-light-layout-recursive
 
     def position(self, vertex: int) -> int:
         if not 0 <= vertex < len(self._position):

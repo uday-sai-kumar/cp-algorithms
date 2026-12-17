@@ -7,6 +7,7 @@ def mul_mod(a: int, b: int, modulus: int) -> int:
     return a * b % modulus
 
 
+# docs:begin modular-power-iterative
 def pow_mod(base: int, exponent: int, modulus: int) -> int:
     if modulus <= 0 or exponent < 0:
         raise ValueError("need positive modulus and nonnegative exponent")
@@ -19,8 +20,9 @@ def pow_mod(base: int, exponent: int, modulus: int) -> int:
         if exponent:
             base = base * base % modulus
     return result
+# docs:end modular-power-iterative
 
-
+# docs:begin modular-power-recursive
 def pow_mod_recursive(base: int, exponent: int, modulus: int) -> int:
     """Recursive variant for exponents small enough for Python's stack."""
     if modulus <= 0 or exponent < 0:
@@ -35,3 +37,4 @@ def pow_mod_recursive(base: int, exponent: int, modulus: int) -> int:
 
     base %= modulus
     return power(exponent)
+# docs:end modular-power-recursive

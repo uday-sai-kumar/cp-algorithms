@@ -51,6 +51,7 @@ void check_suffix_tree() {
             return view.substr(a) < view.substr(b);
         });
         assert(tree.suffix_order() == order);
+        assert(tree.suffix_order_recursive() == order);
         assert(tree.contains(""));
         for (int trial = 0; trial < 20; ++trial) {
             std::string pattern(random() % 6, '\0');
@@ -93,7 +94,12 @@ void check_repetitions() {
                 }
             }
         }
-        for (auto [first, last, period] : cp::tandem_repetition_groups(text)) {
+        const auto groups = cp::tandem_repetition_groups(text);
+        const auto iterative = cp::tandem_repetition_groups_iterative(text);
+        assert(std::ranges::equal(groups, iterative, [](auto a, auto b) {
+            return a.first == b.first && a.last == b.last && a.period == b.period;
+        }));
+        for (auto [first, last, period] : groups) {
             for (auto start = first; start < last; ++start) actual.emplace_back(start, period);
         }
         std::sort(actual.begin(), actual.end());

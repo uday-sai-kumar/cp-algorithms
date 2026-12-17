@@ -4,15 +4,19 @@ import unittest
 from collections import Counter
 
 from graph_algorithms.directed import (
-    TwoSat, find_directed_cycle, strongly_connected_components, topological_order,
+    TwoSat, find_directed_cycle, find_directed_cycle_recursive, strongly_connected_components,
+    strongly_connected_components_recursive, topological_order, topological_order_recursive,
 )
 from graph_algorithms.flow import Dinic, flow_with_demands
 from graph_algorithms.global_min_cut import stoer_wagner_min_cut
 from graph_algorithms.kirchhoff import count_spanning_trees
-from graph_algorithms.lowlink import bridges_and_cut_vertices, strong_orientation
-from graph_algorithms.matching import maximum_bipartite_matching
+from graph_algorithms.lowlink import (
+    bridges_and_cut_vertices, bridges_and_cut_vertices_recursive,
+    strong_orientation, strong_orientation_recursive,
+)
+from graph_algorithms.matching import maximum_bipartite_matching, maximum_bipartite_matching_recursive
 from graph_algorithms.optimization import hungarian_assignment, minimum_cost_flow
-from graph_algorithms.paths import undirected_euler_trail
+from graph_algorithms.paths import undirected_euler_trail, undirected_euler_trail_recursive
 from graph_algorithms.prufer import prufer_decode, prufer_encode
 from graph_algorithms.shortest_paths import (
     bellman_ford, desopo_pape, dijkstra, dijkstra_dense, floyd_warshall,
@@ -20,7 +24,8 @@ from graph_algorithms.shortest_paths import (
 )
 from graph_algorithms.spanning import kruskal_forest, prim_forest, second_best_mst_weight
 from graph_algorithms.traversal import (
-    bfs, bipartite_coloring, connected_components, dfs_iterative, dfs_recursive,
+    bfs, bfs_recursive, bipartite_coloring, bipartite_coloring_recursive,
+    connected_components, connected_components_recursive, dfs_iterative, dfs_recursive,
 )
 from graph_algorithms.tree import EulerTourLca, LowestCommonAncestor
 
@@ -29,30 +34,38 @@ class GraphTests(unittest.TestCase):
     def test_traversals_and_components(self):
         graph = [[1, 2], [3], [3], [], []]
         self.assertEqual(bfs(graph, 0), [0, 1, 1, 2, -1])
+        self.assertEqual(bfs_recursive(graph, 0), bfs(graph, 0))
+        self.assertEqual(bfs_recursive([[0, 1, 1], [0]], 0), [0, 1])
         self.assertEqual(dfs_iterative(graph, 0), [0, 1, 3, 2])
         self.assertEqual(dfs_recursive(graph, 0), dfs_iterative(graph, 0))
-        with self.assertRaises(IndexError):
-            bfs(graph, -1)
+        for search in (bfs, bfs_recursive):
+            with self.assertRaises(IndexError):
+                search(graph, -1)
         self.assertEqual(connected_components([[1], [0], []]), [[0, 1], [2]])
+        self.assertEqual(connected_components_recursive([[1], [0], []]), [[0, 1], [2]])
 
     def test_topological_and_scc(self):
         graph = [[1, 1, 2], [3], [3], []]
-        order = topological_order(graph)
-        self.assertEqual(sorted(order), list(range(len(graph))))
-        position = {vertex: index for index, vertex in enumerate(order)}
-        self.assertTrue(all(position[u] < position[v] for u, row in enumerate(graph) for v in row))
-        self.assertIsNone(topological_order([[1], [0]]))
-        self.assertEqual(topological_order([]), [])
-        groups = strongly_connected_components([[1], [0, 2], [3], [2, 4], []])
-        self.assertEqual([set(group) for group in groups], [{0, 1}, {2, 3}, {4}])
+        for sort in (topological_order, topological_order_recursive):
+            order = sort(graph)
+            self.assertEqual(sorted(order), list(range(len(graph))))
+            position = {vertex: index for index, vertex in enumerate(order)}
+            self.assertTrue(all(position[u] < position[v] for u, row in enumerate(graph) for v in row))
+            self.assertIsNone(sort([[1], [0]]))
+            self.assertEqual(sort([]), [])
+        for components in (strongly_connected_components, strongly_connected_components_recursive):
+            groups = components([[1], [0, 2], [3], [2, 4], []])
+            self.assertEqual([set(group) for group in groups], [{0, 1}, {2, 3}, {4}])
 
     def test_bipartite_coloring_and_cycles(self):
-        self.assertEqual(bipartite_coloring([[1], [0], []]), [0, 1, 0])
-        self.assertIsNone(bipartite_coloring([[1, 2], [0, 2], [0, 1]]))
-        self.assertIsNone(bipartite_coloring([[0]]))
-        self.assertIsNone(find_directed_cycle([[1], []]))
-        self.assertEqual(find_directed_cycle([[], [2], [3], [1]]), [1, 2, 3, 1])
-        self.assertEqual(find_directed_cycle([[0]]), [0, 0])
+        for color in (bipartite_coloring, bipartite_coloring_recursive):
+            self.assertEqual(color([[1], [0], []]), [0, 1, 0])
+            self.assertIsNone(color([[1, 2], [0, 2], [0, 1]]))
+            self.assertIsNone(color([[0]]))
+        for find in (find_directed_cycle, find_directed_cycle_recursive):
+            self.assertIsNone(find([[1], []]))
+            self.assertEqual(find([[], [2], [3], [1]]), [1, 2, 3, 1])
+            self.assertEqual(find([[0]]), [0, 0])
 
     def test_strong_orientation(self):
         randomizer = random.Random(82)
@@ -61,6 +74,7 @@ class GraphTests(unittest.TestCase):
             edges = [(randomizer.randrange(n), randomizer.randrange(n))
                      for _ in range(randomizer.randrange(14))]
             orientation = strong_orientation(n, edges)
+            self.assertEqual(orientation, strong_orientation_recursive(n, edges))
             graph = [[] for _ in range(n)]
             for a, b in edges:
                 graph[a].append(b)
@@ -116,6 +130,7 @@ class GraphTests(unittest.TestCase):
 
             baseline = count_components()
             answer = bridges_and_cut_vertices(n, edges)
+            self.assertEqual(answer, bridges_and_cut_vertices_recursive(n, edges))
             self.assertEqual(set(answer.bridge_ids),
                              {i for i in range(len(edges)) if count_components(drop_edge=i) > baseline})
             self.assertEqual(set(answer.cut_vertices),
@@ -124,12 +139,16 @@ class GraphTests(unittest.TestCase):
     def test_euler_and_spanning_forest(self):
         edges = [(0, 1), (0, 1), (1, 1), (1, 2)]
         trail = undirected_euler_trail(4, edges)
+        self.assertEqual(trail, undirected_euler_trail_recursive(4, edges))
         edge_counts = Counter(tuple(sorted(edge)) for edge in edges)
         self.assertEqual(edge_counts, Counter(tuple(sorted(edge)) for edge in zip(trail, trail[1:])))
         self.assertIsNone(undirected_euler_trail(4, [(0, 0), (1, 1)]))
         self.assertIsNone(undirected_euler_trail(4, [(0, 1), (0, 2), (0, 3)]))
         self.assertEqual(undirected_euler_trail(1, []), [0])
         self.assertEqual(undirected_euler_trail(0, []), [])
+        self.assertIsNone(undirected_euler_trail_recursive(4, [(0, 0), (1, 1)]))
+        self.assertIsNone(undirected_euler_trail_recursive(4, [(0, 1), (0, 2), (0, 3)]))
+        self.assertEqual(undirected_euler_trail_recursive(0, []), [])
         forest = kruskal_forest(5, [(0, 1, 5), (1, 2, 1), (0, 2, 2), (3, 4, -4), (3, 3, -9)])
         self.assertEqual(forest.total_weight, -1)
         self.assertEqual(forest.edge_ids, [3, 1, 2])
@@ -187,8 +206,10 @@ class GraphTests(unittest.TestCase):
             edges = [(randomizer.randrange(n), randomizer.randrange(n), randomizer.randrange(7))
                      for _ in range(randomizer.randrange(18))]
             network = Dinic(n)
+            recursive = Dinic(n)
             for edge in edges:
                 network.add_edge(*edge)
+                recursive.add_edge(*edge)
 
             def capacity(in_source_side):
                 return sum(w for a, b, w in edges if in_source_side[a] and not in_source_side[b])
@@ -197,9 +218,13 @@ class GraphTests(unittest.TestCase):
                            for middle in itertools.product((False, True), repeat=n - 2))
             first = network.max_flow(0, n - 1, 2)
             self.assertEqual(first, min(2, expected))
+            self.assertEqual(recursive.max_flow_recursive(0, n - 1, 2), first)
             self.assertEqual(first + network.max_flow(0, n - 1), expected)
+            self.assertEqual(first + recursive.max_flow_recursive(0, n - 1), expected)
             self.assertEqual(network.max_flow(0, n - 1), 0)
+            self.assertEqual(recursive.max_flow(0, n - 1), 0)
             self.assertEqual(capacity(network.min_cut_reachable(0)), expected)
+            self.assertEqual(capacity(recursive.min_cut_reachable(0)), expected)
 
     def test_matching_against_exhaustive_search(self):
         randomizer = random.Random(57)
@@ -217,12 +242,14 @@ class GraphTests(unittest.TestCase):
                         choices.append(1 + best(left + 1, used | {right}))
                 return max(choices)
 
-            result = maximum_bipartite_matching(graph, right_count)
-            pairs = [(left, right) for left, right in enumerate(result.left_to_right) if right != -1]
-            self.assertEqual(len(pairs), best(0, set()))
-            for left, right in pairs:
-                self.assertIn(right, graph[left])
-                self.assertEqual(result.right_to_left[right], left)
+            expected = best(0, set())
+            for match in (maximum_bipartite_matching, maximum_bipartite_matching_recursive):
+                result = match(graph, right_count)
+                pairs = [(left, right) for left, right in enumerate(result.left_to_right) if right != -1]
+                self.assertEqual(len(pairs), expected)
+                for left, right in pairs:
+                    self.assertIn(right, graph[left])
+                    self.assertEqual(result.right_to_left[right], left)
 
     def test_iterative_algorithms_handle_deep_paths(self):
         n = 1400

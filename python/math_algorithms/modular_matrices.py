@@ -25,6 +25,7 @@ def matrix_multiply_mod(
     return result
 
 
+# docs:begin matrix-power-iterative
 def matrix_power_mod(
     base: list[list[int]], exponent: int, modulus: int
 ) -> list[list[int]]:
@@ -39,3 +40,23 @@ def matrix_power_mod(
         if exponent:
             base = matrix_multiply_mod(base, base, modulus)
     return result
+# docs:end matrix-power-iterative
+
+
+# docs:begin matrix-power-recursive
+def matrix_power_mod_recursive(
+    base: list[list[int]], exponent: int, modulus: int
+) -> list[list[int]]:
+    if modulus <= 0 or exponent < 0 or _columns(base) != len(base):
+        raise ValueError("need positive modulus, nonnegative exponent and square matrix")
+    size = len(base)
+
+    def power(e: int) -> list[list[int]]:
+        if e == 0:
+            return [[int(i == j) % modulus for j in range(size)] for i in range(size)]
+        half = power(e // 2)
+        square = matrix_multiply_mod(half, half, modulus)
+        return matrix_multiply_mod(square, base, modulus) if e & 1 else square
+
+    return power(exponent)
+# docs:end matrix-power-recursive

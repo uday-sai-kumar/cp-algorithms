@@ -3,29 +3,112 @@
 from collections.abc import Sequence
 
 
-class LowestCommonAncestor:
-    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0) -> None:
-        if not 0 <= root < n or len(edges) != n - 1:
-            raise ValueError("expected a nonempty rooted tree")
-        graph = [[] for _ in range(n)]
-        for a, b in edges:
-            if not (0 <= a < n and 0 <= b < n):
-                raise IndexError("edge endpoint is outside the tree")
-            graph[a].append(b)
-            graph[b].append(a)
+def _tree_adjacency(n: int, edges: Sequence[tuple[int, int]], root: int) -> list[list[int]]:
+    if not 0 <= root < n or len(edges) != n - 1:
+        raise ValueError("expected a nonempty rooted tree")
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        if not (0 <= a < n and 0 <= b < n):
+            raise IndexError("edge endpoint is outside the tree")
+        graph[a].append(b)
+        graph[b].append(a)
+    return graph
 
-        self._depth = [-1] * n
-        self._depth[root] = 0
-        parent = [root] * n
-        queue = [root]
-        for vertex in queue:
-            for neighbor in graph[vertex]:
-                if self._depth[neighbor] == -1:
-                    parent[neighbor] = vertex
-                    self._depth[neighbor] = self._depth[vertex] + 1
-                    queue.append(neighbor)
-        if len(queue) != n:
-            raise ValueError("tree must be connected")
+
+# docs:begin lifting-rooting-iterative
+def _rooted_parents_iterative(graph: list[list[int]], root: int) -> tuple[list[int], list[int]]:
+    parent, depth = [root] * len(graph), [-1] * len(graph)
+    depth[root] = 0
+    queue = [root]
+    for vertex in queue:
+        for neighbor in graph[vertex]:
+            if depth[neighbor] == -1:
+                parent[neighbor] = vertex
+                depth[neighbor] = depth[vertex] + 1
+                queue.append(neighbor)
+    if len(queue) != len(graph):
+        raise ValueError("tree must be connected")
+    return parent, depth
+# docs:end lifting-rooting-iterative
+
+
+# docs:begin lifting-rooting-recursive
+def _rooted_parents_recursive(graph: list[list[int]], root: int) -> tuple[list[int], list[int]]:
+    parent, depth = [root] * len(graph), [-1] * len(graph)
+    reached = 0
+
+    def visit(vertex: int, up: int, level: int) -> None:
+        nonlocal reached
+        parent[vertex] = up
+        depth[vertex] = level
+        reached += 1
+        for neighbor in graph[vertex]:
+            if depth[neighbor] == -1:
+                visit(neighbor, vertex, level + 1)
+
+    visit(root, root, 0)
+    if reached != len(graph):
+        raise ValueError("tree must be connected")
+    return parent, depth
+# docs:end lifting-rooting-recursive
+
+
+# docs:begin lca-euler-tour-iterative
+def _euler_tour_iterative(graph: list[list[int]], root: int) -> tuple[list[int], list[int], list[int]]:
+    first, depth = [0] * len(graph), [-1] * len(graph)
+    depth[root] = 0
+    reached = 1
+    tour = [root]
+    stack = [(root, iter(graph[root]))]
+    while stack:
+        vertex, row = stack[-1]
+        neighbor = next(row, None)
+        if neighbor is None:
+            stack.pop()
+            if stack:
+                tour.append(stack[-1][0])
+        elif depth[neighbor] == -1:
+            reached += 1
+            depth[neighbor] = depth[vertex] + 1
+            first[neighbor] = len(tour)
+            tour.append(neighbor)
+            stack.append((neighbor, iter(graph[neighbor])))
+    if reached != len(graph):
+        raise ValueError("tree must be connected")
+    return first, depth, tour
+# docs:end lca-euler-tour-iterative
+
+
+# docs:begin lca-euler-tour-recursive
+def _euler_tour_recursive(graph: list[list[int]], root: int) -> tuple[list[int], list[int], list[int]]:
+    first, depth = [0] * len(graph), [-1] * len(graph)
+    tour = []
+    reached = 0
+
+    def visit(vertex: int, level: int) -> None:
+        nonlocal reached
+        depth[vertex] = level
+        first[vertex] = len(tour)
+        tour.append(vertex)
+        reached += 1
+        for neighbor in graph[vertex]:
+            if depth[neighbor] == -1:
+                visit(neighbor, level + 1)
+                tour.append(vertex)
+
+    visit(root, 0)
+    if reached != len(graph):
+        raise ValueError("tree must be connected")
+    return first, depth, tour
+# docs:end lca-euler-tour-recursive
+
+
+class LowestCommonAncestor:
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0,
+                 *, recursive: bool = False) -> None:
+        graph = _tree_adjacency(n, edges, root)
+        build = _rooted_parents_recursive if recursive else _rooted_parents_iterative
+        parent, self._depth = build(graph, root)
         self._ancestors = [parent]
         for _ in range(1, n.bit_length()):
             previous = self._ancestors[-1]
@@ -71,38 +154,11 @@ class LowestCommonAncestor:
 class EulerTourLca:
     """Answer rooted LCA queries with a sparse table of Euler-tour depths."""
 
-    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0) -> None:
-        if not 0 <= root < n or len(edges) != n - 1:
-            raise ValueError("expected a nonempty rooted tree")
-        graph = [[] for _ in range(n)]
-        for a, b in edges:
-            if not (0 <= a < n and 0 <= b < n):
-                raise IndexError("edge endpoint is outside the tree")
-            graph[a].append(b)
-            graph[b].append(a)
-        first, depth = [0] * n, [-1] * n
-        depth[root] = 0
-        reached = 1
-        tour = [root]
-        stack = [(root, iter(graph[root]))]
-        while stack:
-            vertex, row = stack[-1]
-            neighbor = next(row, None)
-            if neighbor is None:
-                stack.pop()
-                if stack:
-                    tour.append(stack[-1][0])
-            elif depth[neighbor] == -1:
-                reached += 1
-                depth[neighbor] = depth[vertex] + 1
-                first[neighbor] = len(tour)
-                tour.append(neighbor)
-                stack.append((neighbor, iter(graph[neighbor])))
-        if reached != n:
-            raise ValueError("tree must be connected")
-
-        self._first = first
-        self._depth = depth
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0,
+                 *, recursive: bool = False) -> None:
+        graph = _tree_adjacency(n, edges, root)
+        build = _euler_tour_recursive if recursive else _euler_tour_iterative
+        self._first, self._depth, tour = build(graph, root)
         self._minimum = [tour]
         for level in range(1, len(tour).bit_length()):
             previous = self._minimum[-1]

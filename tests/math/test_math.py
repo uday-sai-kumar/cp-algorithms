@@ -9,19 +9,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
 
 from math_algorithms.combinatorial_counts import PrimeBinomial, binomial, catalan, factorial_prime_power
 from math_algorithms.congruences import crt_pair, linear_congruence, mod_inverse
-from math_algorithms.convolution import NTT_MODULUS, convolution_fft, convolution_ntt
+from math_algorithms.convolution import NTT_MODULUS, convolution_fft, convolution_fft_recursive, convolution_ntt
 from math_algorithms.discrete_log import discrete_log_coprime
 from math_algorithms.divisors import divisor_count, divisor_sum, factor_trial, totient
-from math_algorithms.euclid import extended_gcd, gcd_euclid, gcd_recursive, lcm_checked
-from math_algorithms.fibonacci import fibonacci_mod
+from math_algorithms.euclid import extended_gcd, extended_gcd_recursive, gcd_euclid, gcd_recursive, lcm_checked
+from math_algorithms.fibonacci import fibonacci_mod, fibonacci_mod_recursive
 from math_algorithms.gaussian import determinant, matrix_rank, solve_linear
-from math_algorithms.modular_matrices import matrix_multiply_mod, matrix_power_mod
+from math_algorithms.modular_matrices import matrix_multiply_mod, matrix_power_mod, matrix_power_mod_recursive
 from math_algorithms.modular_power import mul_mod, pow_mod, pow_mod_recursive
 from math_algorithms.numerical import bisect_root, newton_root, simpson_integral
 from math_algorithms.primality import is_prime_u64
-from math_algorithms.search import first_true, ternary_min_integer, ternary_min_real
+from math_algorithms.search import first_true, first_true_recursive, ternary_min_integer, ternary_min_real
 from math_algorithms.sieves import prime_sieve, smallest_prime_factors
-from math_algorithms.subsets import gray_decode, gray_encode, next_combination, submasks
+from math_algorithms.subsets import combinations_iterative, combinations_recursive, gray_decode, gray_encode, next_combination, submasks
 
 
 class MathAlgorithms(unittest.TestCase):
@@ -39,6 +39,7 @@ class MathAlgorithms(unittest.TestCase):
             self.assertEqual(g, gcd_euclid(a, b))
             self.assertEqual(g, gcd_recursive(a, b))
             self.assertEqual(a * x + b * y, g)
+            self.assertEqual(extended_gcd_recursive(a, b), (g, x, y))
             self.assertEqual(lcm_checked(a, b), math.lcm(a, b))
         self.assertEqual(pow_mod(0, 0, 1), 0)
         self.assertEqual(extended_gcd(0, 0)[0], 0)
@@ -75,8 +76,12 @@ class MathAlgorithms(unittest.TestCase):
         a, b = 0, 1
         for n in range(500):
             self.assertEqual(fibonacci_mod(n, modulus), a % modulus)
+            self.assertEqual(fibonacci_mod_recursive(n, modulus), a % modulus)
             a, b = b, a + b
         self.assertEqual(fibonacci_mod(999, 1), 0)
+        self.assertEqual(fibonacci_mod_recursive(999, 1), 0)
+        large = (1 << 64) - 1
+        self.assertEqual(fibonacci_mod_recursive(large, modulus), fibonacci_mod(large, modulus))
 
         limit = 2000
         primes = prime_sieve(limit)
@@ -141,12 +146,19 @@ class MathAlgorithms(unittest.TestCase):
                 observed = [tuple(selection)]
                 while next_combination(selection, n):
                     observed.append(tuple(selection))
-                self.assertEqual(observed, list(itertools.combinations(range(n), k)))
+                expected = list(itertools.combinations(range(n), k))
+                self.assertEqual(observed, expected)
+                self.assertEqual(list(combinations_iterative(n, k)), expected)
+                self.assertEqual(list(combinations_recursive(n, k)), expected)
+        self.assertEqual(list(combinations_iterative(1, 2)), [])
+        self.assertEqual(list(combinations_recursive(1, 2)), [])
 
     def test_search_and_numerical(self):
         for threshold in range(-10, 13):
             self.assertEqual(first_true(-10, 12, lambda x: x >= threshold), threshold)
+            self.assertEqual(first_true_recursive(-10, 12, lambda x: x >= threshold), threshold)
         self.assertEqual(first_true(9, 9, lambda _: False), 9)
+        self.assertEqual(first_true_recursive(9, 9, lambda _: False), 9)
         self.assertEqual(ternary_min_integer(-100, 100, lambda x: max(-x - 7, 0, x - 2)), -7)
         self.assertAlmostEqual(ternary_min_real(-100, 100, lambda x: (x - 7) ** 2), 7)
         square_minus_two = lambda x: x * x - 2
@@ -164,6 +176,12 @@ class MathAlgorithms(unittest.TestCase):
         self.assertEqual(matrix_multiply_mod([[1, 2, 3]], [[4], [5], [6]], 29), [[3]])
         self.assertEqual(matrix_power_mod([[1, 1], [1, 0]], 10, 101), [[89, 55], [55, 34]])
         self.assertEqual(matrix_power_mod([[8]], 0, 1), [[0]])
+        rng = random.Random(8231)
+        for _ in range(50):
+            width = rng.randrange(1, 4)
+            base = [[rng.randrange(-20, 21) for _ in range(width)] for _ in range(width)]
+            e, m = rng.randrange(100), rng.randrange(1, 31)
+            self.assertEqual(matrix_power_mod_recursive(base, e, m), matrix_power_mod(base, e, m))
         with self.assertRaises(ValueError):
             matrix_multiply_mod([[1, 2], [2]], [[1], [3]], 7)
         matrix = [[0, 3], [1, 2]]
@@ -185,5 +203,11 @@ class MathAlgorithms(unittest.TestCase):
                     expected[i + j] += x * y
             self.assertEqual(convolution_ntt(a, b), [v % NTT_MODULUS for v in expected])
             self.assertEqual([round(v) for v in convolution_fft(a, b)], expected)
+            result = convolution_fft_recursive(a, b)
+            self.assertEqual(len(result), len(expected))
+            for got, want in zip(result, expected):
+                self.assertAlmostEqual(got, want, places=7)
         self.assertEqual(convolution_fft([], [4]), [])
+        self.assertEqual(convolution_fft_recursive([], [4]), [])
+        self.assertEqual(convolution_fft_recursive([3], [-4]), [-12])
         self.assertEqual(convolution_ntt([5], [4]), [20])

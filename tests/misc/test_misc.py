@@ -4,14 +4,19 @@ from math import gcd
 from random import Random
 import unittest
 
-from misc_algorithms.cycles import floyd_cycle, josephus_survivor
-from misc_algorithms.games import GameOutcome, game_outcomes, grundy_numbers
+from misc_algorithms.cycles import floyd_cycle, josephus_survivor, josephus_survivor_recursive
+from misc_algorithms.games import GameOutcome, game_outcomes, grundy_numbers, grundy_numbers_recursive
 from misc_algorithms.puzzle15 import is_15_puzzle_solvable
 from misc_algorithms.scheduling import (
     johnson_order, select_deadline_jobs, select_intervals, weighted_wait_order,
 )
-from misc_algorithms.sequences import kth_smallest, maximum_subarray, mex
-from misc_algorithms.stern_brocot import farey_sequence, stern_brocot_decode, stern_brocot_path
+from misc_algorithms.sequences import (
+    kth_smallest, maximum_subarray, maximum_subarray_recursive, mex, quickselect_recursive,
+)
+from misc_algorithms.stern_brocot import (
+    farey_sequence, stern_brocot_decode, stern_brocot_decode_recursive,
+    stern_brocot_path, stern_brocot_path_recursive,
+)
 
 
 class MiscTests(unittest.TestCase):
@@ -27,9 +32,11 @@ class MiscTests(unittest.TestCase):
             ordered = sorted(values)
             k = random.randrange(len(values))
             self.assertEqual(kth_smallest(values, k), ordered[k])
+            self.assertEqual(quickselect_recursive(values, k), ordered[k])
             self.assertEqual(mex(values), next(i for i in range(len(values) + 1)
                                                if i not in values))
             answer = maximum_subarray(values)
+            self.assertEqual(maximum_subarray_recursive(values), answer)
             self.assertEqual(sum(values[answer.left:answer.right]), answer.sum)
             self.assertEqual(answer.sum, max(
                 sum(values[a:b]) for a in range(len(values))
@@ -53,6 +60,7 @@ class MiscTests(unittest.TestCase):
                 cursor = (cursor + stride - 1) % len(people)
                 people.pop(cursor)
             self.assertEqual(josephus_survivor(count, stride), people[0])
+            self.assertEqual(josephus_survivor_recursive(count, stride), people[0])
 
     def test_greedy_schedules_against_exhaustive_choice(self):
         random = Random(93)
@@ -134,15 +142,20 @@ class MiscTests(unittest.TestCase):
                 children = {values[v] for v in dag[u]}
                 values[u] = next(k for k in range(len(children) + 1) if k not in children)
             self.assertEqual(grundy_numbers(dag), values)
+            self.assertEqual(grundy_numbers_recursive(dag), values)
         with self.assertRaises(ValueError):
             grundy_numbers([[0]])
+        with self.assertRaises(ValueError):
+            grundy_numbers_recursive([[0]])
 
     def test_fraction_paths_and_farey(self):
         for p in range(1, 36):
             for q in range(1, 36):
                 divisor = gcd(p, q)
-                self.assertEqual(stern_brocot_decode(stern_brocot_path(p, q)),
-                                 (p // divisor, q // divisor))
+                path = stern_brocot_path(p, q)
+                self.assertEqual(stern_brocot_path_recursive(p, q), path)
+                self.assertEqual(stern_brocot_decode(path), (p // divisor, q // divisor))
+                self.assertEqual(stern_brocot_decode_recursive(path), (p // divisor, q // divisor))
         for n in range(1, 24):
             expected = sorted({Fraction(a, b) for b in range(1, n + 1)
                                for a in range(b + 1)})

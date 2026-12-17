@@ -20,28 +20,46 @@ int main() {
         }
         int root = static_cast<int>(random() % n);
         cp::LowestCommonAncestor reference(n, edges, root);
+        cp::LowestCommonAncestor recursive(n, edges, root, true);
+        cp::EulerTourLca euler(n, edges, root, true);
         cp::FarachColtonBenderLca linear(n, edges, root);
         for (int i = 0; i < 50; ++i) {
             queries.emplace_back(static_cast<int>(random() % n), static_cast<int>(random() % n));
         }
         auto batch = cp::tarjan_offline_lca(n, edges, queries, root);
+        assert(batch == cp::tarjan_offline_lca(n, edges, queries, root, true));
         for (std::size_t i = 0; i < queries.size(); ++i) {
             auto [a, b] = queries[i];
             assert(batch[i] == reference.lca(a, b));
+            assert(recursive.lca(a, b) == batch[i]);
+            assert(recursive.distance(a, b) == reference.distance(a, b));
+            assert(recursive.kth_ancestor(a, b) == reference.kth_ancestor(a, b));
+            assert(euler.lca(a, b) == batch[i]);
             assert(linear.lca(a, b) == batch[i]);
         }
 
         cp::HeavyLightDecomposition hld(n, edges, root);
+        cp::HeavyLightDecomposition recursive_hld(n, edges, root, true);
         for (int v = 0; v < n; ++v) {
             auto [left, right] = hld.subtree_range(v);
+            assert(recursive_hld.subtree_range(v) == hld.subtree_range(v));
+            assert(recursive_hld.vertex_at(v) == hld.vertex_at(v));
             for (int i = 0; i < n; ++i) {
                 bool in_range = left <= i && i < right;
                 assert(in_range == (reference.lca(v, hld.vertex_at(i)) == v));
             }
         }
         for (auto [a, b] : queries) {
+            auto segments = hld.path_segments(a, b);
+            auto recursive_segments = recursive_hld.path_segments(a, b);
+            assert(segments.size() == recursive_segments.size());
+            for (std::size_t i = 0; i < segments.size(); ++i) {
+                auto [left, right, reversed] = segments[i];
+                auto [other_left, other_right, other_reversed] = recursive_segments[i];
+                assert(left == other_left && right == other_right && reversed == other_reversed);
+            }
             std::vector<int> vertices;
-            for (auto [left, right, reversed] : hld.path_segments(a, b)) {
+            for (auto [left, right, reversed] : segments) {
                 if (reversed) {
                     for (int i = right; i > left;) vertices.push_back(hld.vertex_at(--i));
                 } else {
@@ -55,6 +73,7 @@ int main() {
             }
         }
         auto centroids = cp::centroid_decomposition(n, edges);
+        assert(centroids == cp::centroid_decomposition(n, edges, true));
         assert(std::count(centroids.begin(), centroids.end(), -1) == 1);
     }
 

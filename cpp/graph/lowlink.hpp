@@ -14,8 +14,10 @@ struct LowlinkResult {
     std::vector<int> cut_vertices;
 };
 
+namespace lowlink_detail {
+
 // Input edge positions serve as IDs, so parallel edges remain distinct.
-inline LowlinkResult bridges_and_cut_vertices(
+inline std::vector<std::vector<std::pair<int, int>>> edge_adjacency(
         int n, const std::vector<std::pair<int, int>>& edges) {
     if (n < 0) throw std::invalid_argument("negative vertex count");
     std::vector<std::vector<std::pair<int, int>>> graph(n);
@@ -24,7 +26,15 @@ inline LowlinkResult bridges_and_cut_vertices(
         graph.at(a).emplace_back(b, id);
         graph.at(b).emplace_back(a, id);
     }
+    return graph;
+}
 
+}  // namespace lowlink_detail
+
+// docs:begin lowlink-iterative
+inline LowlinkResult bridges_and_cut_vertices(
+        int n, const std::vector<std::pair<int, int>>& edges) {
+    auto graph = lowlink_detail::edge_adjacency(n, edges);
     LowlinkResult result;
     std::vector<int> entered(n, -1), low(n), parent(n, -1);
     std::vector<int> parent_edge(n, -1), children(n);
@@ -71,18 +81,51 @@ inline LowlinkResult bridges_and_cut_vertices(
     }
     return result;
 }
+// docs:end lowlink-iterative
+
+// docs:begin lowlink-recursive
+inline LowlinkResult bridges_and_cut_vertices_recursive(
+        int n, const std::vector<std::pair<int, int>>& edges) {
+    auto graph = lowlink_detail::edge_adjacency(n, edges);
+    LowlinkResult result;
+    std::vector<int> entered(n, -1);
+    std::vector<bool> cut(n);
+    int timer = 0;
+    const auto visit = [&](const auto& self, int vertex, int parent_edge) -> int {
+        int low = entered[vertex] = timer++;
+        int children = 0;
+        for (auto [next, edge] : graph[vertex]) {
+            if (edge == parent_edge) continue;
+            if (entered[next] != -1) {
+                low = std::min(low, entered[next]);
+                continue;
+            }
+            ++children;
+            int child_low = self(self, next, edge);
+            if (child_low > entered[vertex]) result.bridge_ids.push_back(edge);
+            if (parent_edge != -1 && child_low >= entered[vertex]) cut[vertex] = true;
+            low = std::min(low, child_low);
+        }
+        if (parent_edge == -1) cut[vertex] = children > 1;
+        return low;
+    };
+    for (int root = 0; root < n; ++root) {
+        if (entered[root] == -1) visit(visit, root, -1);
+    }
+    for (int vertex = 0; vertex < n; ++vertex) {
+        if (cut[vertex]) result.cut_vertices.push_back(vertex);
+    }
+    return result;
+}
+// docs:end lowlink-recursive
 
 // Orient each edge of a connected bridgeless graph to make it strongly connected.
+// docs:begin strong-orientation-iterative
 inline std::optional<std::vector<std::pair<int, int>>> strong_orientation(
         int n, const std::vector<std::pair<int, int>>& edges) {
     if (!bridges_and_cut_vertices(n, edges).bridge_ids.empty()) return std::nullopt;
     if (n == 0) return std::vector<std::pair<int, int>>{};
-    std::vector<std::vector<std::pair<int, std::size_t>>> graph(n);
-    for (std::size_t id = 0; id < edges.size(); ++id) {
-        auto [a, b] = edges[id];
-        graph[a].emplace_back(b, id);
-        graph[b].emplace_back(a, id);
-    }
+    auto graph = lowlink_detail::edge_adjacency(n, edges);
     std::vector<std::pair<int, int>> direction(edges.size());
     std::vector<bool> oriented(edges.size()), seen(n);
     std::vector<std::pair<int, std::size_t>> frames{{0, 0}};
@@ -107,5 +150,30 @@ inline std::optional<std::vector<std::pair<int, int>>> strong_orientation(
     if (reached != n) return std::nullopt;
     return direction;
 }
+// docs:end strong-orientation-iterative
+
+// docs:begin strong-orientation-recursive
+inline std::optional<std::vector<std::pair<int, int>>> strong_orientation_recursive(
+        int n, const std::vector<std::pair<int, int>>& edges) {
+    if (!bridges_and_cut_vertices_recursive(n, edges).bridge_ids.empty()) return std::nullopt;
+    if (n == 0) return std::vector<std::pair<int, int>>{};
+    auto graph = lowlink_detail::edge_adjacency(n, edges);
+    std::vector<std::pair<int, int>> direction(edges.size(), {-1, -1});
+    std::vector<bool> seen(n);
+    int reached = 0;
+    const auto visit = [&](const auto& self, int vertex) -> void {
+        seen[vertex] = true;
+        ++reached;
+        for (auto [next, edge] : graph[vertex]) {
+            if (direction[edge].first != -1) continue;
+            direction[edge] = {vertex, next};
+            if (!seen[next]) self(self, next);
+        }
+    };
+    visit(visit, 0);
+    if (reached != n) return std::nullopt;
+    return direction;
+}
+// docs:end strong-orientation-recursive
 
 }  // namespace cp

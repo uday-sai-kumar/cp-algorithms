@@ -69,12 +69,13 @@ class AdvancedGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(triangle_union_area([a, (Point(4, 4), Point(4, 0), Point(0, 4))]), 16)
 
     def test_tree_painting(self):
-        tree = TreePainting(5, [(0, 1), (1, 2), (1, 3), (3, 4)], root=3)
-        for edge in (0, 2, 3):
-            tree.set_painted(edge, True)
-        self.assertEqual(tree.path_count(0, 4), 3)
-        self.assertEqual(tree.path_count(2, 4), 2)
-        tree.set_painted(2, False)
-        tree.set_painted(2, False)
-        self.assertEqual(tree.path_count(2, 4), 1)
-        self.assertEqual(tree.path_count(3, 3), 0)
+        for recursive in (False, True):
+            tree = TreePainting(5, [(0, 1), (1, 2), (1, 3), (3, 4)], root=3, recursive=recursive)
+            for edge in (0, 2, 3):
+                tree.set_painted(edge, True)
+            self.assertEqual(tree.path_count(0, 4), 3)
+            self.assertEqual(tree.path_count(2, 4), 2)
+            tree.set_painted(2, False)
+            tree.set_painted(2, False)
+            self.assertEqual(tree.path_count(2, 4), 1)
+            self.assertEqual(tree.path_count(3, 3), 0)

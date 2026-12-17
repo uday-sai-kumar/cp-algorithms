@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cmath>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 
 namespace {
@@ -48,5 +49,19 @@ int main() {
     long double height = std::sqrt(3.0L);
     auto triangle = cp::minimum_enclosing_circle({{-1, 0}, {1, 0}, {0, height}});
     assert(triangle && std::abs(triangle->radius - 2 / height) < 1e-11L);
+    assert(!cp::minimum_enclosing_circle_recursive({}));
+    std::mt19937 rng(720);
+    for (unsigned seed = 0; seed < 150; ++seed) {
+        std::vector<cp::CirclePoint> points;
+        for (unsigned i = 0; i < 1 + seed % 15; ++i) {
+            points.push_back({static_cast<long double>(rng() % 17) - 8,
+                              static_cast<long double>(rng() % 17) - 8});
+        }
+        const auto iterative = cp::minimum_enclosing_circle(points, seed);
+        const auto recursive = cp::minimum_enclosing_circle_recursive(points, seed);
+        assert(iterative && recursive);
+        assert(std::abs(iterative->radius - recursive->radius) < 1e-10L);
+        assert(equal(iterative->center, recursive->center.x, recursive->center.y));
+    }
     std::cout << "C++ circle tests passed\n";
 }

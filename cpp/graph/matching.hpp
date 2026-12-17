@@ -13,6 +13,7 @@ struct BipartiteMatching {
 };
 
 // Kuhn augmenting paths, explored without recursion.
+// docs:begin kuhn-iterative
 inline BipartiteMatching maximum_bipartite_matching(
         const std::vector<std::vector<int>>& adjacency, int right_count) {
     if (right_count < 0) throw std::invalid_argument("negative right-side size");
@@ -55,5 +56,34 @@ inline BipartiteMatching maximum_bipartite_matching(
     }
     return matching;
 }
+// docs:end kuhn-iterative
+
+// docs:begin kuhn-recursive
+inline BipartiteMatching maximum_bipartite_matching_recursive(
+        const std::vector<std::vector<int>>& adjacency, int right_count) {
+    if (right_count < 0) throw std::invalid_argument("negative right-side size");
+    const int left_count = static_cast<int>(adjacency.size());
+    BipartiteMatching matching{std::vector<int>(left_count, -1),
+                                std::vector<int>(right_count, -1)};
+    auto& [left_to_right, right_to_left] = matching;
+    std::vector<int> seen(left_count, -1);
+    const auto augment = [&](const auto& self, int left, int root) -> bool {
+        seen[left] = root;
+        for (int right : adjacency[left]) {
+            int partner = right_to_left.at(right);
+            if (partner == -1 || (seen[partner] != root && self(self, partner, root))) {
+                left_to_right[left] = right;
+                right_to_left[right] = left;
+                return true;
+            }
+        }
+        return false;
+    };
+    for (int root = 0; root < left_count; ++root) {
+        augment(augment, root, root);
+    }
+    return matching;
+}
+// docs:end kuhn-recursive
 
 }  // namespace cp

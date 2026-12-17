@@ -63,3 +63,39 @@ def next_combination(selection: list[int], n: int) -> bool:
             selection[j] = selection[j - 1] + 1
         return True
     return False
+
+
+# docs:begin combinations-iterative
+def combinations_iterative(n: int, k: int) -> Iterator[tuple[int, ...]]:
+    if n < 0 or k < 0:
+        raise ValueError("negative universe or selection size")
+    if k > n:
+        return
+    selection = list(range(k))
+    while True:
+        yield tuple(selection)
+        if not next_combination(selection, n):
+            return
+# docs:end combinations-iterative
+
+
+# docs:begin combinations-recursive
+def combinations_recursive(n: int, k: int) -> Iterator[tuple[int, ...]]:
+    if n < 0 or k < 0:
+        raise ValueError("negative universe or selection size")
+    if k > n:
+        return
+    selection: list[int] = []
+
+    def enumerate_from(first: int) -> Iterator[tuple[int, ...]]:
+        remaining = k - len(selection)
+        if remaining == 0:
+            yield tuple(selection)
+            return
+        for pick in range(first, n - remaining + 1):
+            selection.append(pick)
+            yield from enumerate_from(pick + 1)
+            selection.pop()
+
+    yield from enumerate_from(0)
+# docs:end combinations-recursive

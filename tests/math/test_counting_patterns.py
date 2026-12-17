@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
 from math_algorithms.bishop_placements import bishop_placements
 from math_algorithms.connected_graph_counts import connected_graph_counts
 from math_algorithms.counting_patterns import (
-    count_multiples,
+    count_multiples, count_multiples_iterative,
     positive_compositions,
     rotational_necklaces,
     weak_compositions,
@@ -24,9 +24,18 @@ class CountingPatterns(unittest.TestCase):
                     expected = sum(any(n % d == 0 for d in divisors)
                                    for n in range(1, limit + 1))
                     self.assertEqual(count_multiples(limit, list(divisors)), expected)
-        self.assertEqual(count_multiples((1 << 64) - 1, [1, 2, 2, 3, 4]), (1 << 64) - 1)
-        with self.assertRaises(ValueError):
-            count_multiples(0, [0])
+                    self.assertEqual(count_multiples_iterative(limit, list(divisors)), expected)
+
+        maximum = (1 << 64) - 1
+        for variant in (count_multiples, count_multiples_iterative):
+            self.assertEqual(variant(maximum, [1, 2, 2, 3, 4]), maximum)
+            self.assertEqual(variant(maximum, [maximum - 2, maximum]), 2)
+            self.assertEqual(variant(maximum, [maximum // 2, maximum]), 3)
+            self.assertEqual(variant(maximum, []), 0)
+            with self.assertRaises(ValueError):
+                variant(0, [0])
+            with self.assertRaises(ValueError):
+                variant(-1, [1])
 
     def test_burnside_and_compositions(self):
         for beads in range(1, 7):

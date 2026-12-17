@@ -4,6 +4,7 @@ from collections.abc import Callable
 from math import isfinite
 
 
+# docs:begin first-true-iterative
 def first_true(lo: int, hi: int, pred: Callable[[int], bool]) -> int:
     if lo > hi:
         raise ValueError("reversed interval")
@@ -14,6 +15,23 @@ def first_true(lo: int, hi: int, pred: Callable[[int], bool]) -> int:
         else:
             lo = mid + 1
     return lo
+# docs:end first-true-iterative
+
+# docs:begin first-true-recursive
+def first_true_recursive(lo: int, hi: int, pred: Callable[[int], bool]) -> int:
+    if lo > hi:
+        raise ValueError("reversed interval")
+
+    def search(left: int, right: int) -> int:
+        if left == right:
+            return left
+        mid = left + (right - left) // 2
+        if pred(mid):
+            return search(left, mid)
+        return search(mid + 1, right)
+
+    return search(lo, hi)
+# docs:end first-true-recursive
 
 
 def ternary_min_integer(lo: int, hi: int, f: Callable[[int], float]) -> int:

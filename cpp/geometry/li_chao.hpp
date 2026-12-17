@@ -26,6 +26,31 @@ public:
 
     void add(AffineLine line) { insert(1, 0, xs_.size(), line); }
 
+// docs:begin li-chao-insert-iterative
+    void add_iterative(AffineLine line) {
+        std::size_t node = 1, left = 0, right = xs_.size();
+        while (true) {
+            auto& saved = tree_[node];
+            if (!saved) {
+                saved = line;
+                return;
+            }
+            const auto middle = left + (right - left) / 2;
+            const bool better_left = line.at(xs_[left]) < saved->at(xs_[left]);
+            const bool better_mid = line.at(xs_[middle]) < saved->at(xs_[middle]);
+            if (better_mid) std::swap(line, *saved);
+            if (right - left == 1) return;
+            if (better_left != better_mid) {
+                node *= 2;
+                right = middle;
+            } else {
+                node = node * 2 + 1;
+                left = middle;
+            }
+        }
+    }
+// docs:end li-chao-insert-iterative
+
     std::optional<std::int64_t> query(std::int64_t x) const {
         auto it = std::ranges::lower_bound(xs_, x);
         if (it == xs_.end() || *it != x) throw std::invalid_argument("x outside the registered coordinates");
@@ -53,6 +78,7 @@ private:
     std::vector<std::int64_t> xs_;
     std::vector<std::optional<AffineLine>> tree_;
 
+// docs:begin li-chao-insert-recursive
     void insert(std::size_t node, std::size_t left, std::size_t right, AffineLine line) {
         auto& saved = tree_[node];
         if (!saved) {
@@ -67,6 +93,7 @@ private:
         if (better_left != better_mid) insert(node * 2, left, middle, line);
         else insert(node * 2 + 1, middle, right, line);
     }
+// docs:end li-chao-insert-recursive
 };
 
 }  // namespace cp

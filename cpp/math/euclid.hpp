@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 namespace cp {
+// docs:begin gcd-iterative
 inline std::uint64_t gcd_euclid(std::uint64_t a, std::uint64_t b) {
     while (b != 0) {
         const auto remainder = a % b;
@@ -13,10 +14,13 @@ inline std::uint64_t gcd_euclid(std::uint64_t a, std::uint64_t b) {
     }
     return a;
 }
+// docs:end gcd-iterative
 
+// docs:begin gcd-recursive
 inline std::uint64_t gcd_recursive(std::uint64_t a, std::uint64_t b) {
     return b == 0 ? a : gcd_recursive(b, a % b);
 }
+// docs:end gcd-recursive
 
 inline std::uint64_t lcm_checked(std::uint64_t a, std::uint64_t b) {
     if (a == 0 || b == 0) return 0;
@@ -33,6 +37,7 @@ struct Bezout {
     std::int64_t y;
 };
 
+// docs:begin extended-gcd-iterative
 inline Bezout extended_gcd(std::int64_t a, std::int64_t b) {
     constexpr auto minimum = std::numeric_limits<std::int64_t>::min();
     if (a == minimum || b == minimum) {
@@ -55,4 +60,22 @@ inline Bezout extended_gcd(std::int64_t a, std::int64_t b) {
     }
     return {r, a < 0 ? -x : x, b < 0 ? -y : y};
 }
+// docs:end extended-gcd-iterative
+
+// docs:begin extended-gcd-recursive
+inline Bezout extended_gcd_recursive(std::int64_t a, std::int64_t b) {
+    constexpr auto minimum = std::numeric_limits<std::int64_t>::min();
+    if (a == minimum || b == minimum) {
+        throw std::invalid_argument("extended_gcd excludes INT64_MIN");
+    }
+    auto solve = [](auto&& self, std::int64_t r, std::int64_t s) -> Bezout {
+        if (s == 0) return {r, 1, 0};
+        const auto [gcd, x, y] = self(self, s, r % s);
+        return {gcd, y, x - (r / s) * y};
+    };
+    auto [gcd, x, y] = solve(solve, a < 0 ? -a : a, b < 0 ? -b : b);
+    return {gcd, a < 0 ? -x : x, b < 0 ? -y : y};
+}
+// docs:end extended-gcd-recursive
+
 }  // namespace cp

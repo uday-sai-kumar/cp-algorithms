@@ -1,6 +1,6 @@
 """Dinic maximum flow and residual cut reachability."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 
 class Dinic:
@@ -38,6 +38,7 @@ class Dinic:
                     queue.append(neighbor)
         return level
 
+    # docs:begin dinic-level-path-iterative
     def _augment(self, source: int, sink: int, limit: int, level: list[int],
                  cursor: list[int]) -> int:
         vertices = [source]
@@ -71,9 +72,39 @@ class Dinic:
                 vertices.append(self._to[edge])
                 bottleneck.append(min(bottleneck[-1], self._remaining[edge]))
         return 0
+    # docs:end dinic-level-path-iterative
+
+    # docs:begin dinic-level-path-recursive
+    def _augment_recursive(self, vertex: int, sink: int, limit: int, level: list[int],
+                           cursor: list[int]) -> int:
+        if vertex == sink:
+            return limit
+        row = self._adjacency[vertex]
+        while cursor[vertex] < len(row):
+            edge = row[cursor[vertex]]
+            neighbor = self._to[edge]
+            if self._remaining[edge] > 0 and level[neighbor] == level[vertex] + 1:
+                amount = self._augment_recursive(
+                    neighbor, sink, min(limit, self._remaining[edge]), level, cursor)
+                if amount:
+                    self._remaining[edge] -= amount
+                    self._remaining[edge ^ 1] += amount
+                    return amount
+            cursor[vertex] += 1
+        level[vertex] = -1
+        return 0
+    # docs:end dinic-level-path-recursive
 
     def max_flow(self, source: int, sink: int, limit: int | None = None) -> int:
         """Mutate the residual network and return additional flow, capped by limit."""
+        return self._run_flow(source, sink, limit, self._augment)
+
+    def max_flow_recursive(self, source: int, sink: int, limit: int | None = None) -> int:
+        """Send additional flow using recursive search on the level graph."""
+        return self._run_flow(source, sink, limit, self._augment_recursive)
+
+    def _run_flow(self, source: int, sink: int, limit: int | None,
+                  search: Callable[[int, int, int, list[int], list[int]], int]) -> int:
         self._check_vertex(source)
         self._check_vertex(sink)
         if source == sink or (limit is not None and limit < 0):
@@ -87,7 +118,7 @@ class Dinic:
                 break
             cursor = [0] * len(level)
             while flow < limit:
-                amount = self._augment(source, sink, limit - flow, level, cursor)
+                amount = search(source, sink, limit - flow, level, cursor)
                 if amount == 0:
                     break
                 flow += amount
