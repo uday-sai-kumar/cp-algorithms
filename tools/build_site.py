@@ -108,6 +108,10 @@ def reference_href(path):
     return f"reference/{path.removesuffix('.md')}.html"
 
 
+def paired_anchor(topic):
+    return f'paired-{topic["id"]}'
+
+
 def sidebar(prefix, active_page, active_article, headings, title, implementation):
     _, articles = upstream_catalog()
     outline = page_outline(headings)
@@ -226,7 +230,7 @@ def home_page(topics, articles, prefix=""):
     content = f"""<div class="intro">
 <h1>Algorithms for Competitive Programming</h1>
 <p>A competitive programming reference with {len(articles)} CP-Algorithms topics
-and {len(topics)} C++23 and Python implementation pages.</p>
+and {len(topics)} paired C++23 and Python implementations available within the articles.</p>
 <ul class="plain-list">
 <li><a href="{prefix}catalog.html">Navigation</a> <span>Browse topics in the CP-Algorithms order.</span></li>
 <li><a href="{prefix}implementations.html">Implementations</a> <span>Read the code, input contracts, and complexity.</span></li>
@@ -246,7 +250,7 @@ def implementation_index(topics, articles):
         for topic in entries:
             title = escape(topic["title"])
             summary = escape(topic["summary"])
-            link = f'algorithms/{topic["id"]}.html'
+            link = f'{reference_href(topic["upstream"][0])}#{paired_anchor(topic)}'
             aliases = " ".join(articles[path]["title"] for path in topic["upstream"])
             entries_html.append(f"""<li data-search-item data-keywords="{escape(aliases)}">
 <a href="{link}">{title}</a> <span>{summary}</span></li>""")
@@ -271,7 +275,7 @@ def topic_catalog(topics, articles):
             mapped[source].append(topic)
     for source, article in articles.items():
         linked = mapped[source]
-        pages = ", ".join(f'<a href="algorithms/{topic["id"]}.html">{escape(topic["title"])}</a>'
+        pages = ", ".join(f'<a href="{reference_href(source)}#{paired_anchor(topic)}">{escape(topic["title"])}</a>'
                           for topic in linked)
         status = pages if linked else ""
         by_group[article["group"]].append(f"""<li data-search-item>
@@ -285,13 +289,16 @@ def topic_catalog(topics, articles):
                      headings=group_outline(by_group))
 
 
-def code_panel(topic, language, label):
+def code_panel(topic, language, label, *, panel_id=None, heading_level=2):
     path = topic[language]
     source = escape((ROOT / path).read_text(encoding="utf-8"), quote=False)
-    return f"""<section class="code-panel" id="{language}">
-<div class="code-header"><h2>{label}</h2><a href="{REPO}/blob/main/{path}">View source</a>
-<button type="button" data-copy="{language}-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="{label} source"><code id="{language}-code">{source}</code></pre></section>"""
+    panel_id = escape(panel_id or language)
+    label = escape(label)
+    heading = f"h{heading_level}"
+    return f"""<section class="code-panel" id="{panel_id}">
+<div class="code-header"><{heading}>{label}</{heading}><a href="{REPO}/blob/main/{path}">View source</a>
+<button type="button" data-copy="{panel_id}-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="{label} source"><code id="{panel_id}-code">{source}</code></pre></section>"""
 
 
 def implementation_page(topic, articles):
@@ -363,7 +370,7 @@ def credits(revision):
 <p>This reference includes original implementations and a language guide in C++23 and Python. The topic catalog adapts the
 navigation from <a href="{nav}">CP-Algorithms at {revision[:12]}</a>, organized by its contributors.
 That project began as an English translation of material from <a href="https://e-maxx.ru/algo/">e-maxx.ru</a>.</p>
-<p>The reference republishes the original articles and their figures, with adapted navigation and links to paired implementations.
+<p>The reference republishes the original articles and their figures, with adapted navigation and paired implementations within each article.
 The material here is distributed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">
 Creative Commons Attribution-ShareAlike 4.0 International</a>.
 See the <a href="{REPO}/blob/main/LICENSE">full license</a>. Equations use

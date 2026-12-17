@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import markdown
 
-from build_site import ROOT, article_url, implementations, site_page, upstream_catalog
+from build_site import ROOT, article_url, code_panel, implementations, paired_anchor, site_page, upstream_catalog
 
 
 SOURCE = ROOT / "upstream"
@@ -23,7 +23,15 @@ h1 h2 h3 h4 h5 h6 hr i img kbd label li ol p pre samp small span strong sub
 summary sup table tbody td th thead tfoot tr ul var""".split())
 VOID = {"br", "hr", "img"}
 HEADINGS = {f"h{level}" for level in range(1, 7)}
+HEADING_CONTAINERS = {"blockquote", "center", "dd", "details", "div", "li", "td", "th"}
 ATTRIBUTES = {"alt", "class", "colspan", "height", "id", "open", "rowspan", "start", "title", "width"}
+LEGACY_ARTICLES = {
+    "sequences/longest_increasing_subsequence.md": "dynamic_programming/longest_increasing_subsequence.md",
+}
+IMPLEMENTATIONS_ID = "paired-implementations"
+LANGUAGES = (("cpp", "C++23"), ("python", "Python"))
+PRACTICE_SECTIONS = ("practice", "problems", "exercises", "references", "bibliography",
+                     "further reading", "see also", "related problems", "external links")
 EXTENSIONS = [
     "markdown.extensions.meta", "markdown.extensions.toc", "markdown.extensions.tables",
     "markdown.extensions.attr_list", "markdown.extensions.admonition", "pymdownx.arithmatex",
@@ -39,9 +47,11 @@ class ArticleMarkup(HTMLParser):
         self.result = []
         self.suppressed = []
         self.headings: list[tuple[str, str, int]] = []
+        self.sections: list[tuple[int, int, str]] = []
         self.title_span: tuple[int, int] | None = None
         self._heading: tuple[str, str | None, int, list[str]] | None = None
         self._permalink = False
+        self._heading_container_depth = 0
 
     def url(self, value):
         if not value or any(ord(char) < 32 for char in value):
@@ -85,6 +95,8 @@ class ArticleMarkup(HTMLParser):
             return
         if self.suppressed or tag not in ALLOWED:
             return
+        if tag in HEADING_CONTAINERS:
+            self._heading_container_depth += 1
         if tag in HEADINGS and self._heading is None:
             identifier = next((value for name, value in attrs if name == "id"), None)
             self._heading = tag, identifier, len(self.result), []
@@ -115,6 +127,8 @@ class ArticleMarkup(HTMLParser):
             return
         if tag in ALLOWED and tag not in VOID:
             self.result.append(f"</{tag}>")
+        if tag in HEADING_CONTAINERS:
+            self._heading_container_depth -= 1
         if tag == "a":
             self._permalink = False
         if self._heading is not None and self._heading[0] == tag:
@@ -123,6 +137,8 @@ class ArticleMarkup(HTMLParser):
             if tag == "h1" and self.title_span is None:
                 self.title_span = start, len(self.result)
             elif identifier and label:
+                if tag == "h2" and self._heading_container_depth == 0:
+                    self.sections.append((start, len(self.headings), label.casefold()))
                 self.headings.append((identifier, label, int(tag[1])))
             self._heading = None
             self._permalink = False
@@ -149,15 +165,62 @@ class ArticleMarkup(HTMLParser):
             self._heading[3].append(text)
 
 
-def article_links(path, prefix, topics):
+def article_links(path, topics):
     links = [f'<a href="{escape(article_url(path))}">Original publication</a>']
-    for topic in topics:
-        code_page = f'{prefix}algorithms/{topic["id"]}.html'
-        languages = f'<a href="{code_page}#cpp">C++23</a> · <a href="{code_page}#python">Python</a>'
-        if len(topics) > 1:
-            languages = f'<span>{escape(topic["title"])} ({languages})</span>'
-        links.append(languages)
+    if len(topics) == 1:
+        anchor = paired_anchor(topics[0])
+        links.extend(f'<a href="#{anchor}-{language}">{label}</a>' for language, label in LANGUAGES)
+    else:
+        links.append(f'<a href="#{IMPLEMENTATIONS_ID}">C++23 and Python</a>')
     return '<nav class="article-nav" aria-label="Article links">' + " · ".join(links) + "</nav>"
+
+
+def article_implementations(topics):
+    headings = [(IMPLEMENTATIONS_ID, "C++23 and Python", 2)]
+    blocks = [f'<section id="{IMPLEMENTATIONS_ID}"><h2>C++23 and Python</h2>']
+    for topic in topics:
+        anchor = paired_anchor(topic)
+        title = ""
+        heading_level = 3
+        if len(topics) > 1:
+            title = f'<h3>{escape(topic["title"])}</h3>'
+            headings.append((anchor, topic["title"], 3))
+            heading_level = 4
+        panels = []
+        for language, label in LANGUAGES:
+            panel_id = f"{anchor}-{language}"
+            panels.append(code_panel(topic, language, label,
+                                     panel_id=panel_id, heading_level=heading_level))
+            headings.append((panel_id, label, heading_level))
+        blocks.append(f"""<section class="detail" id="{anchor}">{title}
+<p>{escape(topic["summary"])}</p>
+<dl><dt>Input and behavior</dt><dd>{escape(topic["contract"])}</dd>
+<dt>Complexity</dt><dd>{escape(topic["complexity"])}</dd></dl>
+<div class="code-pair">{"".join(panels)}</div>
+</section>""")
+    blocks.append('<p role="status" id="copy-status"></p></section>')
+    return "".join(blocks), headings
+
+
+def insert_implementations(parser, topics):
+    # Put the local code where the article reaches implementation or practice.
+    title_end = parser.title_span[1] if parser.title_span else 0
+    offset, heading_index = len(parser.result), len(parser.headings)
+    for start, index, label in parser.sections:
+        if start < title_end:
+            continue
+        if label == "implementation" or label.startswith(("implementation ", "implementations ", "code ")):
+            offset, heading_index = start, index
+            break
+    else:
+        for start, index, label in parser.sections:
+            if start >= title_end and any(label == name or label.startswith(name + " ")
+                                          for name in PRACTICE_SECTIONS):
+                offset, heading_index = start, index
+                break
+    html, headings = article_implementations(topics)
+    parser.result.insert(offset, html)
+    parser.headings[heading_index:heading_index] = headings
 
 
 def render():
@@ -174,6 +237,12 @@ def render():
     for topic in topics:
         for path in topic["upstream"]:
             mapped[path].append(topic)
+    for path, canonical in LEGACY_ARTICLES.items():
+        if path in sources:
+            mapped[path] = mapped[canonical]
+    missing = sources.keys() - mapped.keys()
+    if missing:
+        raise ValueError("Missing inline implementations: " + ", ".join(sorted(missing)))
     files = {}
     for path, source in sorted(sources.items()):
         prefix = "../" * len(PurePosixPath(path).parts)
@@ -186,7 +255,7 @@ def render():
         text = source.read_text(encoding="utf-8-sig")
         if text.startswith("---\n"):
             # The pinned corpus uses YAML front matter, mostly for tags.
-            front, delimiter, body = text[4:].partition("\n---\n")
+            _, delimiter, body = text[4:].partition("\n---\n")
             if delimiter:
                 text = body
         original = engine.convert(text)
@@ -195,12 +264,13 @@ def render():
         parser.close()
         if parser.suppressed:
             raise ValueError(f"Unclosed blocked markup in {path}")
-        nav = article_links(path, prefix, mapped[path])
+        nav = article_links(path, mapped[path])
+        insert_implementations(parser, mapped[path])
         credit = ("https://github.com/cp-algorithms/cp-algorithms/blob/" + revision + "/src/" + quote(path))
         attribution = f"""<p class="subcategory">Article by CP-Algorithms contributors.
 <a href="{credit}">Source at {revision[:12]}</a> ·
 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>"""
-        title = articles[path]["title"] if path in articles else source.stem.replace("-", " ").title()
+        title = articles[LEGACY_ARTICLES.get(path, path)]["title"]
         if parser.title_span is None:
             heading = f"<h1>{escape(title)}</h1>"
             converted = "".join(parser.result)

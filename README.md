@@ -5,13 +5,13 @@ article collection, paired implementations, and a combined language guide.
 
 | Start here | What it contains |
 | --- | --- |
-| [Algorithm implementations](docs/index.html) | C++23 and Python source, input contracts, and complexity |
-| [Topic catalog](docs/catalog.html) | The upstream topic order, full articles, and links to available pairs |
-| [Language guide](docs/guide.html) | Runnable side-by-side examples for contest fundamentals, OOP, and debugging |
+| [Algorithm implementations](docs/implementations.html) | C++23 and Python source, input contracts, and complexity |
+| [Topic catalog](docs/catalog.html) | The upstream topic order and full articles with embedded code |
+| [Language guide](docs/guide.html) | Runnable C++23 and Python examples for contest fundamentals, OOP, and debugging |
 | [C++23 headers](cpp/) and [Python modules](python/) | The reusable source behind the paired pages |
 
-The catalog maps every indexed upstream topic to its locally rendered article
-and a paired implementation page. Some examples focus on one technique inside a
+Every reference article includes its paired implementations, with C++23
+followed by Python below the explanation. Some examples focus on one technique inside a
 broader article, or use a simpler variant with explicitly documented complexity.
 Full source for the paired pages is available under the language directories above.
 
