@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Sweep for intersecting segments · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#geometry">Geometry</a></p>
+<h1>Sweep for intersecting segments</h1><p>Track the vertical order of active segments and test adjacent pairs and vertical edges.</p>
+<dl><dt>Input and behavior</dt><dd>Closed segments with integer coordinates in [-500000, 500000]. The result contains original indexes of any intersecting pair or no result. Endpoint touches, overlaps, vertical edges, and point segments are included.</dd>
+<dt>Complexity</dt><dd>C++ O(n log n) time and O(n) space. Python uses binary search in a sorted list with O(n²) worst-case time for insertion and deletion.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/segment_sweep.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "points.hpp"
+#include &lt;algorithm&gt;
+#include &lt;cstdint&gt;
+#include &lt;iterator&gt;
+#include &lt;map&gt;
+#include &lt;optional&gt;
+#include &lt;set&gt;
+#include &lt;span&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct SweepSegment { Point a, b; };
+
+namespace segment_sweep_detail {
+
+inline void check_coordinate(Point p) {
+    constexpr std::int64_t limit = 500000;
+    if (p.x &lt; -limit || p.x &gt; limit || p.y &lt; -limit || p.y &gt; limit) {
+        throw std::invalid_argument("coordinates exceed the exact sweep bound");
+    }
+}
+
+inline std::vector&lt;SweepSegment&gt; normalized(std::span&lt;const SweepSegment&gt; segments) {
+    std::vector&lt;SweepSegment&gt; normalized(segments.begin(), segments.end());
+    for (auto&amp; [a, b] : normalized) {
+        check_coordinate(a);
+        check_coordinate(b);
+        if (b &lt; a) std::swap(a, b);
+    }
+    return normalized;
+}
+
+struct Height { std::int64_t numerator, denominator; };
+
+inline Height at_x(SweepSegment segment, std::int64_t x_num, std::int64_t x_den = 1) {
+    auto [a, b] = segment;
+    return {a.y * (b.x * x_den - x_num) + b.y * (x_num - a.x * x_den),
+            (b.x - a.x) * x_den};
+}
+
+inline bool less(Height a, Height b) { return a.numerator * b.denominator &lt; b.numerator * a.denominator; }
+
+struct Order {
+    using is_transparent = void;
+    const std::vector&lt;SweepSegment&gt;&amp; segments;
+    const std::int64_t&amp; x;
+    bool operator()(std::size_t a, std::size_t b) const {
+        auto left = at_x(segments[a], x), right = at_x(segments[b], x);
+        if (less(left, right)) return true;
+        if (less(right, left)) return false;
+        return a &lt; b;
+    }
+    bool operator()(std::size_t i, Height y) const { return less(at_x(segments[i], x), y); }
+    bool operator()(Height y, std::size_t i) const { return less(y, at_x(segments[i], x)); }
+};
+
+struct Events { std::vector&lt;std::size_t&gt; starts, stops, vertical; };
+
+}  // namespace segment_sweep_detail
+
+inline std::optional&lt;std::pair&lt;std::size_t, std::size_t&gt;&gt;
+find_intersecting_segments(std::span&lt;const SweepSegment&gt; input) {
+    using namespace segment_sweep_detail;
+    auto segments = normalized(input);
+    std::map&lt;std::int64_t, Events&gt; events;
+    for (std::size_t id = 0; id &lt; segments.size(); ++id) {
+        auto [a, b] = segments[id];
+        if (a.x == b.x) events[a.x].vertical.push_back(id);
+        else {
+            events[a.x].starts.push_back(id);
+            events[b.x].stops.push_back(id);
+        }
+    }
+    std::int64_t x = 0;
+    // Before the first intersection, the order of existing active edges cannot change.
+    std::set&lt;std::size_t, Order&gt; active(Order{segments, x});
+    auto meet = [&amp;](std::size_t a, std::size_t b) {
+        return segments_intersect(segments[a].a, segments[a].b, segments[b].a, segments[b].b);
+    };
+    for (auto&amp; [event_x, event] : events) {
+        x = event_x;
+        for (auto id : event.starts) {
+            auto next = active.lower_bound(id);
+            if (next != active.end() &amp;&amp; meet(id, *next)) return std::pair{id, *next};
+            if (next != active.begin() &amp;&amp; meet(id, *std::prev(next))) return std::pair{id, *std::prev(next)};
+            active.insert(next, id);
+        }
+        std::ranges::sort(event.vertical, [&amp;](auto a, auto b) { return segments[a].a.y &lt; segments[b].a.y; });
+        std::optional&lt;std::size_t&gt; previous;
+        for (auto id : event.vertical) {
+            auto [a, b] = segments[id];
+            if (previous &amp;&amp; segments[*previous].b.y &gt;= a.y) return std::pair{*previous, id};
+            previous = id;
+            auto candidate = active.lower_bound(Height{a.y, 1});
+            if (candidate != active.end() &amp;&amp; !less(Height{b.y, 1}, at_x(segments[*candidate], x))) {
+                return std::pair{id, *candidate};
+            }
+        }
+        for (auto id : event.stops) {
+            auto node = active.find(id);
+            auto next = std::next(node);
+            if (node != active.begin() &amp;&amp; next != active.end() &amp;&amp; meet(*std::prev(node), *next)) {
+                return std::pair{*std::prev(node), *next};
+            }
+            active.erase(node);
+        }
+    }
+    return std::nullopt;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/segment_sweep.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Sweep for one intersecting pair, using a sorted active list."""
+
+from bisect import bisect_left
+from collections.abc import Sequence
+from fractions import Fraction
+
+from .points import Point, segments_intersect
+
+Segment = tuple[Point, Point]
+
+
+def _normalized(segments: Sequence[Segment]) -&gt; list[Segment]:
+    result = []
+    for a, b in segments:
+        if max(abs(a.x), abs(a.y), abs(b.x), abs(b.y)) &gt; 500_000:
+            raise ValueError("coordinates exceed the exact sweep bound")
+        result.append((a, b) if a &lt;= b else (b, a))
+    return result
+
+
+def _height(segment: Segment, x: int | Fraction) -&gt; Fraction:
+    a, b = segment
+    return (a.y * (b.x - x) + b.y * (x - a.x)) / Fraction(b.x - a.x)
+
+
+def find_intersecting_segments(input_segments: Sequence[Segment]) -&gt; tuple[int, int] | None:
+    segments = _normalized(input_segments)
+    events: dict[int, tuple[list[int], list[int], list[int]]] = {}
+    for index, (a, b) in enumerate(segments):
+        if a.x == b.x:
+            events.setdefault(a.x, ([], [], []))[2].append(index)
+        else:
+            events.setdefault(a.x, ([], [], []))[0].append(index)
+            events.setdefault(b.x, ([], [], []))[1].append(index)
+
+    def meet(a: int, b: int) -&gt; bool:
+        return segments_intersect(*segments[a], *segments[b])
+
+    active: list[int] = []
+    for x, (starts, stops, vertical) in sorted(events.items()):
+        def height(index: int) -&gt; Fraction:
+            return _height(segments[index], x)
+
+        def key(index: int) -&gt; tuple[Fraction, int]:
+            return height(index), index
+
+        for index in starts:
+            pos = bisect_left(active, key(index), key=key)
+            if pos &lt; len(active) and meet(index, active[pos]):
+                return index, active[pos]
+            if pos &gt; 0 and meet(index, active[pos - 1]):
+                return index, active[pos - 1]
+            active.insert(pos, index)
+
+        previous = None
+        for index in sorted(vertical, key=lambda i: segments[i][0].y):
+            a, b = segments[index]
+            if previous is not None and segments[previous][1].y &gt;= a.y:
+                return previous, index
+            previous = index
+            at = bisect_left(active, a.y, key=height)
+            if at &lt; len(active) and height(active[at]) &lt;= b.y:
+                return index, active[at]
+
+        for index in stops:
+            pos = bisect_left(active, key(index), key=key)
+            if 0 &lt; pos &lt; len(active) - 1 and meet(active[pos - 1], active[pos + 1]):
+                return active[pos - 1], active[pos + 1]
+            del active[pos]
+    return None
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/intersecting_segments.html">Search for a pair of intersecting segments</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

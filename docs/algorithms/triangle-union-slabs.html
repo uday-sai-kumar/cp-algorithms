@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Triangle union by vertical decomposition · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#geometry">Geometry</a></p>
+<h1>Triangle union by vertical decomposition</h1><p>Split at endpoint and crossing x-coordinates, then integrate the vertical union length within each slab.</p>
+<dl><dt>Input and behavior</dt><dd>Triangles have integer coordinates in [-2000, 2000]. Degenerate triangles contribute zero area. The answer uses floating-point integration and can require a tolerance when compared with an expected result.</dd>
+<dt>Complexity</dt><dd>O(n³ log n) time and O(n²) space for n triangles with direct slab scans.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/triangle_union.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "points.hpp"
+#include &lt;algorithm&gt;
+#include &lt;array&gt;
+#include &lt;numeric&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+using IntegerTriangle = std::array&lt;Point, 3&gt;;
+
+inline long double triangle_union_area(const std::vector&lt;IntegerTriangle&gt;&amp; triangles) {
+    std::vector&lt;std::pair&lt;Point, Point&gt;&gt; edges;
+    std::vector&lt;long double&gt; cuts;
+    for (const auto&amp; triangle : triangles) {
+        for (auto p : triangle) {
+            if (p.x &lt; -2000 || p.x &gt; 2000 || p.y &lt; -2000 || p.y &gt; 2000) {
+                throw std::invalid_argument("triangle coordinate exceeds 2000");
+            }
+        }
+        if (turn(triangle[0], triangle[1], triangle[2]) == 0) continue;
+        for (std::size_t i = 0; i &lt; 3; ++i) {
+            auto a = triangle[i], b = triangle[(i + 1) % 3];
+            edges.emplace_back(std::min(a, b), std::max(a, b));
+            cuts.push_back(a.x);
+        }
+    }
+    for (std::size_t i = 0; i &lt; edges.size(); ++i) for (std::size_t j = 0; j &lt; i; ++j) {
+        const auto&amp; [a, b] = edges[i];
+        const auto&amp; [c, d] = edges[j];
+        for (auto [x, y] : segment_intersection(a, b, c, d)) cuts.push_back(x);
+    }
+    std::ranges::sort(cuts);
+    cuts.erase(std::ranges::unique(cuts).begin(), cuts.end());
+    long double area = 0;
+    for (std::size_t slice = 1; slice &lt; cuts.size(); ++slice) {
+        auto center = std::midpoint(cuts[slice - 1], cuts[slice]);
+        std::vector&lt;std::pair&lt;long double, long double&gt;&gt; spans;
+        for (std::size_t first = 0; first &lt; edges.size(); first += 3) {
+            std::array&lt;long double, 3&gt; hits{};
+            std::size_t count = 0;
+            for (std::size_t j = 0; j &lt; 3; ++j) {
+                auto [a, b] = edges[first + j];
+                if (a.x &lt; center &amp;&amp; center &lt; b.x) {
+                    hits[count++] = a.y + (center - a.x) * (b.y - a.y) / (b.x - a.x);
+                }
+            }
+            if (count == 2) spans.emplace_back(std::min(hits[0], hits[1]), std::max(hits[0], hits[1]));
+        }
+        std::ranges::sort(spans);
+        long double extent = 0;
+        if (!spans.empty()) {
+            auto [left, right] = spans.front();
+            for (auto [bottom, top] : spans) {
+                if (bottom &gt; right) {
+                    extent += right - left;
+                    left = bottom;
+                }
+                right = std::max(right, top);
+            }
+            extent += right - left;
+        }
+        area += extent * (cuts[slice] - cuts[slice - 1]);
+    }
+    return area;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/triangle_union.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Integrate the union of triangles over slabs with fixed vertical edge order."""
+
+from collections.abc import Iterable
+from itertools import combinations
+
+from .points import Point, segment_intersection, turn
+
+Triangle = tuple[Point, Point, Point]
+
+
+def triangle_union_area(triangles: Iterable[Triangle]) -&gt; float:
+    boundaries = []
+    cuts = set()
+    for triangle in triangles:
+        if any(max(abs(p.x), abs(p.y)) &gt; 2000 for p in triangle):
+            raise ValueError("triangle coordinate exceeds 2000")
+        if turn(*triangle) == 0:
+            continue
+        cuts.update(p.x for p in triangle)
+        boundaries.append([tuple(sorted((a, b))) for a, b in zip(triangle, triangle[1:] + triangle[:1])])
+    edges = [edge for triangle in boundaries for edge in triangle]
+    for (a, b), (c, d) in combinations(edges, 2):
+        cuts.update(x for x, _ in segment_intersection(a, b, c, d))
+    xs = sorted(cuts)
+    area = 0.0
+    for left, right in zip(xs, xs[1:]):
+        center = (left + right) / 2
+        spans = []
+        for boundary in boundaries:
+            hits = [a.y + (center - a.x) * (b.y - a.y) / (b.x - a.x)
+                    for a, b in boundary if a.x &lt; center &lt; b.x]
+            if len(hits) == 2:
+                spans.append((min(hits), max(hits)))
+        if not spans:
+            continue
+        spans.sort()
+        bottom, top = spans[0]
+        height = 0.0
+        for start, stop in spans:
+            if start &gt; top:
+                height += top - bottom
+                bottom = start
+            top = max(top, stop)
+        area += (height + top - bottom) * (right - left)
+    return area
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/vertical_decomposition.html">Vertical decomposition</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

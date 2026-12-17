@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Assignment by minimum-cost flow · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Assignment by minimum-cost flow</h1><p>Build a unit-capacity bipartite network for the minimum assignment cost. Optionally recover the lexicographically first optimum through suffix feasibility.</p>
+<dl><dt>Input and behavior</dt><dd>Complete rectangular cost matrix with R &lt;= C. Costs may be negative. C++ intermediate signed costs must fit long long.</dd>
+<dt>Complexity</dt><dd>O(RVE) for the cost with Bellman–Ford min-cost flow. Column recovery can call the cost solver O(RC) times.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/flow_assignment.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "optimization.hpp"
+
+#include &lt;cstddef&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;tuple&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+namespace flow_assignment_detail {
+
+inline std::size_t check_assignment_shape(const std::vector&lt;std::vector&lt;long long&gt;&gt;&amp; cost) {
+    if (cost.empty()) return 0;
+    const auto columns = cost.front().size();
+    constexpr auto limit = static_cast&lt;std::size_t&gt;(std::numeric_limits&lt;int&gt;::max());
+    if (cost.size() &gt; columns || columns &gt; limit - 2 || cost.size() &gt; limit - 2 - columns) {
+        throw std::invalid_argument("invalid assignment dimensions");
+    }
+    for (const auto&amp; row : cost) {
+        if (row.size() != columns) throw std::invalid_argument("ragged cost matrix");
+    }
+    return columns;
+}
+
+inline long long suffix_cost(const std::vector&lt;std::vector&lt;long long&gt;&gt;&amp; cost,
+                             std::size_t first, const std::vector&lt;bool&gt;&amp; available) {
+    if (first == cost.size()) return 0;
+    const auto rows = static_cast&lt;int&gt;(cost.size() - first);
+    const auto columns = static_cast&lt;int&gt;(available.size());
+    const int source = rows + columns, sink = source + 1;
+    std::vector&lt;std::tuple&lt;int, int, long long, long long&gt;&gt; edges;
+    for (int row = 0; row &lt; rows; ++row) {
+        edges.emplace_back(source, row, 1, 0);
+        for (int col = 0; col &lt; columns; ++col) {
+            if (available[col]) edges.emplace_back(row, rows + col, 1, cost[first + row][col]);
+        }
+    }
+    for (int col = 0; col &lt; columns; ++col) {
+        if (available[col]) edges.emplace_back(rows + col, sink, 1, 0);
+    }
+    const auto answer = minimum_cost_flow(sink + 1, edges, source, sink, rows);
+    if (answer.flow != rows) throw std::logic_error("complete assignment should be feasible");
+    return answer.cost;
+}
+}  // namespace flow_assignment_detail
+
+inline long long flow_assignment_cost(const std::vector&lt;std::vector&lt;long long&gt;&gt;&amp; cost) {
+    const auto columns = flow_assignment_detail::check_assignment_shape(cost);
+    return flow_assignment_detail::suffix_cost(cost, 0, std::vector&lt;bool&gt;(columns, true));
+}
+
+// The cost-only flow solver does not expose edge flows. Re-optimize suffixes
+// to recover the lexicographically first optimum when the selected columns matter.
+inline AssignmentResult flow_assignment(const std::vector&lt;std::vector&lt;long long&gt;&gt;&amp; cost) {
+    const auto columns = flow_assignment_detail::check_assignment_shape(cost);
+    std::vector&lt;bool&gt; available(columns, true);
+    auto remaining = flow_assignment_detail::suffix_cost(cost, 0, available);
+    AssignmentResult result{remaining, {}};
+    for (std::size_t row = 0; row &lt; cost.size(); ++row) {
+        bool matched = false;
+        for (std::size_t col = 0; col &lt; columns; ++col) {
+            if (!available[col]) continue;
+            available[col] = false;
+            const auto tail = flow_assignment_detail::suffix_cost(cost, row + 1, available);
+            if (graph_cost_detail::add(cost[row][col], tail) == remaining) {
+                result.column_for_row.push_back(static_cast&lt;int&gt;(col));
+                remaining = tail;
+                matched = true;
+                break;
+            }
+            available[col] = true;
+        }
+        if (!matched) throw std::logic_error("no optimal suffix candidate");
+    }
+    return result;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/flow_assignment.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Reduce complete assignment to unit-capacity minimum-cost flow."""
+
+from collections.abc import Sequence
+
+from .optimization import AssignmentResult, minimum_cost_flow
+
+
+def _columns(cost: Sequence[Sequence[int]]) -&gt; int:
+    if not cost:
+        return 0
+    columns = len(cost[0])
+    if len(cost) &gt; columns or any(len(row) != columns for row in cost):
+        raise ValueError("expected a rectangle with at least as many columns as rows")
+    return columns
+
+
+def _suffix_cost(cost: Sequence[Sequence[int]], first: int, available: list[bool]) -&gt; int:
+    rows, columns = len(cost) - first, len(available)
+    if not rows:
+        return 0
+    source, sink = rows + columns, rows + columns + 1
+    edges = [(source, row, 1, 0) for row in range(rows)]
+    edges += [(row, rows + col, 1, cost[first + row][col])
+              for row in range(rows) for col, usable in enumerate(available) if usable]
+    edges += [(rows + col, sink, 1, 0) for col, usable in enumerate(available) if usable]
+    answer = minimum_cost_flow(sink + 1, edges, source, sink, rows)
+    if answer.flow != rows:
+        raise RuntimeError("complete assignment should be feasible")
+    return answer.cost
+
+
+def flow_assignment_cost(cost: Sequence[Sequence[int]]) -&gt; int:
+    return _suffix_cost(cost, 0, [True] * _columns(cost))
+
+
+def flow_assignment(cost: Sequence[Sequence[int]]) -&gt; AssignmentResult:
+    """Recover the lexicographically first optimum by re-solving suffixes."""
+    available = [True] * _columns(cost)
+    optimum = remaining = _suffix_cost(cost, 0, available)
+    columns = []
+    for row, costs in enumerate(cost):
+        for col, value in enumerate(costs):
+            if not available[col]:
+                continue
+            available[col] = False
+            tail = _suffix_cost(cost, row + 1, available)
+            if value + tail == remaining:
+                columns.append(col)
+                remaining = tail
+                break
+            available[col] = True
+        else:
+            raise RuntimeError("no optimal suffix candidate")
+    return AssignmentResult(optimum, columns)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/Assignment-problem-min-flow.html">Assignment problem</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

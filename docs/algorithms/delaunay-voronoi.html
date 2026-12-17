@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Empty-circle Delaunay and Voronoi dual · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#geometry">Geometry</a></p>
+<h1>Empty-circle Delaunay and Voronoi dual</h1><p>Enumerate Delaunay triangles using the exact empty-circumcircle predicate, then connect their circumcenters.</p>
+<dl><dt>Input and behavior</dt><dd>Distinct integer sites in [-5000, 5000] with no four sites on an empty circle. Triangles are counterclockwise. For the dual, supply at least three noncollinear sites. Circumcenter coordinates are approximate and boundary rays use unnormalized directions.</dd>
+<dt>Complexity</dt><dd>O(n⁴) time for direct empty-circle enumeration. This version is for small point sets. The dual construction adds O(n log n) time after triangulation.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/delaunay.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "circles.hpp"
+#include "points.hpp"
+#include &lt;algorithm&gt;
+#include &lt;array&gt;
+#include &lt;cstddef&gt;
+#include &lt;map&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+using DelaunayFace = std::array&lt;std::size_t, 3&gt;;
+
+inline std::vector&lt;DelaunayFace&gt; delaunay_empty_circles(const std::vector&lt;Point&gt;&amp; sites) {
+    for (auto p : sites) {
+        if (p.x &lt; -5000 || p.x &gt; 5000 || p.y &lt; -5000 || p.y &gt; 5000) {
+            throw std::invalid_argument("Delaunay coordinate exceeds 5000");
+        }
+    }
+    auto ordered = sites;
+    std::ranges::sort(ordered);
+    if (std::ranges::adjacent_find(ordered) != ordered.end()) throw std::invalid_argument("duplicate sites");
+    const auto incircle = [](Point a, Point b, Point c, Point d) {
+        auto u = a - d, v = b - d, w = c - d;
+        return dot(u, u) * cross(v, w) + dot(v, v) * cross(w, u) + dot(w, w) * cross(u, v);
+    };
+    std::vector&lt;DelaunayFace&gt; faces;
+    for (std::size_t a = 0; a &lt; sites.size(); ++a)
+        for (std::size_t b = a + 1; b &lt; sites.size(); ++b)
+            for (std::size_t c = b + 1; c &lt; sites.size(); ++c) {
+                auto winding = turn(sites[a], sites[b], sites[c]);
+                if (winding == 0) continue;
+                auto j = winding &gt; 0 ? b : c;
+                auto k = winding &gt; 0 ? c : b;
+                bool interior = false, tied = false;
+                for (std::size_t d = 0; d &lt; sites.size(); ++d) {
+                    if (d == a || d == j || d == k) continue;
+                    auto sign = incircle(sites[a], sites[j], sites[k], sites[d]);
+                    if (sign &gt; 0) {
+                        interior = true;
+                        break;
+                    }
+                    tied |= sign == 0;
+                }
+                if (interior) continue;
+                if (tied) throw std::invalid_argument("four sites lie on an empty circumcircle");
+                faces.push_back({a, j, k});
+            }
+    return faces;
+}
+
+struct VoronoiRay { CirclePoint origin, direction; };
+struct VoronoiDual {
+    std::vector&lt;std::pair&lt;CirclePoint, CirclePoint&gt;&gt; segments;
+    std::vector&lt;VoronoiRay&gt; rays;
+};
+
+inline VoronoiDual voronoi_dual(const std::vector&lt;Point&gt;&amp; sites) {
+    auto faces = delaunay_empty_circles(sites);
+    if (faces.empty()) throw std::invalid_argument("dual requires at least three noncollinear sites");
+    struct Incident { Point edge; CirclePoint center; };
+    std::map&lt;std::pair&lt;std::size_t, std::size_t&gt;, Incident&gt; seen;
+    VoronoiDual result;
+    auto real = [](Point p) { return CirclePoint{static_cast&lt;long double&gt;(p.x), static_cast&lt;long double&gt;(p.y)}; };
+    for (auto [a, b, c] : faces) {
+        auto center = circle_detail::circumcircle(real(sites[a]), real(sites[b]), real(sites[c])).center;
+        for (auto [u, v] : {std::pair{a, b}, {b, c}, {c, a}}) {
+            auto key = std::pair{std::min(u, v), std::max(u, v)};
+            auto [it, first] = seen.try_emplace(key, Incident{sites[v] - sites[u], center});
+            if (first) continue;
+            result.segments.emplace_back(it-&gt;second.center, center);
+            seen.erase(it);
+        }
+    }
+    for (const auto&amp; entry : seen) {
+        auto [edge, center] = entry.second;
+        result.rays.push_back({center, real(Point{edge.y, -edge.x})});
+    }
+    return result;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/delaunay.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Exact empty-circle enumeration for small integer point sets."""
+
+from collections.abc import Sequence
+from itertools import combinations
+from typing import NamedTuple
+
+from .circles import CirclePoint, _circumcircle
+from .points import Point, cross, difference, dot, turn
+
+
+def delaunay_empty_circles(sites: Sequence[Point]) -&gt; list[tuple[int, int, int]]:
+    if any(max(abs(p.x), abs(p.y)) &gt; 5000 for p in sites):
+        raise ValueError("Delaunay coordinate exceeds 5000")
+    if len(set(sites)) != len(sites):
+        raise ValueError("duplicate sites")
+
+    def incircle(a: Point, b: Point, c: Point, d: Point) -&gt; int:
+        u, v, w = difference(a, d), difference(b, d), difference(c, d)
+        return dot(u, u) * cross(v, w) + dot(v, v) * cross(w, u) + dot(w, w) * cross(u, v)
+
+    faces = []
+    for a, b, c in combinations(range(len(sites)), 3):
+        winding = turn(sites[a], sites[b], sites[c])
+        if winding == 0:
+            continue
+        if winding &lt; 0:
+            b, c = c, b
+        tied = False
+        for d, site in enumerate(sites):
+            if d in (a, b, c):
+                continue
+            sign = incircle(sites[a], sites[b], sites[c], site)
+            if sign &gt; 0:
+                break
+            tied |= sign == 0
+        else:
+            if tied:
+                raise ValueError("four sites lie on an empty circumcircle")
+            faces.append((a, b, c))
+    return faces
+
+
+class VoronoiRay(NamedTuple):
+    origin: CirclePoint
+    direction: CirclePoint
+
+
+class VoronoiDual(NamedTuple):
+    segments: list[tuple[CirclePoint, CirclePoint]]
+    rays: list[VoronoiRay]
+
+
+def voronoi_dual(sites: Sequence[Point]) -&gt; VoronoiDual:
+    faces = delaunay_empty_circles(sites)
+    if not faces:
+        raise ValueError("dual requires at least three noncollinear sites")
+    pending = {}
+    segments = []
+    for a, b, c in faces:
+        center = _circumcircle(*(CirclePoint(*sites[i]) for i in (a, b, c))).center
+        for u, v in ((a, b), (b, c), (c, a)):
+            key = min(u, v), max(u, v)
+            if key in pending:
+                _, other = pending.pop(key)
+                segments.append((other, center))
+            else:
+                pending[key] = difference(sites[v], sites[u]), center
+    rays = [VoronoiRay(center, CirclePoint(edge.y, -edge.x)) for edge, center in pending.values()]
+    return VoronoiDual(segments, rays)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/delaunay.html">Delaunay triangulation and Voronoi diagram</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

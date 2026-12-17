@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Linear-preprocessing range minimum queries · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Linear-preprocessing range minimum queries</h1><p>Build a Cartesian tree with a monotone stack and find interval minima through LCA.</p>
+<dl><dt>Input and behavior</dt><dd>Nonempty integer array. Nonempty half-open queries return the leftmost index that attains the minimum.</dd>
+<dt>Complexity</dt><dd>O(N) preprocessing time and space, O(1) per query.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/advanced_rmq.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;bit&gt;
+#include &lt;cstddef&gt;
+#include &lt;limits&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+class PlusMinusOneRmq {
+public:
+    explicit PlusMinusOneRmq(std::vector&lt;long long&gt; values) : values_(std::move(values)) {
+        if (values_.empty()) throw std::invalid_argument("RMQ requires values");
+        for (std::size_t i = 1; i &lt; values_.size(); ++i) {
+            long long a = values_[i - 1], b = values_[i];
+            if (!(a &lt; b ? a == b - 1 : b &lt; a &amp;&amp; b == a - 1)) {
+                throw std::invalid_argument("adjacent values must differ by exactly one");
+            }
+        }
+        width_ = std::max(1, (std::bit_width(values_.size()) - 1) / 2);
+        micro_.resize(std::size_t{1} &lt;&lt; (width_ - 1));
+        std::size_t blocks = (values_.size() - 1) / width_ + 1;
+        std::vector&lt;std::size_t&gt; block_minima;
+        for (std::size_t block = 0; block &lt; blocks; ++block) {
+            std::size_t begin = block * width_;
+            std::size_t count = std::min(width_, values_.size() - begin);
+            std::size_t mask = 0;
+            for (std::size_t offset = 1; offset &lt; count; ++offset) {
+                if (values_[begin + offset] &gt; values_[begin + offset - 1]) {
+                    mask |= std::size_t{1} &lt;&lt; (offset - 1);
+                }
+            }
+            masks_.push_back(mask);
+            auto&amp; table = micro_[mask];
+            if (table.empty()) table = make_table(mask);
+            block_minima.push_back(inside(block, 0, count - 1));
+        }
+        macro_.push_back(std::move(block_minima));
+        for (int level = 1; level &lt; std::bit_width(blocks); ++level) {
+            std::size_t half = std::size_t{1} &lt;&lt; (level - 1);
+            const auto&amp; previous = macro_.back();
+            std::vector&lt;std::size_t&gt; row;
+            row.reserve(previous.size() - half);
+            for (std::size_t i = 0; i + half &lt; previous.size(); ++i) {
+                row.push_back(better(previous[i], previous[i + half]));
+            }
+            macro_.push_back(std::move(row));
+        }
+    }
+
+    // Return the leftmost minimum in a nonempty half-open interval.
+    std::size_t minimum_index(std::size_t left, std::size_t right) const {
+        if (left &gt;= right || right &gt; values_.size()) throw std::out_of_range("invalid RMQ interval");
+        --right;
+        std::size_t first = left / width_, last = right / width_;
+        if (first == last) return inside(first, left % width_, right % width_);
+        std::size_t answer = better(inside(first, left % width_, width_ - 1),
+                                    inside(last, 0, right % width_));
+        if (last &gt; first + 1) {
+            std::size_t level = std::bit_width(last - first - 1) - 1;
+            const auto&amp; row = macro_[level];
+            answer = better(answer, better(row[first + 1], row[last - (std::size_t{1} &lt;&lt; level)]));
+        }
+        return answer;
+    }
+
+private:
+    std::vector&lt;long long&gt; values_;
+    std::size_t width_;
+    std::vector&lt;std::size_t&gt; masks_;
+    std::vector&lt;std::vector&lt;std::size_t&gt;&gt; micro_, macro_;
+
+    std::size_t better(std::size_t a, std::size_t b) const {
+        if (values_[a] != values_[b]) return values_[a] &lt; values_[b] ? a : b;
+        return std::min(a, b);
+    }
+
+    std::size_t inside(std::size_t block, std::size_t left, std::size_t right) const {
+        return block * width_ + micro_[masks_[block]][left * width_ + right];
+    }
+
+    std::vector&lt;std::size_t&gt; make_table(std::size_t mask) const {
+        std::vector&lt;int&gt; height(width_);
+        for (std::size_t i = 1; i &lt; width_; ++i) {
+            height[i] = height[i - 1] + ((mask &gt;&gt; (i - 1) &amp; 1) != 0 ? 1 : -1);
+        }
+        std::vector&lt;std::size_t&gt; table(width_ * width_);
+        for (std::size_t left = 0; left &lt; width_; ++left) {
+            std::size_t best = left;
+            for (std::size_t right = left; right &lt; width_; ++right) {
+                if (height[right] &lt; height[best]) best = right;
+                table[left * width_ + right] = best;
+            }
+        }
+        return table;
+    }
+};
+
+class FarachColtonBenderLca {
+public:
+    FarachColtonBenderLca(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges, int root = 0) {
+        if (n &lt;= 0 || root &lt; 0 || root &gt;= n
+                || edges.size() != static_cast&lt;std::size_t&gt;(n - 1)) {
+            throw std::invalid_argument("expected a nonempty rooted tree");
+        }
+        std::vector&lt;std::vector&lt;int&gt;&gt; graph(n);
+        for (auto [a, b] : edges) {
+            graph.at(a).push_back(b);
+            graph.at(b).push_back(a);
+        }
+        first_.resize(n);
+        std::vector&lt;int&gt; depth(n, -1);
+        depth[root] = 0;
+        int reached = 1;
+        tour_.push_back(root);
+        std::vector&lt;std::pair&lt;int, std::size_t&gt;&gt; frames{{root, 0}};
+        while (!frames.empty()) {
+            auto&amp; [vertex, edge] = frames.back();
+            if (edge == graph[vertex].size()) {
+                frames.pop_back();
+                if (!frames.empty()) tour_.push_back(frames.back().first);
+            } else {
+                int next = graph[vertex][edge++];
+                if (depth[next] == -1) {
+                    depth[next] = depth[vertex] + 1;
+                    ++reached;
+                    first_[next] = tour_.size();
+                    tour_.push_back(next);
+                    frames.emplace_back(next, 0);
+                }
+            }
+        }
+        if (reached != n) throw std::invalid_argument("tree must be connected");
+        std::vector&lt;long long&gt; tour_depth;
+        tour_depth.reserve(tour_.size());
+        for (int vertex : tour_) tour_depth.push_back(depth[vertex]);
+        rmq_.emplace(std::move(tour_depth));
+    }
+
+    int lca(int a, int b) const {
+        auto [left, right] = std::minmax(first_.at(a), first_.at(b));
+        return tour_[rmq_-&gt;minimum_index(left, right + 1)];
+    }
+
+private:
+    std::vector&lt;std::size_t&gt; first_;
+    std::vector&lt;int&gt; tour_;
+    std::optional&lt;PlusMinusOneRmq&gt; rmq_;
+};
+
+class LinearRangeMinimum {
+public:
+    explicit LinearRangeMinimum(const std::vector&lt;long long&gt;&amp; values) {
+        if (values.empty() || values.size() &gt; static_cast&lt;std::size_t&gt;(std::numeric_limits&lt;int&gt;::max())) {
+            throw std::invalid_argument("invalid RMQ size");
+        }
+        const int n = static_cast&lt;int&gt;(values.size());
+        std::vector&lt;int&gt; parent(n, -1), spine;
+        for (int vertex = 0; vertex &lt; n; ++vertex) {
+            int displaced = -1;
+            while (!spine.empty() &amp;&amp; values[vertex] &lt; values[spine.back()]) {
+                displaced = spine.back();
+                spine.pop_back();
+            }
+            if (!spine.empty()) parent[vertex] = spine.back();
+            if (displaced != -1) parent[displaced] = vertex;
+            spine.push_back(vertex);
+        }
+        std::vector&lt;std::pair&lt;int, int&gt;&gt; edges;
+        edges.reserve(n - 1);
+        for (int vertex = 0; vertex &lt; n; ++vertex) {
+            if (parent[vertex] != -1) edges.emplace_back(parent[vertex], vertex);
+        }
+        size_ = n;
+        lca_.emplace(n, edges, spine.front());
+    }
+
+    int minimum_index(int left, int right) const {
+        if (left &lt; 0 || left &gt;= right || right &gt; size_) throw std::out_of_range("invalid RMQ interval");
+        return lca_-&gt;lca(left, right - 1);
+    }
+
+private:
+    int size_ = 0;
+    std::optional&lt;FarachColtonBenderLca&gt; lca_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/advanced_rmq.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Linear-preprocessing range minima and Euler-tour LCA."""
+
+from collections.abc import Sequence
+
+
+class PlusMinusOneRmq:
+    """Block-shape micro tables and a sparse table over block minima."""
+
+    def __init__(self, values: Sequence[int]) -&gt; None:
+        if not values:
+            raise ValueError("RMQ requires values")
+        self._values = list(values)
+        if any(abs(self._values[i] - self._values[i - 1]) != 1 for i in range(1, len(values))):
+            raise ValueError("adjacent values must differ by exactly one")
+        self._width = max(1, (len(values).bit_length() - 1) // 2)
+        self._masks = []
+        self._micro = {}
+        block_minima = []
+        for block, begin in enumerate(range(0, len(values), self._width)):
+            count = min(self._width, len(values) - begin)
+            mask = 0
+            for offset in range(1, count):
+                if values[begin + offset] &gt; values[begin + offset - 1]:
+                    mask |= 1 &lt;&lt; (offset - 1)
+            self._masks.append(mask)
+            if mask not in self._micro:
+                self._micro[mask] = self._make_table(mask)
+            block_minima.append(self._inside(block, 0, count - 1))
+        self._macro = [block_minima]
+        for level in range(1, len(block_minima).bit_length()):
+            previous = self._macro[-1]
+            half = 1 &lt;&lt; (level - 1)
+            self._macro.append([self._better(previous[i], previous[i + half])
+                                for i in range(len(previous) - half)])
+
+    def _better(self, a: int, b: int) -&gt; int:
+        if self._values[a] != self._values[b]:
+            return a if self._values[a] &lt; self._values[b] else b
+        return min(a, b)
+
+    def _make_table(self, mask: int) -&gt; list[int]:
+        height = [0]
+        for i in range(self._width - 1):
+            height.append(height[-1] + (1 if (mask &gt;&gt; i) &amp; 1 else -1))
+        table = [0] * (self._width * self._width)
+        for left in range(self._width):
+            best = left
+            for right in range(left, self._width):
+                if height[right] &lt; height[best]:
+                    best = right
+                table[left * self._width + right] = best
+        return table
+
+    def _inside(self, block: int, left: int, right: int) -&gt; int:
+        return block * self._width + self._micro[self._masks[block]][left * self._width + right]
+
+    def minimum_index(self, left: int, right: int) -&gt; int:
+        """Return the leftmost minimum in a nonempty half-open interval."""
+        if not 0 &lt;= left &lt; right &lt;= len(self._values):
+            raise IndexError("invalid RMQ interval")
+        right -= 1
+        first, begin = divmod(left, self._width)
+        last, end = divmod(right, self._width)
+        if first == last:
+            return self._inside(first, begin, end)
+        answer = self._better(self._inside(first, begin, self._width - 1),
+                              self._inside(last, 0, end))
+        if last &gt; first + 1:
+            level = (last - first - 1).bit_length() - 1
+            row = self._macro[level]
+            answer = self._better(answer, self._better(row[first + 1], row[last - (1 &lt;&lt; level)]))
+        return answer
+
+
+class FarachColtonBenderLca:
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0) -&gt; None:
+        if not 0 &lt;= root &lt; n or len(edges) != n - 1:
+            raise ValueError("expected a nonempty rooted tree")
+        graph = [[] for _ in range(n)]
+        for a, b in edges:
+            if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+                raise IndexError("invalid edge endpoint")
+            graph[a].append(b)
+            graph[b].append(a)
+
+        self._first = [0] * n
+        self._tour = [root]
+        depth = [-1] * n
+        depth[root] = 0
+        reached = 1
+        frames = [(root, iter(graph[root]))]
+        while frames:
+            vertex, row = frames[-1]
+            neighbor = next(row, None)
+            if neighbor is None:
+                frames.pop()
+                if frames:
+                    self._tour.append(frames[-1][0])
+            elif depth[neighbor] == -1:
+                depth[neighbor] = depth[vertex] + 1
+                reached += 1
+                self._first[neighbor] = len(self._tour)
+                self._tour.append(neighbor)
+                frames.append((neighbor, iter(graph[neighbor])))
+        if reached != n:
+            raise ValueError("tree must be connected")
+        self._rmq = PlusMinusOneRmq([depth[vertex] for vertex in self._tour])
+
+    def lca(self, a: int, b: int) -&gt; int:
+        if not (0 &lt;= a &lt; len(self._first) and 0 &lt;= b &lt; len(self._first)):
+            raise IndexError("invalid query vertex")
+        left, right = sorted((self._first[a], self._first[b]))
+        return self._tour[self._rmq.minimum_index(left, right + 1)]
+
+
+class LinearRangeMinimum:
+    """Reduce general RMQ to LCA in a Cartesian tree."""
+
+    def __init__(self, values: Sequence[int]) -&gt; None:
+        if not values:
+            raise ValueError("RMQ requires values")
+        self._size = len(values)
+        parent = [-1] * self._size
+        spine = []
+        for vertex, value in enumerate(values):
+            displaced = -1
+            while spine and value &lt; values[spine[-1]]:
+                displaced = spine.pop()
+            if spine:
+                parent[vertex] = spine[-1]
+            if displaced != -1:
+                parent[displaced] = vertex
+            spine.append(vertex)
+        edges = [(up, vertex) for vertex, up in enumerate(parent) if up != -1]
+        self._lca = FarachColtonBenderLca(self._size, edges, spine[0])
+
+    def minimum_index(self, left: int, right: int) -&gt; int:
+        if not 0 &lt;= left &lt; right &lt;= self._size:
+            raise IndexError("invalid RMQ interval")
+        return self._lca.lca(left, right - 1)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/rmq_linear.html">Solve RMQ by finding LCA</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -10,7 +10,7 @@ import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
-from build_site import ROOT
+from build_site import ROOT, implementations, upstream_catalog
 
 
 class Links(HTMLParser):
@@ -84,6 +84,13 @@ def check_native_and_guide(temp):
 
 def main():
     subprocess.run([sys.executable, str(ROOT / "tools/build_site.py"), "--check"], cwd=ROOT, check=True)
+    _, articles = upstream_catalog()
+    topics = implementations(articles)
+    covered = {path for topic in topics for path in topic["upstream"]}
+    missing = articles.keys() - covered
+    if missing:
+        raise RuntimeError("Missing paired topic pages: " + ", ".join(sorted(missing)))
+    print(f"Verified {len(topics)} paired pages map to all {len(articles)} indexed upstream topics.", flush=True)
     check_links()
     check_python()
     with tempfile.TemporaryDirectory(prefix="cp-algorithm-tests-") as temp:

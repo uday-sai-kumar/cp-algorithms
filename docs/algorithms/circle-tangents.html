@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Common tangents to two circles · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#geometry">Geometry</a></p>
+<h1>Common tangents to two circles</h1><p>Construct unit-normal tangent lines with the circles on the same or opposite sides.</p>
+<dl><dt>Input and behavior</dt><dd>Finite coordinates and positive radii. Return no result for identical circles, or zero to four tangent lines. Near tangency a relative tolerance can merge nearly coincident solutions.</dd>
+<dt>Complexity</dt><dd>O(1) time and space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/tangents.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "circles.hpp"
+#include &lt;algorithm&gt;
+#include &lt;cmath&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct TangentLine {
+    long double a, b, c;  // Unit normal, a*x + b*y + c = 0.
+};
+
+inline std::optional&lt;std::vector&lt;TangentLine&gt;&gt; common_tangents(
+        Circle first, Circle second, long double epsilon = 1e-12L) {
+    circle_detail::check(first, epsilon);
+    circle_detail::check(second, epsilon);
+    if (first.radius == 0 || second.radius == 0) throw std::invalid_argument("positive radii required");
+    auto distance = circle_detail::distance(first.center, second.center);
+    if (!std::isfinite(distance)) throw std::overflow_error("center distance overflow");
+    if (distance == 0) {
+        if (first.radius == second.radius) return std::nullopt;
+        return std::vector&lt;TangentLine&gt;{};
+    }
+    auto ux = (second.center.x - first.center.x) / distance;
+    auto uy = (second.center.y - first.center.y) / distance;
+    std::vector&lt;TangentLine&gt; lines;
+    for (int side : {1, -1}) {
+        auto offset = side * second.radius - first.radius;
+        if (!std::isfinite(offset)) throw std::overflow_error("radius sum overflow");
+        bool touching = circle_detail::close(distance, std::abs(offset), epsilon);
+        if (std::abs(offset) &gt; distance &amp;&amp; !touching) continue;
+        auto projection = touching ? std::copysign(1.0L, offset) : std::clamp(offset / distance, -1.0L, 1.0L);
+        auto height = std::sqrt((1 - projection) * (1 + projection));
+        for (int mirror : {1, -1}) {
+            auto a = ux * projection - mirror * uy * height;
+            auto b = uy * projection + mirror * ux * height;
+            lines.push_back({a, b, first.radius - a * first.center.x - b * first.center.y});
+            if (touching) break;
+        }
+    }
+    return lines;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/tangents.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Common tangent lines of two circles with positive radius."""
+
+from math import copysign, isfinite, sqrt
+from typing import NamedTuple
+
+from .circles import Circle, _check_circle, _close, _distance
+
+
+class TangentLine(NamedTuple):
+    a: float
+    b: float
+    c: float
+
+
+def common_tangents(first: Circle, second: Circle,
+                    epsilon: float = 1e-12) -&gt; list[TangentLine] | None:
+    _check_circle(first, epsilon)
+    _check_circle(second, epsilon)
+    if first.radius == 0 or second.radius == 0:
+        raise ValueError("positive radii required")
+    distance = _distance(first.center, second.center)
+    if not isfinite(distance):
+        raise OverflowError("center distance overflow")
+    if distance == 0:
+        return None if first.radius == second.radius else []
+    ux = (second.center.x - first.center.x) / distance
+    uy = (second.center.y - first.center.y) / distance
+    lines = []
+    for side in (1, -1):
+        offset = side * second.radius - first.radius
+        if not isfinite(offset):
+            raise OverflowError("radius sum overflow")
+        touching = _close(distance, abs(offset), epsilon)
+        if abs(offset) &gt; distance and not touching:
+            continue
+        projection = copysign(1.0, offset) if touching else min(1.0, max(-1.0, offset / distance))
+        height = sqrt((1 - projection) * (1 + projection))
+        for mirror in (1, -1):
+            a = ux * projection - mirror * uy * height
+            b = uy * projection + mirror * ux * height
+            lines.append(TangentLine(a, b, first.radius - a * first.center.x - b * first.center.y))
+            if touching:
+                break
+    return lines
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/tangents-to-two-circles.html">Common tangents to two circles</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

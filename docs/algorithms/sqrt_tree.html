@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Sqrt tree for associative range folds · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#data-structures">Data Structures</a></p>
+<h1>Sqrt tree for associative range folds</h1><p>Use nested square-root blocks, cross-block folds and a highest-differing-bit index for constant-time queries.</p>
+<dl><dt>Input and behavior</dt><dd>Static data, nonempty half-open ranges and an associative, pure combine function. Combine order follows the input order.</dd>
+<dt>Complexity</dt><dd>O(n log log n) preprocessing and storage, O(1) combine calls per query for fixed-cost values.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/sqrt_tree.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;bit&gt;
+#include &lt;cstddef&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+template&lt;class Value, class Combine&gt;
+class SqrtTree {
+    struct Between {
+        std::size_t blocks;
+        std::vector&lt;Value&gt; folds;
+    };
+
+    struct Level {
+        std::size_t span, block;
+        std::vector&lt;Value&gt; prefixes, suffixes;
+        std::vector&lt;Between&gt; between;
+    };
+
+public:
+    SqrtTree(const std::vector&lt;Value&gt;&amp; values, Combine combine)
+        : values_(values), combine_(std::move(combine)) {
+        if (values.size() &lt;= 1) return;
+        auto exponent = std::bit_width(values.size() - 1);
+        if (exponent &gt;= std::numeric_limits&lt;std::size_t&gt;::digits) {
+            throw std::length_error("array too large for power-of-two blocks");
+        }
+        by_bit_.resize(exponent);
+        while (exponent &gt; 0) {
+            const auto child_bits = exponent / 2;
+            for (auto bit = child_bits; bit &lt; exponent; ++bit) by_bit_[bit] = levels_.size();
+            build_level(std::size_t{1} &lt;&lt; exponent, std::size_t{1} &lt;&lt; child_bits);
+            exponent = child_bits;
+        }
+    }
+
+    // Preserve operand order so associative noncommutative folds are supported.
+    Value query(std::size_t left, std::size_t right) const {
+        if (left &gt;= right || right &gt; values_.size()) throw std::out_of_range("invalid range");
+        --right;
+        if (left == right) return values_[left];
+
+        // This layer puts the endpoints in different blocks of the same segment.
+        const auto bit = std::bit_width(left ^ right) - 1;
+        const auto&amp; level = levels_[by_bit_[bit]];
+        const auto&amp; between = level.between[left / level.span];
+        const auto first = left % level.span / level.block;
+        const auto last = right % level.span / level.block;
+        auto result = level.suffixes[left];
+        if (first + 1 &lt; last) {
+            result = combine_(result, between.folds[(first + 1) * between.blocks + last - 1]);
+        }
+        return combine_(result, level.prefixes[right]);
+    }
+
+private:
+    void build_level(std::size_t span, std::size_t block) {
+        Level level{span, block, values_, values_, {}};
+        for (std::size_t start = 0; start &lt; values_.size();) {
+            const auto length = std::min(span, values_.size() - start);
+            const auto stop = start + length;
+            const auto blocks = 1 + (length - 1) / block;
+            std::vector&lt;Value&gt; totals;
+            totals.reserve(blocks);
+
+            for (std::size_t begin = start; begin &lt; stop;) {
+                const auto end = begin + std::min(block, stop - begin);
+                for (auto i = begin + 1; i &lt; end; ++i) {
+                    level.prefixes[i] = combine_(level.prefixes[i - 1], values_[i]);
+                }
+                for (auto i = end - 1; i &gt; begin; --i) {
+                    level.suffixes[i - 1] = combine_(values_[i - 1], level.suffixes[i]);
+                }
+                totals.push_back(level.prefixes[end - 1]);
+                begin = end;
+            }
+
+            Between between{blocks, {}};
+            if (blocks &gt; between.folds.max_size() / blocks) {
+                throw std::length_error("between-block table too large");
+            }
+            between.folds.assign(blocks * blocks, totals.front());
+            for (std::size_t first = 0; first &lt; blocks; ++first) {
+                auto result = totals[first];
+                for (auto last = first; last &lt; blocks; ++last) {
+                    if (last &gt; first) result = combine_(result, totals[last]);
+                    between.folds[first * blocks + last] = result;
+                }
+            }
+            level.between.push_back(std::move(between));
+            start = stop;
+        }
+        levels_.push_back(std::move(level));
+    }
+
+    std::vector&lt;Value&gt; values_;
+    Combine combine_;
+    std::vector&lt;std::size_t&gt; by_bit_;
+    std::vector&lt;Level&gt; levels_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/sqrt_tree.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Sqrt tree for static, nonempty associative range folds in constant time."""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Generic, TypeVar
+
+T = TypeVar("T")
+
+
+@dataclass
+class _Level(Generic[T]):
+    span: int
+    block: int
+    prefixes: list[T]
+    suffixes: list[T]
+    between: list[list[list[T]]]
+
+
+class SqrtTree(Generic[T]):
+    def __init__(self, values: Sequence[T], combine: Callable[[T, T], T]) -&gt; None:
+        self._values = list(values)
+        self._combine = combine
+        self._levels: list[_Level[T]] = []
+        exponent = (len(values) - 1).bit_length() if values else 0
+        self._by_bit = [0] * exponent
+        while exponent:
+            child_bits = exponent // 2
+            for bit in range(child_bits, exponent):
+                self._by_bit[bit] = len(self._levels)
+            self._levels.append(self._build_level(1 &lt;&lt; exponent, 1 &lt;&lt; child_bits))
+            exponent = child_bits
+
+    def _build_level(self, span: int, block: int) -&gt; _Level[T]:
+        values, combine = self._values, self._combine
+        prefixes, suffixes = values.copy(), values.copy()
+        between = []
+        for start in range(0, len(values), span):
+            stop = min(start + span, len(values))
+            totals = []
+            for begin in range(start, stop, block):
+                end = min(begin + block, stop)
+                for i in range(begin + 1, end):
+                    prefixes[i] = combine(prefixes[i - 1], values[i])
+                for i in range(end - 2, begin - 1, -1):
+                    suffixes[i] = combine(values[i], suffixes[i + 1])
+                totals.append(prefixes[end - 1])
+            rows = []
+            for first, total in enumerate(totals):
+                row = [total]
+                for last in range(first + 1, len(totals)):
+                    row.append(combine(row[-1], totals[last]))
+                rows.append(row)
+            between.append(rows)
+        return _Level(span, block, prefixes, suffixes, between)
+
+    def query(self, left: int, right: int) -&gt; T:
+        if not 0 &lt;= left &lt; right &lt;= len(self._values):
+            raise IndexError("invalid range")
+        right -= 1
+        if left == right:
+            return self._values[left]
+
+        bit = (left ^ right).bit_length() - 1
+        level = self._levels[self._by_bit[bit]]
+        first = (left % level.span) // level.block
+        last = (right % level.span) // level.block
+        result = level.suffixes[left]
+        if first + 1 &lt; last:
+            rows = level.between[left // level.span]
+            result = self._combine(result, rows[first + 1][last - first - 2])
+        return self._combine(result, level.prefixes[right])
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/data_structures/sqrt-tree.html">Sqrt Tree</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

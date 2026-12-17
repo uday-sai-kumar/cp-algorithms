@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Paint edges and count them on a tree path · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Paint edges and count them on a tree path</h1><p>Record each edge twice in an Euler traversal, then update opposite signed entries in a Fenwick tree.</p>
+<dl><dt>Input and behavior</dt><dd>Input is a nonempty undirected tree with zero-based vertices. Edge indexes refer to the original input order. Edges start unpainted. Repeating a state update is harmless. A path from a vertex to itself contains zero edges.</dd>
+<dt>Complexity</dt><dd>O(n log n) preprocessing time and space for Euler-tour LCA. Paint and query operations take O(log n) time.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/tree_painting.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "../structures/fenwick.hpp"
+#include "tree.hpp"
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+class TreePainting {
+public:
+    TreePainting(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges, int root = 0)
+        : lca_(n, edges, root), position_(n), forward_(edges.size()),
+          backward_(edges.size()), painted_(edges.size()),
+          counts_(std::vector&lt;std::int64_t&gt;(2 * edges.size())) {
+        std::vector&lt;std::vector&lt;std::pair&lt;int, std::size_t&gt;&gt;&gt; graph(n);
+        for (std::size_t i = 0; i &lt; edges.size(); ++i) {
+            auto [u, v] = edges[i];
+            graph[u].emplace_back(v, i);
+            graph[v].emplace_back(u, i);
+        }
+        struct Frame { int vertex, parent; std::size_t incoming, next; };
+        std::vector&lt;Frame&gt; stack{{root, root, 0, 0}};
+        std::size_t time = 0;
+        while (!stack.empty()) {
+            auto&amp; frame = stack.back();
+            if (frame.next == graph[frame.vertex].size()) {
+                if (stack.size() &gt; 1) backward_[frame.incoming] = time++;
+                stack.pop_back();
+                continue;
+            }
+            auto [next, edge] = graph[frame.vertex][frame.next++];
+            if (next == frame.parent) continue;
+            forward_[edge] = time++;
+            position_[next] = time;
+            stack.push_back({next, frame.vertex, edge, 0});
+        }
+    }
+
+    void set_painted(std::size_t edge, bool painted) {
+        if (painted_.at(edge) == painted) return;
+        painted_[edge] = painted;
+        auto change = painted ? 1 : -1;
+        counts_.add(forward_[edge], change);
+        counts_.add(backward_[edge], -change);
+    }
+
+    std::int64_t path_count(int u, int v) const {
+        auto ancestor = lca_.lca(u, v);
+        auto prefix = [&amp;](int vertex) { return counts_.prefix_sum(position_[vertex]); };
+        return prefix(u) + prefix(v) - 2 * prefix(ancestor);
+    }
+
+private:
+    EulerTourLca lca_;
+    std::vector&lt;std::size_t&gt; position_, forward_, backward_;
+    std::vector&lt;bool&gt; painted_;
+    Fenwick counts_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/tree_painting.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Count painted edges on tree paths with signed Euler traversal events."""
+
+from collections.abc import Sequence
+
+from structures_algorithms.fenwick import Fenwick
+
+from .tree import EulerTourLca
+
+
+class TreePainting:
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0):
+        self._lca = EulerTourLca(n, edges, root)
+        self._position = [0] * n
+        self._forward = [0] * len(edges)
+        self._backward = [0] * len(edges)
+        self._painted = [False] * len(edges)
+        self._counts = Fenwick([0] * (2 * len(edges)))
+        graph: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+        for index, (u, v) in enumerate(edges):
+            graph[u].append((v, index))
+            graph[v].append((u, index))
+
+        stack = [(root, root, 0, iter(graph[root]))]
+        time = 0
+        while stack:
+            vertex, parent, incoming, row = stack[-1]
+            item = next(row, None)
+            if item is None:
+                if len(stack) &gt; 1:
+                    self._backward[incoming] = time
+                    time += 1
+                stack.pop()
+                continue
+            child, edge = item
+            if child == parent:
+                continue
+            self._forward[edge] = time
+            time += 1
+            self._position[child] = time
+            stack.append((child, vertex, edge, iter(graph[child])))
+
+    def set_painted(self, edge: int, painted: bool) -&gt; None:
+        if not 0 &lt;= edge &lt; len(self._painted):
+            raise IndexError("invalid edge index")
+        if self._painted[edge] == painted:
+            return
+        self._painted[edge] = painted
+        change = 1 if painted else -1
+        self._counts.add(self._forward[edge], change)
+        self._counts.add(self._backward[edge], -change)
+
+    def path_count(self, u: int, v: int) -&gt; int:
+        ancestor = self._lca.lca(u, v)
+        prefix = self._counts.prefix_sum
+        return prefix(self._position[u]) + prefix(self._position[v]) - 2 * prefix(self._position[ancestor])
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/tree_painting.html">Tree painting</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

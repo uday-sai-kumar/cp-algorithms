@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Highest-label push–relabel maximum flow · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Highest-label push–relabel maximum flow</h1><p>Keep active vertices in height buckets and discharge a vertex at the highest current label.</p>
+<dl><dt>Input and behavior</dt><dd>Zero-based directed edges with nonnegative integral capacities and distinct terminals. Loops have no effect. C++ requires the sum of non-loop capacities to fit long long.</dd>
+<dt>Complexity</dt><dd>O(V² sqrt(E)) standard highest-label bound for simple networks, with O(V+E) storage.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/preflow.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;deque&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;tuple&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+using CapacityEdge = std::tuple&lt;int, int, long long&gt;;
+
+namespace preflow_detail {
+struct ResidualArc {
+    int to;
+    long long available;
+};
+
+struct ResidualNetwork {
+    std::vector&lt;std::vector&lt;std::size_t&gt;&gt; outgoing;
+    std::vector&lt;ResidualArc&gt; arcs;
+    long long capacity_bound = 0;
+
+    ResidualNetwork(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges, int source, int sink) {
+        if (n &lt;= 1 || source &lt; 0 || sink &lt; 0 || source &gt;= n || sink &gt;= n || source == sink) {
+            throw std::invalid_argument("invalid flow vertices");
+        }
+        outgoing.resize(n);
+        for (const auto&amp; [from, to, capacity] : edges) {
+            if (from &lt; 0 || to &lt; 0 || from &gt;= n || to &gt;= n || capacity &lt; 0) {
+                throw std::invalid_argument("invalid directed capacity edge");
+            }
+            if (from == to || capacity == 0) continue;
+            if (capacity &gt; std::numeric_limits&lt;long long&gt;::max() - capacity_bound) {
+                throw std::overflow_error("sum of capacities exceeds long long");
+            }
+            capacity_bound += capacity;
+            const auto index = arcs.size();
+            arcs.push_back({to, capacity});
+            arcs.push_back({from, 0});
+            outgoing[from].push_back(index);
+            outgoing[to].push_back(index ^ 1U);
+        }
+    }
+
+    void push(std::size_t index, long long amount) {
+        arcs[index].available -= amount;
+        arcs[index ^ 1U].available += amount;
+    }
+};
+
+inline long long push_relabel(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges,
+                               int source, int sink, bool highest_label) {
+    ResidualNetwork residual(n, edges, source, sink);
+    const auto count = residual.outgoing.size();
+    std::vector&lt;std::size_t&gt; height(count), cursor(count);
+    std::vector&lt;long long&gt; excess(count);
+    std::deque&lt;int&gt; fifo;
+    std::vector&lt;std::vector&lt;int&gt;&gt; buckets;
+    if (highest_label) buckets.resize(2 * count + 1);
+    std::size_t highest = 0;
+    std::size_t active = 0;
+
+    auto activate = [&amp;](int vertex) {
+        if (vertex == source || vertex == sink) return;
+        ++active;
+        if (highest_label) {
+            buckets[height[vertex]].push_back(vertex);
+            highest = std::max(highest, height[vertex]);
+        } else {
+            fifo.push_back(vertex);
+        }
+    };
+
+    auto push = [&amp;](int from, std::size_t edge, long long amount) {
+        const auto to = residual.arcs[edge].to;
+        if (excess[to] == 0) activate(to);
+        residual.push(edge, amount);
+        excess[from] -= amount;
+        excess[to] += amount;
+    };
+
+    height[source] = count;
+    for (const auto edge : residual.outgoing[source]) {
+        if (residual.arcs[edge].available &gt; 0) push(source, edge, residual.arcs[edge].available);
+    }
+
+    while (active != 0) {
+        int vertex;
+        if (highest_label) {
+            while (buckets[highest].empty()) --highest;
+            vertex = buckets[highest].back();
+            buckets[highest].pop_back();
+        } else {
+            vertex = fifo.front();
+            fifo.pop_front();
+        }
+        --active;
+
+        const auto&amp; adjacent = residual.outgoing[vertex];
+        while (excess[vertex] &gt; 0) {
+            auto&amp; next = cursor[vertex];
+            if (next == adjacent.size()) {
+                auto lowest_neighbor = 2 * count;
+                for (const auto edge : adjacent) {
+                    const auto&amp; arc = residual.arcs[edge];
+                    if (arc.available &gt; 0) lowest_neighbor = std::min(lowest_neighbor, height[arc.to]);
+                }
+                height[vertex] = lowest_neighbor + 1;
+                next = 0;
+            } else {
+                const auto edge = adjacent[next];
+                const auto&amp; arc = residual.arcs[edge];
+                if (arc.available &gt; 0 &amp;&amp; height[vertex] == height[arc.to] + 1) {
+                    push(vertex, edge, std::min(excess[vertex], arc.available));
+                } else {
+                    ++next;
+                }
+            }
+        }
+    }
+    return excess[sink];
+}
+}  // namespace preflow_detail
+
+inline long long push_relabel_flow(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges,
+                                   int source, int sink) {
+    return preflow_detail::push_relabel(n, edges, source, sink, false);
+}
+
+inline long long highest_label_flow(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges,
+                                     int source, int sink) {
+    return preflow_detail::push_relabel(n, edges, source, sink, true);
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/preflow.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""FIFO and highest-label push-relabel maximum flow."""
+
+from collections import deque
+from collections.abc import Sequence
+
+CapacityEdge = tuple[int, int, int]
+
+
+class _ResidualNetwork:
+    def __init__(self, n: int, edges: Sequence[CapacityEdge], source: int, sink: int):
+        if not (0 &lt;= source &lt; n and 0 &lt;= sink &lt; n) or source == sink:
+            raise ValueError("invalid flow vertices")
+        self.outgoing: list[list[int]] = [[] for _ in range(n)]
+        self.to: list[int] = []
+        self.available: list[int] = []
+        self.capacity_bound = 0
+        for a, b, cap in edges:
+            if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n) or cap &lt; 0:
+                raise ValueError("invalid directed capacity edge")
+            if a == b or cap == 0:
+                continue
+            self.capacity_bound += cap
+            index = len(self.to)
+            self.to.extend((b, a))
+            self.available.extend((cap, 0))
+            self.outgoing[a].append(index)
+            self.outgoing[b].append(index ^ 1)
+
+    def push(self, edge: int, amount: int) -&gt; None:
+        self.available[edge] -= amount
+        self.available[edge ^ 1] += amount
+
+
+def _push_relabel(
+    n: int, edges: Sequence[CapacityEdge], source: int, sink: int, highest_label: bool
+) -&gt; int:
+    residual = _ResidualNetwork(n, edges, source, sink)
+    height, cursor, excess = [0] * n, [0] * n, [0] * n
+    fifo: deque[int] = deque()
+    buckets: list[list[int]] = [[] for _ in range(2 * n + 1)] if highest_label else []
+    highest = active = 0
+
+    def activate(vertex: int) -&gt; None:
+        nonlocal highest, active
+        if vertex in (source, sink):
+            return
+        active += 1
+        if highest_label:
+            buckets[height[vertex]].append(vertex)
+            highest = max(highest, height[vertex])
+        else:
+            fifo.append(vertex)
+
+    def push(vertex: int, edge: int, amount: int) -&gt; None:
+        neighbor = residual.to[edge]
+        if excess[neighbor] == 0:
+            activate(neighbor)
+        residual.push(edge, amount)
+        excess[vertex] -= amount
+        excess[neighbor] += amount
+
+    height[source] = n
+    for edge in residual.outgoing[source]:
+        if residual.available[edge]:
+            push(source, edge, residual.available[edge])
+
+    while active:
+        if highest_label:
+            while not buckets[highest]:
+                highest -= 1
+            vertex = buckets[highest].pop()
+        else:
+            vertex = fifo.popleft()
+        active -= 1
+        adjacent = residual.outgoing[vertex]
+        while excess[vertex]:
+            if cursor[vertex] == len(adjacent):
+                height[vertex] = 1 + min(height[residual.to[e]]
+                                         for e in adjacent if residual.available[e])
+                cursor[vertex] = 0
+            else:
+                edge = adjacent[cursor[vertex]]
+                if residual.available[edge] and height[vertex] == height[residual.to[edge]] + 1:
+                    push(vertex, edge, min(excess[vertex], residual.available[edge]))
+                else:
+                    cursor[vertex] += 1
+    return excess[sink]
+
+
+def push_relabel_flow(n: int, edges: Sequence[CapacityEdge], source: int, sink: int) -&gt; int:
+    return _push_relabel(n, edges, source, sink, False)
+
+
+def highest_label_flow(n: int, edges: Sequence[CapacityEdge], source: int, sink: int) -&gt; int:
+    return _push_relabel(n, edges, source, sink, True)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/push-relabel-faster.html">Maximum flow - Push-relabel algorithm improved</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

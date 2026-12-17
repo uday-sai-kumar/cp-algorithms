@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Heavy-light decomposition · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Heavy-light decomposition</h1><p>Lay out heavy chains contiguously and decompose a path into ordered base-array segments.</p>
+<dl><dt>Input and behavior</dt><dd>Nonempty rooted undirected tree. Subtree ranges and path segments are half-open. The reversed flag gives the traversal direction within each segment.</dd>
+<dt>Complexity</dt><dd>O(V) construction time and space. O(log V) segments per path and O(1) per subtree range.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/tree_structures.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;numeric&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+namespace tree_structure_detail {
+
+struct RootedTree {
+    std::vector&lt;std::vector&lt;int&gt;&gt; graph;
+    std::vector&lt;int&gt; parent;
+    std::vector&lt;int&gt; depth;
+    std::vector&lt;int&gt; order;
+};
+
+inline RootedTree root_tree(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges, int root) {
+    if (n &lt;= 0 || root &lt; 0 || root &gt;= n
+            || edges.size() != static_cast&lt;std::size_t&gt;(n - 1)) {
+        throw std::invalid_argument("expected a nonempty rooted tree");
+    }
+    RootedTree tree{std::vector&lt;std::vector&lt;int&gt;&gt;(n), std::vector&lt;int&gt;(n, -1),
+                    std::vector&lt;int&gt;(n), {root}};
+    auto&amp; [graph, parent, depth, order] = tree;
+    for (auto [a, b] : edges) {
+        graph.at(a).push_back(b);
+        graph.at(b).push_back(a);
+    }
+    parent[root] = root;
+    for (std::size_t index = 0; index &lt; order.size(); ++index) {
+        int vertex = order[index];
+        for (int next : graph[vertex]) {
+            if (parent[next] != -1) continue;
+            parent[next] = vertex;
+            depth[next] = depth[vertex] + 1;
+            order.push_back(next);
+        }
+    }
+    if (order.size() != graph.size()) throw std::invalid_argument("tree must be connected");
+    return tree;
+}
+
+}  // namespace tree_structure_detail
+
+inline std::vector&lt;int&gt; tarjan_offline_lca(
+        int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges,
+        const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; queries, int root = 0) {
+    auto tree = tree_structure_detail::root_tree(n, edges, root);
+    std::vector&lt;std::vector&lt;std::pair&lt;int, std::size_t&gt;&gt;&gt; pending(n);
+    for (std::size_t i = 0; i &lt; queries.size(); ++i) {
+        auto [a, b] = queries[i];
+        pending.at(a).emplace_back(b, i);
+        pending.at(b).emplace_back(a, i);
+    }
+
+    std::vector&lt;int&gt; leader(n), size(n, 1), ancestor(n);
+    std::iota(leader.begin(), leader.end(), 0);
+    std::iota(ancestor.begin(), ancestor.end(), 0);
+    const auto find = [&amp;](int vertex) {
+        while (vertex != leader[vertex]) {
+            leader[vertex] = leader[leader[vertex]];
+            vertex = leader[vertex];
+        }
+        return vertex;
+    };
+
+    std::vector&lt;bool&gt; finished(n);
+    std::vector&lt;int&gt; answer(queries.size());
+    std::vector&lt;std::pair&lt;int, std::size_t&gt;&gt; frames{{root, 0}};
+    while (!frames.empty()) {
+        auto&amp; [vertex, position] = frames.back();
+        const auto&amp; row = tree.graph[vertex];
+        if (position &lt; row.size()) {
+            int next = row[position++];
+            if (next != tree.parent[vertex]) frames.emplace_back(next, 0);
+            continue;
+        }
+
+        finished[vertex] = true;
+        for (auto [other, query] : pending[vertex]) {
+            if (finished[other]) answer[query] = ancestor[find(other)];
+        }
+        int up = tree.parent[vertex];
+        if (vertex != root) {
+            int a = find(up), b = find(vertex);
+            if (size[a] &lt; size[b]) std::swap(a, b);
+            leader[b] = a;
+            size[a] += size[b];
+            ancestor[a] = up;
+        }
+        frames.pop_back();
+    }
+    return answer;
+}
+
+// Returns the parent of each original vertex in the centroid tree.
+inline std::vector&lt;int&gt; centroid_decomposition(
+        int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges) {
+    if (n == 0 &amp;&amp; edges.empty()) return {};
+    auto tree = tree_structure_detail::root_tree(n, edges, 0);
+    std::vector&lt;int&gt; parent(n, -1), local_parent(n), size(n);
+    std::vector&lt;bool&gt; removed(n);
+    std::vector&lt;std::pair&lt;int, int&gt;&gt; pending{{0, -1}};
+    while (!pending.empty()) {
+        auto [seed, previous] = pending.back();
+        pending.pop_back();
+        std::vector&lt;int&gt; component{seed};
+        local_parent[seed] = -1;
+        for (std::size_t i = 0; i &lt; component.size(); ++i) {
+            int vertex = component[i];
+            for (int next : tree.graph[vertex]) {
+                if (removed[next] || next == local_parent[vertex]) continue;
+                local_parent[next] = vertex;
+                component.push_back(next);
+            }
+        }
+        for (int vertex : component) size[vertex] = 1;
+        for (auto it = component.rbegin(); it != component.rend(); ++it) {
+            int up = local_parent[*it];
+            if (up != -1) size[up] += size[*it];
+        }
+        int total = static_cast&lt;int&gt;(component.size());
+        int center = seed;
+        for (int vertex : component) {
+            int largest = total - size[vertex];
+            for (int next : tree.graph[vertex]) {
+                if (!removed[next] &amp;&amp; local_parent[next] == vertex) {
+                    largest = std::max(largest, size[next]);
+                }
+            }
+            if (largest &lt;= total / 2) {
+                center = vertex;
+                break;
+            }
+        }
+        removed[center] = true;
+        parent[center] = previous;
+        for (int next : tree.graph[center]) {
+            if (!removed[next]) pending.emplace_back(next, center);
+        }
+    }
+    return parent;
+}
+
+struct TreePathSegment {
+    int left;                 // Inclusive base-array index.
+    int right;                // Exclusive base-array index.
+    bool reversed;
+};
+
+class HeavyLightDecomposition {
+public:
+    HeavyLightDecomposition(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges,
+                            int root = 0) {
+        auto tree = tree_structure_detail::root_tree(n, edges, root);
+        size_.assign(n, 1);
+        std::vector&lt;int&gt; heavy(n, -1);
+        for (auto it = tree.order.rbegin(); it != tree.order.rend(); ++it) {
+            int vertex = *it;
+            if (vertex == root) continue;
+            int up = tree.parent[vertex];
+            size_[up] += size_[vertex];
+            if (heavy[up] == -1 || size_[vertex] &gt; size_[heavy[up]]) heavy[up] = vertex;
+        }
+        head_.resize(n);
+        position_.resize(n);
+        std::vector&lt;int&gt; pending{root};
+        while (!pending.empty()) {
+            int head = pending.back();
+            pending.pop_back();
+            for (int vertex = head; vertex != -1; vertex = heavy[vertex]) {
+                head_[vertex] = head;
+                position_[vertex] = static_cast&lt;int&gt;(vertices_.size());
+                vertices_.push_back(vertex);
+                for (int next : tree.graph[vertex]) {
+                    if (next != tree.parent[vertex] &amp;&amp; next != heavy[vertex]) {
+                        pending.push_back(next);
+                    }
+                }
+            }
+        }
+        parent_ = std::move(tree.parent);
+        depth_ = std::move(tree.depth);
+    }
+
+    int position(int vertex) const { return position_.at(vertex); }
+    int vertex_at(int index) const { return vertices_.at(index); }
+
+    std::pair&lt;int, int&gt; subtree_range(int vertex) const {
+        int begin = position(vertex);
+        return {begin, begin + size_[vertex]};
+    }
+
+    // Segments partition the inclusive a-to-b path in traversal order.
+    std::vector&lt;TreePathSegment&gt; path_segments(int a, int b) const {
+        head_.at(a);
+        head_.at(b);
+        std::vector&lt;TreePathSegment&gt; left, right;
+        while (head_[a] != head_[b]) {
+            if (depth_[head_[a]] &gt;= depth_[head_[b]]) {
+                left.push_back({position_[head_[a]], position_[a] + 1, true});
+                a = parent_[head_[a]];
+            } else {
+                right.push_back({position_[head_[b]], position_[b] + 1, false});
+                b = parent_[head_[b]];
+            }
+        }
+        if (depth_[a] &gt;= depth_[b]) {
+            left.push_back({position_[b], position_[a] + 1, true});
+        } else {
+            left.push_back({position_[a], position_[b] + 1, false});
+        }
+        for (auto it = right.rbegin(); it != right.rend(); ++it) left.push_back(*it);
+        return left;
+    }
+
+private:
+    std::vector&lt;int&gt; size_, head_, position_, vertices_, parent_, depth_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/tree_structures.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Tarjan offline LCA, centroid decomposition, and heavy-light decomposition."""
+
+from collections.abc import Sequence
+from typing import NamedTuple
+
+
+def _root_tree(n: int, edges: Sequence[tuple[int, int]], root: int):
+    if not 0 &lt;= root &lt; n or len(edges) != n - 1:
+        raise ValueError("expected a nonempty rooted tree")
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("invalid edge endpoint")
+        graph[a].append(b)
+        graph[b].append(a)
+    parent = [-1] * n
+    parent[root] = root
+    depth = [0] * n
+    order = [root]
+    for vertex in order:
+        for neighbor in graph[vertex]:
+            if parent[neighbor] == -1:
+                parent[neighbor] = vertex
+                depth[neighbor] = depth[vertex] + 1
+                order.append(neighbor)
+    if len(order) != n:
+        raise ValueError("tree must be connected")
+    return graph, parent, depth, order
+
+
+def tarjan_offline_lca(n: int, edges: Sequence[tuple[int, int]],
+                       queries: Sequence[tuple[int, int]], root: int = 0) -&gt; list[int]:
+    """Answer a batch of rooted lowest common ancestor queries."""
+    graph, parent, _, _ = _root_tree(n, edges, root)
+    pending = [[] for _ in range(n)]
+    for index, (a, b) in enumerate(queries):
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("invalid query vertex")
+        pending[a].append((b, index))
+        pending[b].append((a, index))
+
+    leader = list(range(n))
+    size = [1] * n
+    ancestor = list(range(n))
+    finished = [False] * n
+    answer = [0] * len(queries)
+
+    def find(vertex: int) -&gt; int:
+        while vertex != leader[vertex]:
+            leader[vertex] = leader[leader[vertex]]
+            vertex = leader[vertex]
+        return vertex
+
+    frames = [(root, iter(graph[root]))]
+    while frames:
+        vertex, row = frames[-1]
+        neighbor = next(row, None)
+        if neighbor is not None:
+            if neighbor != parent[vertex]:
+                frames.append((neighbor, iter(graph[neighbor])))
+            continue
+
+        finished[vertex] = True
+        for other, query in pending[vertex]:
+            if finished[other]:
+                answer[query] = ancestor[find(other)]
+        if vertex != root:
+            up = parent[vertex]
+            a, b = find(up), find(vertex)
+            if size[a] &lt; size[b]:
+                a, b = b, a
+            leader[b] = a
+            size[a] += size[b]
+            ancestor[a] = up
+        frames.pop()
+    return answer
+
+
+def centroid_decomposition(n: int, edges: Sequence[tuple[int, int]]) -&gt; list[int]:
+    """Return the centroid-tree parent of every vertex, using -1 for the root."""
+    if n == 0 and not edges:
+        return []
+    graph, _, _, _ = _root_tree(n, edges, 0)
+    parent = [-1] * n
+    local_parent = [-1] * n
+    size = [1] * n
+    removed = [False] * n
+    pending = [(0, -1)]
+    while pending:
+        seed, previous = pending.pop()
+        component = [seed]
+        local_parent[seed] = -1
+        for vertex in component:
+            for neighbor in graph[vertex]:
+                if not removed[neighbor] and neighbor != local_parent[vertex]:
+                    local_parent[neighbor] = vertex
+                    component.append(neighbor)
+        for vertex in component:
+            size[vertex] = 1
+        for vertex in reversed(component):
+            up = local_parent[vertex]
+            if up != -1:
+                size[up] += size[vertex]
+        total = len(component)
+        for vertex in component:
+            largest = total - size[vertex]
+            for neighbor in graph[vertex]:
+                if not removed[neighbor] and local_parent[neighbor] == vertex:
+                    largest = max(largest, size[neighbor])
+            if largest &lt;= total // 2:
+                center = vertex
+                break
+        removed[center] = True
+        parent[center] = previous
+        pending.extend((neighbor, center) for neighbor in graph[center] if not removed[neighbor])
+    return parent
+
+
+class TreePathSegment(NamedTuple):
+    left: int
+    right: int
+    reversed: bool
+
+
+class HeavyLightDecomposition:
+    """Map rooted subtrees and ordered vertex paths to half-open base-array ranges."""
+
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0) -&gt; None:
+        graph, self._parent, self._depth, order = _root_tree(n, edges, root)
+        self._size = [1] * n
+        heavy = [-1] * n
+        for vertex in reversed(order):
+            if vertex != root:
+                up = self._parent[vertex]
+                self._size[up] += self._size[vertex]
+                if heavy[up] == -1 or self._size[vertex] &gt; self._size[heavy[up]]:
+                    heavy[up] = vertex
+
+        self._head = [0] * n
+        self._position = [0] * n
+        self._vertices = []
+        pending = [root]
+        while pending:
+            head = pending.pop()
+            vertex = head
+            while vertex != -1:
+                self._head[vertex] = head
+                self._position[vertex] = len(self._vertices)
+                self._vertices.append(vertex)
+                pending.extend(neighbor for neighbor in graph[vertex]
+                               if neighbor not in (self._parent[vertex], heavy[vertex]))
+                vertex = heavy[vertex]
+
+    def position(self, vertex: int) -&gt; int:
+        if not 0 &lt;= vertex &lt; len(self._position):
+            raise IndexError("invalid vertex")
+        return self._position[vertex]
+
+    def vertex_at(self, index: int) -&gt; int:
+        if not 0 &lt;= index &lt; len(self._vertices):
+            raise IndexError("invalid position")
+        return self._vertices[index]
+
+    def subtree_range(self, vertex: int) -&gt; tuple[int, int]:
+        begin = self.position(vertex)
+        return begin, begin + self._size[vertex]
+
+    def path_segments(self, a: int, b: int) -&gt; list[TreePathSegment]:
+        self.position(a)
+        self.position(b)
+        left, right = [], []
+        head, depth, position = self._head, self._depth, self._position
+        while head[a] != head[b]:
+            if depth[head[a]] &gt;= depth[head[b]]:
+                left.append(TreePathSegment(position[head[a]], position[a] + 1, True))
+                a = self._parent[head[a]]
+            else:
+                right.append(TreePathSegment(position[head[b]], position[b] + 1, False))
+                b = self._parent[head[b]]
+        if depth[a] &gt;= depth[b]:
+            left.append(TreePathSegment(position[b], position[a] + 1, True))
+        else:
+            left.append(TreePathSegment(position[a], position[b] + 1, False))
+        left.extend(reversed(right))
+        return left
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/hld.html">Heavy-light decomposition</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

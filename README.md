@@ -10,10 +10,10 @@ article collection, paired implementations, and a combined language guide.
 | [Language guide](docs/guide.html) | Runnable side-by-side examples for contest fundamentals, OOP, and debugging |
 | [C++23 headers](cpp/) and [Python modules](python/) | The reusable source behind the paired pages |
 
-The catalog links every indexed upstream topic to its locally rendered article.
-The paired pages cover the implementations available in this repository, and
-some focus on one technique inside a broader article. Full source for the paired
-pages is available under the language directories above.
+The catalog maps every indexed upstream topic to its locally rendered article
+and a paired implementation page. Some examples focus on one technique inside a
+broader article, or use a simpler variant with explicitly documented complexity.
+Full source for the paired pages is available under the language directories above.
 
 ## Use the code
 

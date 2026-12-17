@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Main–Lorentz tandem repetitions · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#string-processing">String Processing</a></p>
+<h1>Main–Lorentz tandem repetitions</h1><p>Find repetitions at recursive split boundaries and group consecutive starts of the same half length.</p>
+<dl><dt>Input and behavior</dt><dd>Byte input. Every start in [first, last) has two adjacent equal substrings of length period. Period describes the half length, which may be nonminimal.</dd>
+<dt>Complexity</dt><dd>O(n log n) time and compact groups, O(n) extra workspace apart from groups. Explicit expansion can be quadratic.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/main_lorentz.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;span&gt;
+#include &lt;string_view&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct RepetitionGroup {
+    std::size_t first, last, period;
+};
+
+namespace repetition_detail {
+
+inline std::vector&lt;std::size_t&gt; z(std::span&lt;const unsigned&gt; symbols) {
+    std::vector&lt;std::size_t&gt; lengths(symbols.size());
+    std::size_t start = 0, end = 0;
+    for (std::size_t i = 1; i &lt; symbols.size(); ++i) {
+        auto matched = i &lt; end ? std::min(end - i, lengths[i - start]) : 0;
+        while (matched &lt; symbols.size() - i &amp;&amp; symbols[matched] == symbols[i + matched]) {
+            ++matched;
+        }
+        lengths[i] = matched;
+        if (i + matched &gt; end) {
+            start = i;
+            end = i + matched;
+        }
+    }
+    return lengths;
+}
+
+inline void crossing(std::span&lt;const unsigned&gt; left, std::span&lt;const unsigned&gt; right,
+                     std::size_t offset, bool mirrored, std::vector&lt;RepetitionGroup&gt;&amp; output) {
+    const auto size = left.size() + right.size();
+    const std::vector&lt;unsigned&gt; backwards(left.rbegin(), left.rend());
+    const auto backward = z(backwards);
+
+    std::vector&lt;unsigned&gt; joined(right.begin(), right.end());
+    joined.push_back(256);  // Outside the byte alphabet.
+    joined.insert(joined.end(), left.begin(), left.end());
+    const auto forward = z(joined);
+
+    for (std::size_t period = 1; period &lt;= std::min(left.size(), size / 2); ++period) {
+        // Compare the pair (anchor, first byte of right). Vary the repeat's
+        // start within the backward and forward stretches of equal pairs.
+        const auto anchor = left.size() - period;
+        const auto before = period &lt; backward.size() ? backward[period] : 0;
+        const auto after = forward[right.size() + 1 + anchor];
+        const auto maximum_shift = std::min(before, period - 1);
+        const auto minimum_shift = std::max(period - std::min(period, after),
+                                            mirrored ? std::size_t{1} : std::size_t{0});
+        if (minimum_shift &gt; maximum_shift) continue;
+
+        const auto first = anchor - maximum_shift;
+        const auto last = anchor - minimum_shift;  // Inclusive in this orientation.
+        if (mirrored) {
+            const auto limit = size - 2 * period;
+            output.push_back({offset + (limit - last), offset + (limit - first) + 1, period});
+        } else {
+            output.push_back({offset + first, offset + last + 1, period});
+        }
+    }
+}
+
+inline void recurse(std::span&lt;const unsigned&gt; symbols, std::size_t offset,
+                    std::vector&lt;RepetitionGroup&gt;&amp; output) {
+    if (symbols.size() &lt; 2) return;
+    const auto split = symbols.size() / 2;
+    const auto left = symbols.first(split);
+    const auto right = symbols.subspan(split);
+    recurse(left, offset, output);
+    recurse(right, offset + split, output);
+    crossing(left, right, offset, false, output);
+    const std::vector&lt;unsigned&gt; reverse_right(right.rbegin(), right.rend());
+    const std::vector&lt;unsigned&gt; reverse_left(left.rbegin(), left.rend());
+    crossing(reverse_right, reverse_left, offset, true, output);
+}
+
+}  // namespace repetition_detail
+
+// Each start in [first,last) yields two adjacent equal substrings of length period.
+inline std::vector&lt;RepetitionGroup&gt; tandem_repetition_groups(std::string_view text) {
+    std::vector&lt;unsigned&gt; symbols;
+    symbols.reserve(text.size());
+    for (auto c : text) symbols.push_back(static_cast&lt;unsigned char&gt;(c));
+    std::vector&lt;RepetitionGroup&gt; output;
+    repetition_detail::recurse(symbols, 0, output);
+    return output;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/main_lorentz.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Compact Main–Lorentz groups for adjacent equal substrings of bytes."""
+
+from typing import NamedTuple
+
+
+class RepetitionGroup(NamedTuple):
+    first: int
+    last: int
+    period: int
+
+
+def _z(symbols: list[int]) -&gt; list[int]:
+    lengths = [0] * len(symbols)
+    start = end = 0
+    for i in range(1, len(symbols)):
+        matched = min(end - i, lengths[i - start]) if i &lt; end else 0
+        while i + matched &lt; len(symbols) and symbols[matched] == symbols[i + matched]:
+            matched += 1
+        lengths[i] = matched
+        if i + matched &gt; end:
+            start, end = i, i + matched
+    return lengths
+
+
+def tandem_repetition_groups(text: bytes) -&gt; list[RepetitionGroup]:
+    """Expand each group's start interval [first, last) at its stated period."""
+    output: list[RepetitionGroup] = []
+
+    def crossing(left: list[int], right: list[int], offset: int,
+                 mirrored: bool) -&gt; None:
+        backward = _z(left[::-1])
+        forward = _z(right + [256] + left)
+        size = len(left) + len(right)
+        for period in range(1, min(len(left), size // 2) + 1):
+            anchor = len(left) - period
+            before = backward[period] if period &lt; len(backward) else 0
+            after = forward[len(right) + 1 + anchor]
+            maximum_shift = min(before, period - 1)
+            minimum_shift = max(period - after, int(mirrored))
+            if minimum_shift &gt; maximum_shift:
+                continue
+            first, last = anchor - maximum_shift, anchor - minimum_shift
+            if mirrored:
+                limit = size - 2 * period
+                first, last = limit - last, limit - first
+            output.append(RepetitionGroup(offset + first, offset + last + 1, period))
+
+    def recurse(symbols: list[int], offset: int) -&gt; None:
+        if len(symbols) &lt; 2:
+            return
+        middle = len(symbols) // 2
+        left, right = symbols[:middle], symbols[middle:]
+        recurse(left, offset)
+        recurse(right, offset + middle)
+        crossing(left, right, offset, False)
+        crossing(right[::-1], left[::-1], offset, True)
+
+    recurse(list(text), 0)
+    return output
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/string/main_lorentz.html">Finding repetitions</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>
