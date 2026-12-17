@@ -2,17 +2,16 @@
 
 import argparse
 from collections import defaultdict
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import PurePosixPath
 import posixpath
-import re
 import sys
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import markdown
 
-from build_site import ROOT, UPSTREAM, article_url, implementations, site_page, upstream_catalog
+from build_site import ROOT, article_url, implementations, site_page, upstream_catalog
 
 
 SOURCE = ROOT / "upstream"
@@ -23,6 +22,7 @@ ALLOWED = set("""a abbr b blockquote br caption center cite code dd del details 
 h1 h2 h3 h4 h5 h6 hr i img kbd label li ol p pre samp small span strong sub
 summary sup table tbody td th thead tfoot tr ul var""".split())
 VOID = {"br", "hr", "img"}
+HEADINGS = {f"h{level}" for level in range(1, 7)}
 ATTRIBUTES = {"alt", "class", "colspan", "height", "id", "open", "rowspan", "start", "title", "width"}
 EXTENSIONS = [
     "markdown.extensions.meta", "markdown.extensions.toc", "markdown.extensions.tables",
@@ -38,6 +38,10 @@ class ArticleMarkup(HTMLParser):
         self.local = local
         self.result = []
         self.suppressed = []
+        self.headings: list[tuple[str, str, int]] = []
+        self.title_span: tuple[int, int] | None = None
+        self._heading: tuple[str, str | None, int, list[str]] | None = None
+        self._permalink = False
 
     def url(self, value):
         if not value or any(ord(char) < 32 for char in value):
@@ -81,6 +85,12 @@ class ArticleMarkup(HTMLParser):
             return
         if self.suppressed or tag not in ALLOWED:
             return
+        if tag in HEADINGS and self._heading is None:
+            identifier = next((value for name, value in attrs if name == "id"), None)
+            self._heading = tag, identifier, len(self.result), []
+        elif tag == "a" and self._heading is not None:
+            classes = next((value for name, value in attrs if name == "class"), "") or ""
+            self._permalink = "headerlink" in classes.split()
         rendered = []
         for name, value in attrs:
             if (tag, name) in (("a", "href"), ("img", "src")):
@@ -105,18 +115,49 @@ class ArticleMarkup(HTMLParser):
             return
         if tag in ALLOWED and tag not in VOID:
             self.result.append(f"</{tag}>")
+        if tag == "a":
+            self._permalink = False
+        if self._heading is not None and self._heading[0] == tag:
+            _, identifier, start, pieces = self._heading
+            label = " ".join("".join(pieces).split())
+            if tag == "h1" and self.title_span is None:
+                self.title_span = start, len(self.result)
+            elif identifier and label:
+                self.headings.append((identifier, label, int(tag[1])))
+            self._heading = None
+            self._permalink = False
 
     def handle_data(self, data):
         if not self.suppressed:
             self.result.append(escape(data, quote=False))
+            self._heading_text(data)
 
     def handle_entityref(self, name):
         if not self.suppressed:
-            self.result.append(f"&{name};")
+            entity = f"&{name};"
+            self.result.append(entity)
+            self._heading_text(unescape(entity))
 
     def handle_charref(self, name):
         if not self.suppressed:
-            self.result.append(f"&#{name};")
+            entity = f"&#{name};"
+            self.result.append(entity)
+            self._heading_text(unescape(entity))
+
+    def _heading_text(self, text):
+        if self._heading is not None and not self._permalink:
+            self._heading[3].append(text)
+
+
+def article_links(path, prefix, topics):
+    links = [f'<a href="{escape(article_url(path))}">Original publication</a>']
+    for topic in topics:
+        code_page = f'{prefix}algorithms/{topic["id"]}.html'
+        languages = f'<a href="{code_page}#cpp">C++23</a> · <a href="{code_page}#python">Python</a>'
+        if len(topics) > 1:
+            languages = f'<span>{escape(topic["title"])} ({languages})</span>'
+        links.append(languages)
+    return '<nav class="article-nav" aria-label="Article links">' + " · ".join(links) + "</nav>"
 
 
 def render():
@@ -154,21 +195,23 @@ def render():
         parser.close()
         if parser.suppressed:
             raise ValueError(f"Unclosed blocked markup in {path}")
-        links = "".join(f'<li><a href="{prefix}algorithms/{topic["id"]}.html">'
-                        f'{escape(topic["title"])}</a></li>' for topic in mapped[path])
-        pairs = f'<h2>Paired C++23 and Python</h2><ul>{links}</ul>' if links else ""
-        nav = f"""<div class="article-nav"><a href="{prefix}catalog.html">Topic catalog</a> ·
-<a href="{article_url(path)}">Original publication</a>{pairs}</div>"""
-        credit = ("https://github.com/cp-algorithms/cp-algorithms/blob/" + revision + "/src/" + path)
+        nav = article_links(path, prefix, mapped[path])
+        credit = ("https://github.com/cp-algorithms/cp-algorithms/blob/" + revision + "/src/" + quote(path))
         attribution = f"""<p class="subcategory">Article by CP-Algorithms contributors.
 <a href="{credit}">Source at {revision[:12]}</a> ·
 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>"""
         title = articles[path]["title"] if path in articles else source.stem.replace("-", " ").title()
-        converted = "".join(parser.result)
-        if "<h1" not in converted:
-            converted = f"<h1>{escape(title)}</h1>\n" + converted
-        content = f'<article class="reference-article">{nav}{converted}{attribution}</article>'
-        files[path.removesuffix(".md") + ".html"] = site_page(title, content, prefix, reference=True).encode()
+        if parser.title_span is None:
+            heading = f"<h1>{escape(title)}</h1>"
+            converted = "".join(parser.result)
+        else:
+            start, end = parser.title_span
+            heading = "".join(parser.result[start:end])
+            converted = "".join(parser.result[:start] + parser.result[end:])
+        content = f'<article class="reference-article">{heading}{nav}{converted}{attribution}</article>'
+        page = site_page(title, content, prefix, reference=True, active_article=path,
+                         headings=parser.headings)
+        files[path.removesuffix(".md") + ".html"] = page.encode()
     files.update({path: file.read_bytes() for path, file in assets.items()})
     return files, len(sources)
 

@@ -2,11 +2,13 @@
 
 import argparse
 from collections import defaultdict
+from functools import cache
 from html import escape
 import json
 from pathlib import Path
 import re
 import sys
+from urllib.parse import quote
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +28,7 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@cache
 def upstream_catalog():
     data = read_json(ROOT / "catalog/upstream.json")
     if not re.fullmatch(r"[0-9a-f]{40}", data["revision"]):
@@ -67,33 +70,137 @@ def group_id(group):
     return group.lower().replace(" ", "-")
 
 
-def site_page(title, content, prefix="", *, reference=False):
+GUIDE_GROUPS = (
+    ("fundamentals", "Contest fundamentals"),
+    ("oop", "Object-oriented programming"),
+    ("practice", "Practice and debugging"),
+)
+
+
+@cache
+def guide_sections():
+    return tuple((title, read_json(ROOT / "guide" / f"{name}.json"))
+                 for name, title in GUIDE_GROUPS)
+
+
+def page_outline(headings):
+    if not headings:
+        return ""
+    base = min(level for _, _, level in headings)
+    links = "".join(
+        f'<li class="toc-depth-{min(level - base, 3)}">'
+        f'<a href="#{quote(anchor, safe="-._~")}">{escape(label)}</a></li>'
+        for anchor, label, level in headings)
+    return f'<nav class="page-toc" aria-label="On this page"><ul>{links}</ul></nav>'
+
+
+def nav_link(label, href, *, current=False, nested=""):
+    aria = ' aria-current="page"' if current else ""
+    return f'<li><a href="{escape(href)}"{aria}>{escape(label)}</a>{nested}</li>'
+
+
+def nav_branch(label, entries, *, expanded=False):
+    state = " open" if expanded else ""
+    return f'<li><details{state}><summary>{escape(label)}</summary><ul>{entries}</ul></details></li>'
+
+
+def reference_href(path):
+    return f"reference/{path.removesuffix('.md')}.html"
+
+
+def sidebar(prefix, active_page, active_article, headings, title, implementation):
+    _, articles = upstream_catalog()
+    outline = page_outline(headings)
+    pages = (
+        ("home", "Main page", "index.html"),
+        ("catalog", "Navigation", "catalog.html"),
+        ("implementations", "Implementations", "implementations.html"),
+        ("credits", "Credits and license", "credits.html"),
+    )
+    home = "".join(nav_link(label, prefix + href, current=key == active_page,
+                           nested=outline if key == active_page else "")
+                   for key, label, href in pages)
+    guide = nav_link("Overview", prefix + "guide.html", current=active_page == "guide",
+                     nested=outline if active_page == "guide" else "")
+    for group, lessons in guide_sections():
+        entries = []
+        for lesson in lessons:
+            key = f'guide/{lesson["id"]}'
+            current = key == active_page
+            entries.append(nav_link(lesson["title"], prefix + key + ".html",
+                                    current=current, nested=outline if current else ""))
+        guide += nav_branch(group, "".join(entries),
+                            expanded=any(f'guide/{lesson["id"]}' == active_page for lesson in lessons))
+
+    groups = defaultdict(lambda: defaultdict(list))
+    for path, article in articles.items():
+        current = path == active_article
+        nested = outline if current else ""
+        if current and implementation:
+            item = nav_link(title, prefix + f"algorithms/{implementation}.html",
+                            current=True, nested=outline)
+            nested = f'<ul class="implementation-link">{item}</ul>'
+        groups[article["group"]][article["section"]].append(
+            nav_link(article["title"], prefix + reference_href(path),
+                     current=current and not implementation, nested=nested))
+    active = articles.get(active_article, {})
+    nodes = [nav_branch("Home", home, expanded=active_page in {key for key, _, _ in pages}),
+             nav_branch("Language guide", guide,
+                        expanded=active_page == "guide" or active_page.startswith("guide/"))]
+    for group, sections in groups.items():
+        children = "".join(
+            nav_branch(section, "".join(entries),
+                       expanded=group == active.get("group") and section == active.get("section"))
+            if section else "".join(entries)
+            for section, entries in sections.items())
+        nodes.append(nav_branch(group, children, expanded=group == active.get("group")))
+    if active_article and active_article not in articles and outline:
+        nodes.insert(0, f'<li>{outline}</li>')
+    return f"""<aside class="site-sidebar" id="site-sidebar">
+<nav class="sidebar-nav" aria-label="Navigation"><ul>{''.join(nodes)}</ul></nav>
+</aside>"""
+
+
+def site_page(title, content, prefix="", *, reference=False, active_page="",
+              active_article=None, headings=(), implementation=None):
     math = ""
-    policy = "default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+    policy = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'"
     if reference:
         policy += "; img-src 'self' https:"
         policy = policy.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
         math = f"""<script src="{prefix}reference/static/math-config.js" defer></script>
 <script src="{prefix}reference/static/tex-svg.js" defer></script>"""
     return f"""<!doctype html>
-<html lang="en"><head>
+<html lang="en" data-theme="light"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{policy}">
 <meta name="color-scheme" content="light dark">
-<title>{escape(title)} · CP Algorithms</title>
+<title>{escape(title)} - Algorithms for Competitive Programming</title>
 <link rel="stylesheet" href="{prefix}style.css">
 <script src="{prefix}site.js" defer></script>
 {math}
 </head><body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="topbar"><div class="shell bar">
-<a class="brand" href="{prefix}index.html">CP Algorithms</a>
-<nav aria-label="Main"><a href="{prefix}index.html">Implementations</a>
-<a href="{prefix}catalog.html">Topic catalog</a>
-<a href="{prefix}guide.html">Language guide</a>
-<a href="{REPO}">GitHub</a></nav></div></header>
-<main class="shell" id="content">{content}</main>
+<button class="menu-toggle" type="button" data-menu-toggle aria-controls="site-sidebar"
+ aria-label="Open navigation" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+<a class="brand" href="{prefix}index.html"><span class="brand-mark" aria-hidden="true">CP</span>
+<span>Algorithms for Competitive Programming</span></a>
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="Dark theme" aria-pressed="false">
+<span aria-hidden="true">☾</span></button>
+<form class="global-search" action="{prefix}catalog.html" method="get" data-global-search role="search">
+<label class="visually-hidden" for="global-search">Search topics</label>
+<span class="search-symbol" aria-hidden="true"></span>
+<input id="global-search" name="q" type="search" autocomplete="off" placeholder="Search">
+</form>
+<a class="repository" href="{REPO}">uday-sai-kumar/cp-algorithms</a>
+</div></header>
+<button class="sidebar-backdrop" data-sidebar-close type="button" aria-label="Close navigation" tabindex="-1"></button>
+<div class="shell doc-layout">
+{sidebar(prefix, active_page, active_article, headings, title, implementation)}
+<main class="site-main" id="content">{content}</main>
+</div>
 <footer class="shell footer">
 Study reference by Uday Sai Kumar. Topic references credited to
 <a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
@@ -111,9 +218,22 @@ def search_box(label):
 </div>"""
 
 
-def group_navigation(groups):
-    links = "".join(f'<a href="#{group_id(group)}">{escape(group)}</a>' for group in groups)
-    return f'<nav class="sections" aria-label="Topics">{links}</nav>'
+def group_outline(groups):
+    return [(group_id(group), group, 2) for group in groups]
+
+
+def home_page(topics, articles, prefix=""):
+    content = f"""<div class="intro">
+<h1>Algorithms for Competitive Programming</h1>
+<p>A competitive programming reference with {len(articles)} CP-Algorithms topics
+and {len(topics)} C++23 and Python implementation pages.</p>
+<ul class="plain-list">
+<li><a href="{prefix}catalog.html">Navigation</a> <span>Browse topics in the CP-Algorithms order.</span></li>
+<li><a href="{prefix}implementations.html">Implementations</a> <span>Read the code, input contracts, and complexity.</span></li>
+<li><a href="{prefix}guide.html">Language guide</a> <span>Run the C++23 and Python examples for contest fundamentals and object-oriented programming.</span></li>
+</ul>
+</div>"""
+    return site_page("Main page", content, prefix, active_page="home")
 
 
 def implementation_index(topics, articles):
@@ -122,24 +242,21 @@ def implementation_index(topics, articles):
         by_group[topic["group"]].append(topic)
     sections = []
     for group, entries in by_group.items():
-        cards = []
+        entries_html = []
         for topic in entries:
             title = escape(topic["title"])
             summary = escape(topic["summary"])
             link = f'algorithms/{topic["id"]}.html'
             aliases = " ".join(articles[path]["title"] for path in topic["upstream"])
-            cards.append(f"""<li class="card" data-search-item data-keywords="{escape(aliases)}">
-<h3><a href="{link}">{title}</a></h3><p>{summary}</p></li>""")
+            entries_html.append(f"""<li data-search-item data-keywords="{escape(aliases)}">
+<a href="{link}">{title}</a> <span>{summary}</span></li>""")
         sections.append(f"""<section id="{group_id(group)}" data-search-group>
-<h2>{escape(group)}</h2><ul class="cards">{''.join(cards)}</ul></section>""")
-    mapped = len({source for topic in topics for source in topic["upstream"]})
-    intro = f"""<div class="intro"><p class="eyebrow">C++23 / Python 3.10+</p>
-<h1>Algorithms for competitive programming</h1>
-<p>{len(topics)} paired implementations with input contracts, complexity, and editable source code.</p>
-<p><a href="catalog.html">Read all {len(articles)} upstream topics</a> or start with the
-<a href="guide.html">combined language and OOP guide</a>. {mapped} upstream topics link to a paired implementation.</p></div>"""
+<h2>{escape(group)}</h2><ul class="plain-list">{''.join(entries_html)}</ul></section>""")
+    intro = f"""<div class="intro"><h1>Implementations</h1>
+<p>{len(topics)} paired C++23 and Python examples with input contracts and complexity.</p></div>"""
     return site_page("Implementations", intro + search_box("Find an implementation")
-                     + group_navigation(by_group) + "".join(sections))
+                     + "".join(sections), active_page="implementations",
+                     headings=group_outline(by_group))
 
 
 def article_url(path):
@@ -156,16 +273,16 @@ def topic_catalog(topics, articles):
         linked = mapped[source]
         pages = ", ".join(f'<a href="algorithms/{topic["id"]}.html">{escape(topic["title"])}</a>'
                           for topic in linked)
-        status = f'Paired implementation · {pages}' if linked else "Original article"
+        status = pages if linked else ""
         by_group[article["group"]].append(f"""<li data-search-item>
 <div><a href="reference/{source.removesuffix('.md')}.html">{escape(article["title"])}</a>
 <span class="subcategory">{escape(article["section"])}</span></div><div>{status}</div></li>""")
     sections = "".join(f"""<section id="{group_id(group)}" data-search-group><h2>{escape(group)}</h2>
 <ul class="catalog">{''.join(rows)}</ul></section>""" for group, rows in by_group.items())
-    return site_page("Topic catalog", """<div class="intro"><h1>Topic catalog</h1>
-<p>Every topic opens the complete attributed upstream article. A paired page gives the C++23 and Python implementations
-available in this repository. Some paired pages cover a specific part of a broader article.</p></div>"""
-                     + search_box("Find an upstream topic") + group_navigation(by_group) + sections)
+    return site_page("Navigation", """<div class="intro"><h1>Navigation</h1>
+<p>Open an article or jump directly to its C++23 and Python implementation.</p></div>"""
+                     + search_box("Find a topic") + sections, active_page="catalog",
+                     headings=group_outline(by_group))
 
 
 def code_panel(topic, language, label):
@@ -184,7 +301,7 @@ def implementation_page(topic, articles):
         f'<li><a href="../reference/{path.removesuffix(".md")}.html">{escape(articles[path]["title"])}</a></li>'
         for path in topic["upstream"])
     content = f"""<div class="intro detail">
-<p class="eyebrow"><a href="../index.html#{group_id(group)}">{group}</a></p>
+<p class="eyebrow"><a href="../implementations.html#{group_id(group)}">{group}</a></p>
 <h1>{title}</h1><p>{escape(topic["summary"])}</p>
 <dl><dt>Input and behavior</dt><dd>{escape(topic["contract"])}</dd>
 <dt>Complexity</dt><dd>{escape(topic["complexity"])}</dd></dl>
@@ -193,14 +310,18 @@ def implementation_page(topic, articles):
 <div class="code-pair">{code_panel(topic, "cpp", "C++23")}{code_panel(topic, "python", "Python")}</div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul>{source_links}</ul></section>"""
-    return site_page(topic["title"], content, "../")
+    return site_page(topic["title"], content, "../", active_article=topic["upstream"][0],
+                     implementation=topic["id"],
+                     headings=[("cpp", "C++23", 2), ("python", "Python", 2),
+                               ("reading", "Related reading", 2)])
 
 
 def guide_files():
     files = {}
-    cards = [[], [], []]
-    for group, name in enumerate(("fundamentals", "oop", "practice")):
-        for lesson in read_json(ROOT / "guide" / f"{name}.json"):
+    sections = []
+    for group, lessons in guide_sections():
+        entries = []
+        for lesson in lessons:
             slug = lesson["id"]
             if not re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)*", slug):
                 raise ValueError(f"Invalid guide id: {slug}")
@@ -209,25 +330,30 @@ def guide_files():
                 raise ValueError(f"Duplicate guide id: {slug}")
             title = escape(lesson["title"])
             summary = escape(lesson["summary"])
-            cards[group].append(f'<li class="card"><h3><a href="{key}">{title}</a></h3><p>{summary}</p></li>')
+            entries.append(f'<li><a href="{key}">{title}</a> <span>{summary}</span></li>')
             notes = "".join(f"<li>{escape(note)}</li>" for note in lesson["notes"])
-            sample = ("<h2>Sample input</h2><pre><code>" + escape(lesson["input"]) + "</code></pre>"
+            sample = ('<h2 id="sample-input">Sample input</h2><pre><code>' + escape(lesson["input"]) + "</code></pre>"
                       if lesson.get("input") else "")
-            sample += f'<h2>Expected output in both languages</h2><pre><code>{escape(lesson["output"])}</code></pre>'
+            sample += f'<h2 id="output">Expected output in both languages</h2><pre><code>{escape(lesson["output"])}</code></pre>'
             sources = {"cpp": f"guide/cpp/{slug}.cpp", "python": f"guide/python/{slug}.py"}
             panels = code_panel(sources, "cpp", "C++23") + code_panel(sources, "python", "Python")
             content = f"""<div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
 <h1>{title}</h1><p>{summary}</p></div>
 <div class="code-pair">{panels}</div><p role="status" id="copy-status"></p>
-<section class="prose">{sample}<h2>What to know</h2><ul>{notes}</ul></section>"""
-            files[key] = site_page(lesson["title"], content, "../")
-    files["guide.html"] = site_page("Language guide", f"""<div class="intro">
-<p class="eyebrow">C++23 / Python 3.10+</p><h1>Competitive programming language guide</h1>
-<p>Run each example in both languages and compare the results. The guide starts with judge input and core data types,
-then covers classes and composition.</p></div>
-<section><h2>Contest fundamentals</h2><ul class="cards">{''.join(cards[0])}</ul></section>
-<section><h2>Object-oriented programming</h2><ul class="cards">{''.join(cards[1])}</ul></section>
-<section><h2>Practice and debugging</h2><ul class="cards">{''.join(cards[2])}</ul></section>""")
+<section class="prose">{sample}<h2 id="notes">What to know</h2><ul>{notes}</ul></section>"""
+            headings = [("cpp", "C++23", 2), ("python", "Python", 2)]
+            if lesson.get("input"):
+                headings.append(("sample-input", "Sample input", 2))
+            headings.extend([("output", "Expected output", 2), ("notes", "What to know", 2)])
+            files[key] = site_page(lesson["title"], content, "../", active_page=key.removesuffix(".html"),
+                                   headings=headings)
+        sections.append(f'<section id="{group_id(group)}"><h2>{escape(group)}</h2>'
+                        f'<ul class="plain-list">{"".join(entries)}</ul></section>')
+    intro = """<div class="intro"><h1>Competitive programming language guide</h1>
+<p>Run each example in C++23 and Python and compare the results.</p></div>"""
+    files["guide.html"] = site_page("Language guide", intro + "".join(sections),
+                                   active_page="guide",
+                                   headings=group_outline(group for group, _ in guide_sections()))
     return files
 
 
@@ -241,7 +367,11 @@ That project began as an English translation of material from <a href="https://e
 The material here is distributed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">
 Creative Commons Attribution-ShareAlike 4.0 International</a>.
 See the <a href="{REPO}/blob/main/LICENSE">full license</a>. Equations use
-<a href="reference/static/MATHJAX-LICENSE.txt">MathJax under Apache 2.0</a>.</p></div>""")
+<a href="reference/static/MATHJAX-LICENSE.txt">MathJax under Apache 2.0</a>.</p>
+<p>The documentation layout follows <a href="https://cp-algorithms.com/">CP-Algorithms</a>.
+<a href="fonts/inter-OFL.txt">Inter</a> and <a href="fonts/jetbrains-mono-OFL.txt">JetBrains Mono</a>
+are distributed under the SIL Open Font License.</p></div>""",
+                     active_page="credits")
 
 
 def site_files():
@@ -249,7 +379,8 @@ def site_files():
     topics = implementations(articles)
     files = {
         ".nojekyll": "",
-        "index.html": implementation_index(topics, articles),
+        "index.html": home_page(topics, articles),
+        "implementations.html": implementation_index(topics, articles),
         "catalog.html": topic_catalog(topics, articles),
         "credits.html": credits(revision),
     }
@@ -258,7 +389,11 @@ def site_files():
     for topic in topics:
         files[f'algorithms/{topic["id"]}.html'] = implementation_page(topic, articles)
     files.update(guide_files())
-    return files
+    rendered = {name: content.encode("utf-8") for name, content in files.items()}
+    for name in ("inter-latin.woff2", "jetbrains-mono-latin.woff2", "inter-OFL.txt", "jetbrains-mono-OFL.txt"):
+        relative = f"fonts/{name}"
+        rendered[relative] = (ROOT / "site" / relative).read_bytes()
+    return rendered
 
 
 def main():
@@ -267,21 +402,30 @@ def main():
     args = parser.parse_args()
     docs = ROOT / "docs"
     files = site_files()
+    _, articles = upstream_catalog()
+    root_files = {
+        ".nojekyll": b"",
+        "index.html": home_page(implementations(articles), articles, "docs/").encode("utf-8"),
+    }
     if args.check:
         actual = {p.relative_to(docs).as_posix() for p in docs.rglob("*")
                   if p.is_file() and p.relative_to(docs).parts[0] != "reference"}
         changes = set(files) ^ actual
         changes.update(name for name in files.keys() & actual
-                       if (docs / name).read_text(encoding="utf-8") != files[name])
+                       if (docs / name).read_bytes() != files[name])
+        changes.update(f"../{name}" for name, data in root_files.items()
+                       if not (ROOT / name).is_file() or (ROOT / name).read_bytes() != data)
         if changes:
             sys.exit("Generated site differs. Fix or regenerate: " + ", ".join(sorted(changes)))
-        print(f"Verified {len(files)} generated site files.")
+        print(f"Verified {len(files)} generated site files and the repository-root entry point.")
         return
     for name, content in files.items():
         path = docs / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
-    print(f"Built {len(files)} site files in {docs.relative_to(ROOT)}.")
+        path.write_bytes(content)
+    for name, data in root_files.items():
+        (ROOT / name).write_bytes(data)
+    print(f"Built {len(files)} site files in {docs.relative_to(ROOT)} and the repository-root entry point.")
 
 
 if __name__ == "__main__":

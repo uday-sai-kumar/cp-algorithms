@@ -69,6 +69,8 @@ python tools/build_reference.py --check
 Open [Settings → Pages](https://github.com/uday-sai-kumar/cp-algorithms/settings/pages).
 Under **Build and deployment**, choose **Deploy from a branch**, select
 `main` and `/docs`, then save. GitHub Pages serves the committed site files.
+The generated root page also works with an existing `main` and `/(root)`
+configuration and links into the same documentation.
 
 ## Credits and license
 
