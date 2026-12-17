@@ -93,6 +93,7 @@ class TextBlock:
 
 @dataclass(frozen=True)
 class Card:
+    id: str
     section_id: str
     section_heading: TextBlock
     title: TextBlock
@@ -235,6 +236,7 @@ def layout_card(data, section, heading, language, lexer, mono, base_url):
     panels = tuple(tuple(row for line in syntax_lines(source, lexer)
                          for row in wrap_line(line, mono)) for source in sources)
     return Card(
+        data["id"],
         section["id"],
         heading,
         prose(data["title"], font="Sheet-Bold", size=12, leading=14.4, color=INK, width=width),
@@ -493,7 +495,7 @@ def render_pdf(path, pages, label, mono, base_url):
         if page.category not in chapters:
             chapter = category_bookmarks[page.category]
             canvas.bookmarkPage(chapter)
-            canvas.addOutlineEntry(page.category, chapter, closed=page.category != APPENDIX_TITLE)
+            canvas.addOutlineEntry(page.category, chapter, closed=True)
             chapters.add(page.category)
         canvas.setFillColor(white)
         canvas.rect(0, 0, WIDTH, HEIGHT, fill=1, stroke=0)
@@ -519,6 +521,9 @@ def render_pdf(path, pages, label, mono, base_url):
                 canvas.drawString(x, CONTENT_TOP - 9.2, version.upper())
             y = APPENDIX_TOP
             for card in page.pairs:
+                destination = f"pair-{card.id}"
+                canvas.bookmarkHorizontalAbsolute(destination, y + 9, left=MARGIN)
+                canvas.addOutlineEntry(" ".join(card.title.lines), destination, level=1)
                 y = draw_card(canvas, card, MARGIN, y, mono)
         draw_footer(canvas, page, number, len(pages), destinations, base_url)
         canvas.showPage()

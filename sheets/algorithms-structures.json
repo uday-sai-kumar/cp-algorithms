@@ -44,35 +44,51 @@
       },
       {
         "id": "net-topological",
-        "title": "Kahn topological sort",
-        "purpose": "Order dependencies in a directed acyclic graph and detect a cycle.",
-        "cpp": "#include <cstddef>\n#include <optional>\n#include <vector>\nstd::optional<std::vector<int>>\ntopological(const std::vector<std::vector<int>>& g) {\n    std::vector<int> indegree(g.size()), order;\n    for (const auto& row : g)\n        for (int v : row) ++indegree[v];\n    for (int u = 0; u < static_cast<int>(g.size()); ++u)\n        if (indegree[u] == 0) order.push_back(u);\n    for (std::size_t i = 0; i < order.size(); ++i)\n        for (int v : g[order[i]])\n            if (--indegree[v] == 0) order.push_back(v);\n    if (order.size() != g.size()) return std::nullopt;\n    return order;\n}\n",
-        "python": "def topological(g):\n    indegree = [0] * len(g)\n    for row in g:\n        for v in row:\n            indegree[v] += 1\n    order = [u for u, d in enumerate(indegree) if d == 0]\n    for u in order:  # This list is also the queue.\n        for v in g[u]:\n            indegree[v] -= 1\n            if indegree[v] == 0:\n                order.append(v)\n    return order if len(order) == len(g) else None\n",
-        "note": "Count incoming edges, including duplicates. A cycle leaves unprocessed vertices. C++ vertex counts and indegrees fit int.",
+        "title": "Topological sort with Kahn or DFS",
+        "purpose": "Order a directed graph so each edge goes forward, or detect a cycle.",
+        "note": "Kahn counts all incoming edges, including duplicates. DFS colors mark unseen (0), active (1), and finished (2). An edge to an active vertex closes a cycle. Both return no result for cycles. Their valid orders may differ. Use Kahn for deep graphs. C++ vertex counts fit int.",
         "topic": "graph-topological-sort",
         "time": "O(V + E)",
-        "space": "O(V) auxiliary space",
+        "space": "O(V), including up to O(V) recursive frames",
         "keywords": [
           "DAG",
           "indegree",
           "dependency"
-        ]
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <cstddef>\n#include <optional>\n#include <vector>\n\nstd::optional<std::vector<int>> topological(\n    const std::vector<std::vector<int>>& g) {\n    std::vector<std::size_t> indegree(g.size());\n    std::vector<int> order;\n    for (const auto& row : g)\n        for (int v : row) ++indegree[v];\n\n    int n = static_cast<int>(g.size());\n    for (int u = 0; u < n; ++u)\n        if (indegree[u] == 0) order.push_back(u);\n    for (std::size_t i = 0; i < order.size(); ++i)\n        for (int v : g[order[i]])\n            if (--indegree[v] == 0) order.push_back(v);\n    if (order.size() != g.size()) return std::nullopt;\n    return order;\n}\n",
+            "python": "def topological(g):\n    indegree = [0] * len(g)\n    for row in g:\n        for v in row:\n            indegree[v] += 1\n    order = [u for u, d in enumerate(indegree)\n             if d == 0]\n    for u in order:  # order is also the queue\n        for v in g[u]:\n            indegree[v] -= 1\n            if indegree[v] == 0:\n                order.append(v)\n    return order if len(order) == len(g) else None\n"
+          },
+          "recursive": {
+            "cpp": "#include <algorithm>\n#include <optional>\n#include <vector>\n\nstd::optional<std::vector<int>> topological_rec(\n    const std::vector<std::vector<int>>& g) {\n    std::vector<int> state(g.size()), order;\n    auto dfs = [&](auto&& self, int u) -> bool {\n        state[u] = 1;\n        for (int v : g[u]) {\n            if (state[v] == 1) return false;\n            if (state[v] == 0 && !self(self, v))\n                return false;\n        }\n        state[u] = 2;\n        order.push_back(u);\n        return true;\n    };\n    int n = static_cast<int>(g.size());\n    for (int u = 0; u < n; ++u)\n        if (state[u] == 0 && !dfs(dfs, u))\n            return std::nullopt;\n\n    std::reverse(order.begin(), order.end());\n    return order;\n}\n",
+            "python": "def topological_rec(g):\n    state = [0] * len(g)\n    order = []\n\n    def dfs(u):\n        state[u] = 1\n        for v in g[u]:\n            if state[v] == 1:\n                return False\n            if state[v] == 0 and not dfs(v):\n                return False\n        state[u] = 2\n        order.append(u)\n        return True\n\n    for u in range(len(g)):\n        if state[u] == 0 and not dfs(u):\n            return None\n    order.reverse()\n    return order\n"
+          }
+        }
       },
       {
         "id": "net-scc",
         "title": "Kosaraju strongly connected components",
         "purpose": "Partition a directed graph into classes of mutually reachable vertices.",
-        "cpp": "#include <algorithm>\n#include <vector>\nstd::vector<std::vector<int>>\nscc(const std::vector<std::vector<int>>& g) {\n    int n = static_cast<int>(g.size());\n    std::vector<std::vector<int>> rev(n), groups;\n    std::vector<int> order;\n    std::vector<bool> seen(n);\n    for (int u = 0; u < n; ++u)\n        for (int v : g[u]) rev[v].push_back(u);\n    auto dfs = [&](auto&& self, const auto& graph, int u,\n                   std::vector<int>& output) -> void {\n        seen[u] = true;\n        for (int v : graph[u])\n            if (!seen[v]) self(self, graph, v, output);\n        output.push_back(u);\n    };\n    for (int u = 0; u < n; ++u)\n        if (!seen[u]) dfs(dfs, g, u, order);\n    std::fill(seen.begin(), seen.end(), false);\n    for (auto it = order.rbegin(); it != order.rend(); ++it)\n        if (!seen[*it]) dfs(dfs, rev, *it, groups.emplace_back());\n    return groups;\n}\n",
-        "python": "def scc(g):\n    n = len(g)\n    rev = [[] for _ in g]\n    for u, row in enumerate(g):\n        for v in row:\n            rev[v].append(u)\n    seen = [False] * n\n\n    def dfs(graph, u, out):\n        seen[u] = True\n        for v in graph[u]:\n            if not seen[v]:\n                dfs(graph, v, out)\n        out.append(u)\n\n    order = []\n    for u in range(n):\n        if not seen[u]:\n            dfs(g, u, order)\n    seen = [False] * n\n    groups = []\n    for u in reversed(order):\n        if not seen[u]:\n            groups.append([])\n            dfs(rev, u, groups[-1])\n    return groups\n",
-        "note": "Record finish order in the original graph, then search the transpose in reverse finish order. Both passes can reach O(V) recursion depth.",
+        "note": "Record finish order in the original graph, then search the transpose in reverse finish order. An explicit frame keeps the next edge so a vertex is emitted only when its search finishes. Prefer explicit frames for deep graphs. C++ vertex counts fit int.",
         "topic": "graph-scc",
         "time": "O(V + E)",
-        "space": "O(V + E) auxiliary space including transpose",
+        "space": "O(V + E) including the transpose and O(V) frames",
         "keywords": [
           "SCC",
           "transpose",
           "finish time"
-        ]
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <cstddef>\n#include <utility>\n#include <vector>\n\nusing SCCGraph = std::vector<std::vector<int>>;\n\nSCCGraph scc_iterative(const SCCGraph& g) {\n    int n = static_cast<int>(g.size());\n    SCCGraph rev(n), groups;\n    for (int u = 0; u < n; ++u)\n        for (int v : g[u]) rev[v].push_back(u);\n    std::vector<int> order;\n    std::vector<bool> seen(n);\n    std::vector<std::pair<int, std::size_t>>\n        frames;\n    auto dfs = [&](const SCCGraph& graph,\n                   int root, std::vector<int>& out) {\n        seen[root] = true;\n        frames.emplace_back(root, 0);\n        while (!frames.empty()) {\n            auto& [u, i] = frames.back();\n            if (i == graph[u].size()) {\n                out.push_back(u);\n                frames.pop_back();\n                continue;\n            }\n            int v = graph[u][i++];\n            if (!seen[v]) {\n                seen[v] = true;\n                frames.emplace_back(v, 0);\n            }\n        }\n    };\n    for (int u = 0; u < n; ++u)\n        if (!seen[u]) dfs(g, u, order);\n    seen.assign(n, false);\n    for (auto i = order.rbegin();\n         i != order.rend(); ++i)\n        if (!seen[*i])\n            dfs(rev, *i, groups.emplace_back());\n    return groups;\n}\n",
+            "python": "def scc_iterative(g):\n    n = len(g)\n    rev = [[] for _ in g]\n    for u, row in enumerate(g):\n        for v in row:\n            rev[v].append(u)\n    seen = [False] * n\n\n    def dfs(graph, root, out):\n        seen[root] = True\n        frames = [(root, iter(graph[root]))]\n        while frames:\n            u, edges = frames[-1]\n            v = next(edges, None)\n            if v is None:\n                out.append(u)\n                frames.pop()\n            elif not seen[v]:\n                seen[v] = True\n                frames.append((v, iter(graph[v])))\n\n    order = []\n    for u in range(n):\n        if not seen[u]:\n            dfs(g, u, order)\n    seen = [False] * n\n    groups = []\n    for u in reversed(order):\n        if not seen[u]:\n            groups.append([])\n            dfs(rev, u, groups[-1])\n    return groups\n"
+          },
+          "recursive": {
+            "cpp": "#include <vector>\n\nusing SCCGraph = std::vector<std::vector<int>>;\n\nSCCGraph scc(const SCCGraph& g) {\n    int n = static_cast<int>(g.size());\n    SCCGraph rev(n), groups;\n    for (int u = 0; u < n; ++u)\n        for (int v : g[u]) rev[v].push_back(u);\n    std::vector<int> order;\n    std::vector<bool> seen(n);\n    auto dfs = [&](auto&& self,\n                   const SCCGraph& graph, int u,\n                   std::vector<int>& out) -> void {\n        seen[u] = true;\n        for (int v : graph[u])\n            if (!seen[v]) self(self, graph, v, out);\n        out.push_back(u);\n    };\n    for (int u = 0; u < n; ++u)\n        if (!seen[u]) dfs(dfs, g, u, order);\n    seen.assign(n, false);\n    for (auto i = order.rbegin();\n         i != order.rend(); ++i)\n        if (!seen[*i])\n            dfs(dfs, rev, *i, groups.emplace_back());\n    return groups;\n}\n",
+            "python": "def scc(g):\n    n = len(g)\n    rev = [[] for _ in g]\n    for u, row in enumerate(g):\n        for v in row:\n            rev[v].append(u)\n    seen = [False] * n\n\n    def dfs(graph, u, out):\n        seen[u] = True\n        for v in graph[u]:\n            if not seen[v]:\n                dfs(graph, v, out)\n        out.append(u)\n\n    order = []\n    for u in range(n):\n        if not seen[u]:\n            dfs(g, u, order)\n    seen = [False] * n\n    groups = []\n    for u in reversed(order):\n        if not seen[u]:\n            groups.append([])\n            dfs(rev, u, groups[-1])\n    return groups\n"
+          }
+        }
       }
     ]
   },
@@ -169,17 +185,25 @@
         "id": "net-lca",
         "title": "Binary lifting LCA",
         "purpose": "Preprocess a rooted tree to answer many lowest-common-ancestor queries.",
-        "cpp": "#include <cstddef>\n#include <bit>\n#include <utility>\n#include <vector>\nstruct Lca {\n    std::vector<int> depth;\n    std::vector<std::vector<int>> up;\n    Lca(const std::vector<std::vector<int>>& g, int root)\n        : depth(g.size()), up(std::bit_width(g.size()),\n                              std::vector<int>(g.size(), -1)) {\n        std::vector<int> order{root};\n        up[0][root] = root;\n        for (std::size_t i = 0; i < order.size(); ++i) {\n            int u = order[i];\n            for (int v : g[u]) {\n                if (up[0][v] != -1) continue;\n                up[0][v] = u;\n                depth[v] = depth[u] + 1;\n                order.push_back(v);\n            }\n        }\n        for (std::size_t k = 1; k < up.size(); ++k)\n            for (int u : order)\n                up[k][u] = up[k - 1][up[k - 1][u]];\n    }\n    int query(int a, int b) const {\n        if (depth[a] < depth[b]) std::swap(a, b);\n        unsigned diff = depth[a] - depth[b];\n        for (std::size_t k = 0; diff != 0; ++k, diff >>= 1)\n            if (diff & 1U) a = up[k][a];\n        if (a == b) return a;\n        for (std::size_t k = up.size(); k-- > 0;)\n            if (up[k][a] != up[k][b]) {\n                a = up[k][a];\n                b = up[k][b];\n            }\n        return up[0][a];\n    }\n};\n",
-        "python": "def build_lca(g, root):\n    n = len(g)\n    depth = [0] * n\n    parent = [-1] * n\n    parent[root] = root\n    order = [root]\n    for u in order:\n        for v in g[u]:\n            if parent[v] == -1:\n                parent[v] = u\n                depth[v] = depth[u] + 1\n                order.append(v)\n    up = [parent]\n    for _ in range(1, n.bit_length()):\n        prev = up[-1]\n        up.append([prev[prev[u]] for u in range(n)])\n\n    def query(a, b):\n        if depth[a] < depth[b]:\n            a, b = b, a\n        diff = depth[a] - depth[b]\n        for k, jump in enumerate(up):\n            if diff >> k & 1:\n                a = jump[a]\n        if a == b:\n            return a\n        for jump in reversed(up):\n            if jump[a] != jump[b]:\n                a, b = jump[a], jump[b]\n        return parent[a]\n\n    return query\n",
-        "note": "Use a connected, nonempty undirected tree. The root is its own ancestor. Lift the deeper vertex first, then lift both from the largest power down.",
+        "note": "Use a nonempty connected undirected tree. The loop records parent and depth in breadth-first order. Recursion records them in depth-first order. Both build the same jump table. Use the loop for deep trees.",
         "topic": "graph-lca",
         "time": "O(V log V) build, O(log V) per query",
-        "space": "O(V log V) ancestor table",
+        "space": "O(V log V) storage, up to O(V) recursive stack",
         "keywords": [
           "ancestors",
           "rooted tree",
           "jump table"
-        ]
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <bit>\n#include <utility>\n#include <vector>\n\nstruct Lca {\n    using Graph = std::vector<std::vector<int>>;\n    std::vector<int> depth;\n    Graph up;\n\n    Lca(const Graph& g, int root)\n        : depth(g.size()),\n          up(std::bit_width(g.size()),\n             std::vector<int>(g.size())) {\n        up[0][root] = root;\n        std::vector<int> pending{root};\n        for (unsigned i = 0;\n             i < pending.size(); ++i) {\n            int u = pending[i];\n            for (int v : g[u]) {\n                if (v == up[0][u]) continue;\n                up[0][v] = u;\n                depth[v] = depth[u] + 1;\n                pending.push_back(v);\n            }\n        }\n        for (unsigned k = 1; k < up.size(); ++k)\n            for (unsigned u = 0;\n                 u < g.size(); ++u)\n                up[k][u] = up[k-1][up[k-1][u]];\n    }\n    int query(int a, int b) const {\n        if (depth[a] < depth[b])\n            std::swap(a, b);\n        unsigned diff = depth[a] - depth[b];\n        for (int k = 0; diff; ++k, diff >>= 1)\n            if (diff & 1) a = up[k][a];\n        if (a == b) return a;\n        for (auto k = up.size(); k-- > 0;)\n            if (up[k][a] != up[k][b]) {\n                a = up[k][a];\n                b = up[k][b];\n            }\n        return up[0][a];\n    }\n};\n",
+            "python": "def build_lca(g, root):\n    n = len(g)\n    depth = [0] * n\n    parent = [0] * n\n    parent[root] = root\n    order = [root]\n    for u in order:\n        for v in g[u]:\n            if v != parent[u]:\n                parent[v] = u\n                depth[v] = depth[u] + 1\n                order.append(v)\n    up = [parent]\n    for _ in range(1, n.bit_length()):\n        prev = up[-1]\n        up.append([prev[p] for p in prev])\n\n    def query(a, b):\n        if depth[a] < depth[b]:\n            a, b = b, a\n        diff = depth[a] - depth[b]\n        for k, jump in enumerate(up):\n            if diff >> k & 1:\n                a = jump[a]\n        if a == b:\n            return a\n        for jump in reversed(up):\n            if jump[a] != jump[b]:\n                a, b = jump[a], jump[b]\n        return parent[a]\n\n    return query\n"
+          },
+          "recursive": {
+            "cpp": "#include <bit>\n#include <utility>\n#include <vector>\n\nstruct Lca {\n    using Graph = std::vector<std::vector<int>>;\n    std::vector<int> depth;\n    Graph up;\n\n    Lca(const Graph& g, int root)\n        : depth(g.size()),\n          up(std::bit_width(g.size()),\n             std::vector<int>(g.size())) {\n        up[0][root] = root;\n        auto visit = [&](auto&& self, int u)\n            -> void {\n            for (int v : g[u]) {\n                if (v == up[0][u]) continue;\n                up[0][v] = u;\n                depth[v] = depth[u] + 1;\n                self(self, v);\n            }\n        };\n        visit(visit, root);\n        for (unsigned k = 1; k < up.size(); ++k)\n            for (unsigned u = 0;\n                 u < g.size(); ++u)\n                up[k][u] = up[k-1][up[k-1][u]];\n    }\n    int query(int a, int b) const {\n        if (depth[a] < depth[b])\n            std::swap(a, b);\n        unsigned diff = depth[a] - depth[b];\n        for (int k = 0; diff; ++k, diff >>= 1)\n            if (diff & 1) a = up[k][a];\n        if (a == b) return a;\n        for (auto k = up.size(); k-- > 0;)\n            if (up[k][a] != up[k][b]) {\n                a = up[k][a];\n                b = up[k][b];\n            }\n        return up[0][a];\n    }\n};\n",
+            "python": "def build_lca(g, root):\n    n = len(g)\n    depth = [0] * n\n    parent = [0] * n\n    parent[root] = root\n\n    def visit(u):\n        for v in g[u]:\n            if v != parent[u]:\n                parent[v] = u\n                depth[v] = depth[u] + 1\n                visit(v)\n\n    visit(root)\n    up = [parent]\n    for _ in range(1, n.bit_length()):\n        prev = up[-1]\n        up.append([prev[p] for p in prev])\n\n    def query(a, b):\n        if depth[a] < depth[b]:\n            a, b = b, a\n        diff = depth[a] - depth[b]\n        for k, jump in enumerate(up):\n            if diff >> k & 1:\n                a = jump[a]\n        if a == b:\n            return a\n        for jump in reversed(up):\n            if jump[a] != jump[b]:\n                a, b = jump[a], jump[b]\n        return parent[a]\n\n    return query\n"
+          }
+        }
       },
       {
         "id": "net-dinic",
@@ -200,18 +224,26 @@
       {
         "id": "net-kuhn",
         "title": "Kuhn bipartite matching",
-        "purpose": "Match as many left vertices as possible to distinct right vertices.",
-        "cpp": "#include <vector>\nstd::vector<int> kuhn(const std::vector<std::vector<int>>& g, int right) {\n    std::vector<int> match(right, -1), seen(right, -1);\n    auto augment = [&](auto&& self, int u, int stamp) -> bool {\n        for (int v : g[u]) {\n            if (seen[v] == stamp) continue;\n            seen[v] = stamp;\n            if (match[v] == -1 || self(self, match[v], stamp)) {\n                match[v] = u;\n                return true;\n            }\n        }\n        return false;\n    };\n    for (int u = 0; u < static_cast<int>(g.size()); ++u)\n        augment(augment, u, u);\n    return match;\n}\n",
-        "python": "def kuhn(g, right):\n    match = [-1] * right\n    seen = [-1] * right\n\n    def augment(u, stamp):\n        for v in g[u]:\n            if seen[v] == stamp:\n                continue\n            seen[v] = stamp\n            if match[v] == -1 or augment(match[v], stamp):\n                match[v] = u\n                return True\n        return False\n\n    for u in range(len(g)):\n        augment(u, u)\n    return match\n",
-        "note": "Use one right-neighbor list per left vertex. Check a right vertex at most once per augmentation. The result maps right to left, with −1 for unmatched. Use the linked stack implementation for deep paths.",
+        "purpose": "Build a maximum matching by finding paths that end at a free right vertex.",
+        "note": "Supply right-neighbor lists for left vertices. Results map right to left, with −1 for unmatched. Each successful search flips one alternating path. The loop saves a parent edge to replay the path. Recursion reassigns partners while unwinding. Maximum matchings need not be unique.",
         "topic": "graph-bipartite-matching",
         "time": "O(R + L(E + 1)) worst-case",
-        "space": "O(L + R) auxiliary space including recursion",
+        "space": "O(L + R) including visited state and the path",
         "keywords": [
           "augmenting path",
           "left partition",
           "right partition"
-        ]
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <utility>\n#include <vector>\n\nstd::vector<int> kuhn_iterative(\n    const std::vector<std::vector<int>>& g,\n    int right) {\n    int left = static_cast<int>(g.size());\n    std::vector<int> match(right, -1);\n    std::vector<int> seen(left, -1);\n    std::vector<std::pair<int, int>> parent(left);\n    for (int root = 0; root < left; ++root) {\n        seen[root] = root;\n        std::vector<int> stack{root};\n        bool augmented = false;\n        while (!stack.empty() && !augmented) {\n            int u = stack.back();\n            stack.pop_back();\n            for (int v : g[u]) {\n                int next = match[v];\n                if (next == -1) {\n                    while (true) {\n                        match[v] = u;\n                        if (u == root) break;\n                        auto [p, edge] = parent[u];\n                        u = p;\n                        v = edge;\n                    }\n                    augmented = true;\n                    break;\n                }\n                if (seen[next] != root) {\n                    seen[next] = root;\n                    parent[next] = {u, v};\n                    stack.push_back(next);\n                }\n            }\n        }\n    }\n    return match;\n}\n",
+            "python": "def kuhn_iterative(g, right):\n    match = [-1] * right\n    seen = [-1] * len(g)\n    parent = [None] * len(g)\n    for root in range(len(g)):\n        seen[root] = root\n        stack = [root]\n        augmented = False\n        while stack and not augmented:\n            u = stack.pop()\n            for v in g[u]:\n                next_left = match[v]\n                if next_left == -1:\n                    while True:\n                        match[v] = u\n                        if u == root:\n                            break\n                        u, v = parent[u]\n                    augmented = True\n                    break\n                if seen[next_left] != root:\n                    seen[next_left] = root\n                    parent[next_left] = (u, v)\n                    stack.append(next_left)\n    return match\n"
+          },
+          "recursive": {
+            "cpp": "#include <vector>\n\nstd::vector<int> kuhn(\n    const std::vector<std::vector<int>>& g,\n    int right) {\n    std::vector<int> match(right, -1);\n    std::vector<int> seen(right, -1);\n    auto augment = [&](auto&& self,\n                       int u, int stamp) -> bool {\n        for (int v : g[u]) {\n            if (seen[v] == stamp) continue;\n            seen[v] = stamp;\n            int next = match[v];\n            if (next == -1 || self(self, next, stamp)) {\n                match[v] = u;\n                return true;\n            }\n        }\n        return false;\n    };\n    int left = static_cast<int>(g.size());\n    for (int u = 0; u < left; ++u)\n        augment(augment, u, u);\n    return match;\n}\n",
+            "python": "def kuhn(g, right):\n    match = [-1] * right\n    seen = [-1] * right\n\n    def augment(u, stamp):\n        for v in g[u]:\n            if seen[v] == stamp:\n                continue\n            seen[v] = stamp\n            if match[v] == -1 or augment(match[v], stamp):\n                match[v] = u\n                return True\n        return False\n\n    for u in range(len(g)):\n        augment(u, u)\n    return match\n"
+          }
+        }
       }
     ]
   },
@@ -223,17 +255,25 @@
         "id": "ds-union-find",
         "title": "Disjoint-set union",
         "purpose": "Maintain connected components as edges are added.",
-        "cpp": "#include <numeric>\n#include <utility>\n#include <vector>\nstruct Dsu {\n    std::vector<int> parent, size;\n    explicit Dsu(int n) : parent(n), size(n, 1) {\n        std::iota(parent.begin(), parent.end(), 0);\n    }\n    int root(int v) {\n        while (v != parent[v]) {\n            parent[v] = parent[parent[v]];\n            v = parent[v];\n        }\n        return v;\n    }\n    bool join(int a, int b) {\n        a = root(a);\n        b = root(b);\n        if (a == b) return false;\n        if (size[a] < size[b]) std::swap(a, b);\n        parent[b] = a;\n        size[a] += size[b];\n        return true;\n    }\n};\n",
-        "python": "class Dsu:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def root(self, v):\n        while v != self.parent[v]:\n            self.parent[v] = self.parent[self.parent[v]]\n            v = self.parent[v]\n        return v\n\n    def join(self, a, b):\n        a, b = self.root(a), self.root(b)\n        if a == b:\n            return False\n        if self.size[a] < self.size[b]:\n            a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True\n",
-        "note": "Use path halving and union by size. A failed join means the vertices are already in the same component.",
+        "note": "Both join by size on zero-based vertices. The loop moves each visited vertex to its grandparent. Recursion links each vertex to the root on return. A failed join means the vertices were already connected.",
         "topic": "disjoint_set",
         "time": "O(n) setup, amortized O(α(n)) per operation",
-        "space": "O(n) storage",
+        "space": "O(n) storage, O(log n) recursive stack",
         "keywords": [
           "DSU",
           "union find",
           "path compression"
-        ]
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <numeric>\n#include <utility>\n#include <vector>\nstruct Dsu {\n    std::vector<int> parent, size;\n    explicit Dsu(int n) : parent(n), size(n, 1) {\n        std::iota(parent.begin(),\n                  parent.end(), 0);\n    }\n    int root(int v) {\n        while (v != parent[v]) {\n            parent[v] = parent[parent[v]];\n            v = parent[v];\n        }\n        return v;\n    }\n    bool join(int a, int b) {\n        a = root(a);\n        b = root(b);\n        if (a == b) return false;\n        if (size[a] < size[b])\n            std::swap(a, b);\n        parent[b] = a;\n        size[a] += size[b];\n        return true;\n    }\n};\n",
+            "python": "class Dsu:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def root(self, v):\n        parent = self.parent\n        while v != parent[v]:\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        return v\n\n    def join(self, a, b):\n        a, b = self.root(a), self.root(b)\n        if a == b:\n            return False\n        if self.size[a] < self.size[b]:\n            a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True\n"
+          },
+          "recursive": {
+            "cpp": "#include <numeric>\n#include <utility>\n#include <vector>\nstruct Dsu {\n    std::vector<int> parent, size;\n    explicit Dsu(int n) : parent(n), size(n, 1) {\n        std::iota(parent.begin(),\n                  parent.end(), 0);\n    }\n    int root(int v) {\n        if (v != parent[v])\n            parent[v] = root(parent[v]);\n        return parent[v];\n    }\n    bool join(int a, int b) {\n        a = root(a);\n        b = root(b);\n        if (a == b) return false;\n        if (size[a] < size[b])\n            std::swap(a, b);\n        parent[b] = a;\n        size[a] += size[b];\n        return true;\n    }\n};\n",
+            "python": "class Dsu:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def root(self, v):\n        parent = self.parent\n        if v != parent[v]:\n            parent[v] = self.root(parent[v])\n        return parent[v]\n\n    def join(self, a, b):\n        a, b = self.root(a), self.root(b)\n        if a == b:\n            return False\n        if self.size[a] < self.size[b]:\n            a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True\n"
+          }
+        }
       },
       {
         "id": "ds-prefix-sum",
@@ -270,33 +310,49 @@
         "id": "ds-fenwick-sum",
         "title": "Fenwick tree",
         "purpose": "Maintain range sums with point additions.",
-        "cpp": "#include <cstddef>\n#include <vector>\nstruct Fenwick {\n    std::vector<long long> bit;\n    explicit Fenwick(std::size_t n) : bit(n + 1) {}\n    void add(std::size_t p, long long delta) {\n        for (std::size_t i = p + 1; i < bit.size(); i += i & -i)\n            bit[i] += delta;\n    }\n    long long prefix(std::size_t r) const {\n        long long sum = 0;\n        for (std::size_t i = r; i > 0; i -= i & -i) sum += bit[i];\n        return sum;\n    }\n    long long query(std::size_t l, std::size_t r) const {\n        return prefix(r) - prefix(l);\n    }\n};\n",
-        "python": "class Fenwick:\n    def __init__(self, n):\n        self.bit = [0] * (n + 1)\n\n    def add(self, p, delta):\n        i = p + 1\n        while i < len(self.bit):\n            self.bit[i] += delta\n            i += i & -i\n\n    def prefix(self, r):\n        total = 0\n        while r:\n            total += self.bit[r]\n            r -= r & -r\n        return total\n\n    def query(self, l, r):\n        return self.prefix(r) - self.prefix(l)\n",
-        "note": "The public indices are zero-based. Internally use one-based indices to walk by the lowest set bit. prefix(r) covers [0, r). C++ sums fit long long.",
+        "note": "Use zero-based positions and ranges [l, r). Inside the tree, add the lowest set bit to reach the next affected node. For prefix sums, subtract it to remove the rightmost block. Keep C++ sums within long long.",
         "topic": "fenwick",
         "time": "O(n) empty initialization, O(log n) per update or query",
-        "space": "O(n) storage",
+        "space": "O(n) storage, O(log n) recursive stack",
         "keywords": [
           "BIT",
           "lowbit",
           "binary indexed tree"
-        ]
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <cstddef>\n#include <vector>\n\nstruct Fenwick {\n    using Index = std::size_t;\n    std::vector<long long> bit;\n    explicit Fenwick(Index n) : bit(n + 1) {}\n\n    void add(Index p, long long delta) {\n        for (Index i = p + 1; i < bit.size();\n             i += i & -i)\n            bit[i] += delta;\n    }\n    long long prefix(Index r) const {\n        long long total = 0;\n        for (Index i = r; i; i -= i & -i)\n            total += bit[i];\n        return total;\n    }\n    long long query(Index l, Index r) const {\n        return prefix(r) - prefix(l);\n    }\n};\n",
+            "python": "class Fenwick:\n    def __init__(self, n):\n        self.bit = [0] * (n + 1)\n\n    def add(self, p, delta):\n        i = p + 1\n        while i < len(self.bit):\n            self.bit[i] += delta\n            i += i & -i\n\n    def prefix(self, r):\n        total = 0\n        while r:\n            total += self.bit[r]\n            r -= r & -r\n        return total\n\n    def query(self, l, r):\n        return self.prefix(r) - self.prefix(l)\n"
+          },
+          "recursive": {
+            "cpp": "#include <cstddef>\n#include <vector>\n\nstruct Fenwick {\n    using Index = std::size_t;\n    std::vector<long long> bit;\n    explicit Fenwick(Index n) : bit(n + 1) {}\n\n    void add(Index p, long long delta) {\n        add_at(p + 1, delta);\n    }\n    long long prefix(Index r) const {\n        if (!r) return 0;\n        return bit[r] + prefix(r - (r & -r));\n    }\n    long long query(Index l, Index r) const {\n        return prefix(r) - prefix(l);\n    }\nprivate:\n    void add_at(Index i, long long delta) {\n        if (i >= bit.size()) return;\n        bit[i] += delta;\n        add_at(i + (i & -i), delta);\n    }\n};\n",
+            "python": "class Fenwick:\n    def __init__(self, n):\n        self.bit = [0] * (n + 1)\n\n    def add(self, p, delta):\n        self._add_at(p + 1, delta)\n\n    def _add_at(self, i, delta):\n        if i >= len(self.bit):\n            return\n        self.bit[i] += delta\n        self._add_at(i + (i & -i), delta)\n\n    def prefix(self, r):\n        if r == 0:\n            return 0\n        previous = r - (r & -r)\n        return self.bit[r] + self.prefix(previous)\n\n    def query(self, l, r):\n        return self.prefix(r) - self.prefix(l)\n"
+          }
+        }
       },
       {
         "id": "ds-segment-sum",
-        "title": "Iterative segment tree",
+        "title": "Segment tree for range sums",
         "purpose": "Maintain range sums under point assignment.",
-        "cpp": "#include <algorithm>\n#include <bit>\n#include <cstddef>\n#include <vector>\nstruct SegmentSum {\n    std::size_t n;\n    std::vector<long long> t;\n    explicit SegmentSum(const std::vector<long long>& a)\n        : n(std::bit_ceil(a.size())), t(2 * n) {\n        std::copy(a.begin(), a.end(), t.begin() + n);\n        for (std::size_t p = n; --p > 0;) t[p] = t[2 * p] + t[2 * p + 1];\n    }\n    void assign(std::size_t p, long long value) {\n        p += n;\n        t[p] = value;\n        for (p /= 2; p; p /= 2) t[p] = t[2 * p] + t[2 * p + 1];\n    }\n    long long query(std::size_t l, std::size_t r) const {\n        long long sum = 0;\n        for (l += n, r += n; l < r; l /= 2, r /= 2) {\n            if (l & 1) sum += t[l++];\n            if (r & 1) sum += t[--r];\n        }\n        return sum;\n    }\n};\n",
-        "python": "class SegmentSum:\n    def __init__(self, a):\n        self.n = 1 << (max(1, len(a)) - 1).bit_length()\n        self.t = [0] * (2 * self.n)\n        self.t[self.n:self.n + len(a)] = a\n        for p in range(self.n - 1, 0, -1):\n            self.t[p] = self.t[2*p] + self.t[2*p+1]\n\n    def assign(self, p, value):\n        p += self.n\n        self.t[p] = value\n        p //= 2\n        while p:\n            self.t[p] = self.t[2*p] + self.t[2*p+1]\n            p //= 2\n\n    def query(self, l, r):\n        l, r = l + self.n, r + self.n\n        total = 0\n        while l < r:\n            if l & 1:\n                total += self.t[l]\n                l += 1\n            if r & 1:\n                r -= 1\n                total += self.t[r]\n            l, r = l // 2, r // 2\n        return total\n",
-        "note": "Pad up to a power of two and maintain the sum of each node's children. Queries use [l, r). C++ sums fit long long.",
+        "note": "Assign within the original array and query [l, r). The loop climbs from padded leaves. Recursion skips disjoint intervals, returns a stored sum on full cover, and splits partial overlap. Keep C++ sums within long long.",
         "topic": "segment_tree",
         "time": "O(n) build, O(log n) per assignment or query",
-        "space": "O(n) storage",
+        "space": "O(n) storage, O(log n) recursive stack",
         "keywords": [
           "point assignment",
           "half-open",
           "range sum"
-        ]
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <algorithm>\n#include <bit>\n#include <cstddef>\n#include <vector>\nstruct SegmentSum {\n    using Index = std::size_t;\n    using Values = std::vector<long long>;\n    Index n;\n    Values t;\n    explicit SegmentSum(const Values& a)\n        : n(std::bit_ceil(a.size())), t(2 * n) {\n        std::copy(a.begin(), a.end(),\n                  t.begin() + n);\n        for (Index p = n; p-- > 1;)\n            t[p] = t[2*p] + t[2*p+1];\n    }\n    void assign(Index p, long long value) {\n        p += n;\n        t[p] = value;\n        while (p > 1) {\n            p /= 2;\n            t[p] = t[2*p] + t[2*p+1];\n        }\n    }\n    long long query(Index l, Index r) const {\n        long long total = 0;\n        l += n;\n        r += n;\n        while (l < r) {\n            if (l & 1) total += t[l++];\n            if (r & 1) total += t[--r];\n            l /= 2;\n            r /= 2;\n        }\n        return total;\n    }\n};\n",
+            "python": "class SegmentSum:\n    def __init__(self, a):\n        last = max(0, len(a) - 1)\n        self.n = 1 << last.bit_length()\n        self.t = [0] * (2 * self.n)\n        self.t[self.n:self.n + len(a)] = a\n        t = self.t\n        for p in range(self.n - 1, 0, -1):\n            t[p] = t[2*p] + t[2*p+1]\n\n    def assign(self, p, value):\n        p += self.n\n        t = self.t\n        t[p] = value\n        while p > 1:\n            p //= 2\n            t[p] = t[2*p] + t[2*p+1]\n\n    def query(self, l, r):\n        l, r = l + self.n, r + self.n\n        total = 0\n        while l < r:\n            if l & 1:\n                total += self.t[l]\n                l += 1\n            if r & 1:\n                r -= 1\n                total += self.t[r]\n            l, r = l // 2, r // 2\n        return total\n"
+          },
+          "recursive": {
+            "cpp": "#include <cstddef>\n#include <vector>\nstruct SegmentSum {\n    using Index = std::size_t;\n    using Values = std::vector<long long>;\n    Index n;\n    Values t;\n    explicit SegmentSum(const Values& a)\n        : n(a.size()), t(4 * n + 1) {\n        if (n) build(1, 0, n, a);\n    }\n    void assign(Index p, long long value) {\n        put(1, 0, n, p, value);\n    }\n    long long query(Index l, Index r) const {\n        return sum(1, 0, n, l, r);\n    }\nprivate:\n    void build(Index v, Index b, Index e,\n               const Values& a) {\n        if (e - b == 1) { t[v] = a[b]; return; }\n        Index m = b + (e - b) / 2;\n        build(2*v, b, m, a);\n        build(2*v+1, m, e, a);\n        t[v] = t[2*v] + t[2*v+1];\n    }\n    void put(Index v, Index b, Index e, Index p,\n             long long value) {\n        if (e - b == 1) { t[v] = value; return; }\n        Index m = b + (e - b) / 2;\n        if (p < m) put(2*v, b, m, p, value);\n        else put(2*v+1, m, e, p, value);\n        t[v] = t[2*v] + t[2*v+1];\n    }\n    long long sum(Index v, Index b, Index e,\n                  Index l, Index r) const {\n        if (r <= b || e <= l) return 0;\n        if (l <= b && e <= r) return t[v];\n        Index m = b + (e - b) / 2;\n        return sum(2*v, b, m, l, r)\n             + sum(2*v+1, m, e, l, r);\n    }\n};\n",
+            "python": "class SegmentSum:\n    def __init__(self, a):\n        self.n = len(a)\n        t = self.t = [0] * (4 * self.n + 1)\n\n        def build(v, b, e):\n            if e - b == 1:\n                t[v] = a[b]\n                return\n            m = (b + e) // 2\n            build(2*v, b, m)\n            build(2*v+1, m, e)\n            t[v] = t[2*v] + t[2*v+1]\n\n        if self.n:\n            build(1, 0, self.n)\n\n    def assign(self, p, value):\n        t = self.t\n\n        def put(v, b, e):\n            if e - b == 1:\n                t[v] = value\n                return\n            m = (b + e) // 2\n            if p < m:\n                put(2*v, b, m)\n            else:\n                put(2*v+1, m, e)\n            t[v] = t[2*v] + t[2*v+1]\n\n        put(1, 0, self.n)\n\n    def query(self, l, r):\n        def calc(v, b, e):\n            if r <= b or e <= l:\n                return 0\n            if l <= b and e <= r:\n                return self.t[v]\n            m = (b + e) // 2\n            return (calc(2*v, b, m)\n                    + calc(2*v+1, m, e))\n\n        return calc(1, 0, self.n)\n"
+          }
+        }
       },
       {
         "id": "ds-sparse-min",
@@ -340,16 +396,27 @@
         "id": "dp-knapsack-zero-one",
         "title": "0–1 knapsack",
         "purpose": "Maximize value with indivisible items under a capacity bound.",
-        "cpp": "#include <cstddef>\n#include <algorithm>\n#include <utility>\n#include <vector>\nlong long knapsack(int capacity, const std::vector<std::pair<int, long long>>& items) {\n    std::vector<long long> best(static_cast<std::size_t>(capacity) + 1);\n    for (auto [weight, value] : items)\n        for (int w = capacity; w >= weight; --w)\n            best[w] = std::max(best[w], best[w - weight] + value);\n    return best[capacity];\n}\n",
-        "python": "def knapsack(capacity, items):\n    best = [0] * (capacity + 1)\n    for weight, value in items:\n        for w in range(capacity, weight - 1, -1):\n            best[w] = max(best[w], best[w - weight] + value)\n    return best[capacity]\n",
-        "note": "Items are (weight, value), with positive integer weights. Iterate capacities downward so each item is used at most once. C++ values and sums fit long long.",
+        "note": "Use nonnegative integer weights and capacity. The loop scans capacity downward to use each item at most once. The memo compares taking and skipping the current item, then advances its index in either case, even at weight zero. Skipping everything gives value 0, so -1 marks an unset C++ entry. Use the loop for many items. C++ sums fit long long.",
         "topic": "knapsack",
-        "time": "O(nW) for n items and capacity W",
-        "space": "O(W) storage",
+        "time": "O((n + 1)(W + 1)) worst case for n items and capacity W",
+        "space": "O(W + 1) loop, O((n + 1)(W + 1)) memo including stack",
         "keywords": [
           "capacity",
-          "descending updates"
-        ]
+          "descending updates",
+          "memoization",
+          "top-down",
+          "0/1 knapsack"
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <algorithm>\n#include <cstddef>\n#include <utility>\n#include <vector>\n\nusing Item = std::pair<int, long long>;\n\nlong long knapsack(\n    int cap, const std::vector<Item>& items) {\n    std::vector<long long> best(\n        static_cast<std::size_t>(cap) + 1);\n    for (auto [weight, value] : items) {\n        for (int w = cap; w >= weight; --w) {\n            auto take = best[w - weight] + value;\n            best[w] = std::max(best[w], take);\n        }\n    }\n    return best[cap];\n}\n",
+            "python": "def knapsack(capacity, items):\n    best = [0] * (capacity + 1)\n    for weight, value in items:\n        for w in range(capacity, weight - 1, -1):\n            take = best[w - weight] + value\n            best[w] = max(best[w], take)\n    return best[capacity]\n"
+          },
+          "recursive": {
+            "cpp": "#include <algorithm>\n#include <cstddef>\n#include <utility>\n#include <vector>\n\nusing Item = std::pair<int, long long>;\n\nlong long knapsack_memo(\n    int cap, const std::vector<Item>& items) {\n    std::vector<long long> row(\n        static_cast<std::size_t>(cap) + 1, -1);\n    std::vector memo(items.size(), row);\n    auto visit = [&](auto&& self, std::size_t i,\n                     int w) -> long long {\n        if (i == items.size()) return 0;\n        auto& best = memo[i][w];\n        if (best != -1) return best;\n        auto [weight, value] = items[i];\n        best = self(self, i + 1, w);\n        if (weight <= w) {\n            auto rest = self(self, i + 1,\n                             w - weight);\n            best = std::max(best, rest + value);\n        }\n        return best;\n    };\n    return visit(visit, 0, cap);\n}\n",
+            "python": "from functools import cache\n\ndef knapsack_memo(capacity, items):\n    items = tuple(items)\n\n    @cache\n    def visit(i, w):\n        if i == len(items):\n            return 0\n        weight, value = items[i]\n        best = visit(i + 1, w)\n        if weight <= w:\n            rest = visit(i + 1, w - weight)\n            best = max(best, value + rest)\n        return best\n\n    return visit(0, capacity)\n"
+          }
+        }
       },
       {
         "id": "dp-lis-length",
@@ -370,49 +437,82 @@
         "id": "dp-lcs-length",
         "title": "Longest common subsequence",
         "purpose": "Compare two sequences and find the longest subsequence shared by both.",
-        "cpp": "#include <algorithm>\n#include <cstddef>\n#include <string_view>\n#include <vector>\nstd::size_t lcs(std::string_view a, std::string_view b) {\n    std::vector<std::size_t> dp(b.size() + 1);\n    for (char x : a) {\n        std::size_t diag = 0;\n        for (std::size_t j = 1; j <= b.size(); ++j) {\n            auto old = dp[j];\n            dp[j] = x == b[j - 1] ? diag + 1 : std::max(dp[j], dp[j - 1]);\n            diag = old;\n        }\n    }\n    return dp.back();\n}\n",
-        "python": "def lcs(a, b):\n    dp = [0] * (len(b) + 1)\n    for x in a:\n        diag = 0\n        for j, y in enumerate(b, 1):\n            old = dp[j]\n            dp[j] = diag + 1 if x == y else max(dp[j], dp[j - 1])\n            diag = old\n    return dp[-1]\n",
-        "note": "Save the previous diagonal before overwriting each cell. Pass the shorter string as b to minimize memory. C++ string_view indexes bytes and Python str indexes code points.",
+        "note": "The loop saves the previous diagonal before overwriting each cell. Pass the shorter string as b to minimize its storage. The memo uses suffix indices and can recurse |a| + |b| levels. C++ string_view indexes bytes and Python str indexes code points.",
         "topic": "sequence_dp",
-        "time": "O((|a| + 1)(|b| + 1))",
-        "space": "O(|b| + 1) storage",
+        "time": "O((|a| + 1)(|b| + 1)) worst case",
+        "space": "O(|b| + 1) loop, O((|a| + 1)(|b| + 1)) memo including stack",
         "keywords": [
           "LCS",
           "rolling row",
-          "two strings"
-        ]
+          "two strings",
+          "memoization",
+          "top-down",
+          "suffixes"
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <algorithm>\n#include <cstddef>\n#include <string_view>\n#include <vector>\n\nusing Size = std::size_t;\n\nSize lcs(std::string_view a,\n         std::string_view b) {\n    std::vector<Size> dp(b.size() + 1);\n    for (char x : a) {\n        Size diag = 0;\n        for (Size j = 1; j <= b.size(); ++j) {\n            auto old = dp[j];\n            auto left = dp[j - 1];\n            dp[j] = x == b[j - 1] ? diag + 1\n                                 : std::max(old, left);\n            diag = old;\n        }\n    }\n    return dp.back();\n}\n",
+            "python": "def lcs(a, b):\n    dp = [0] * (len(b) + 1)\n    for x in a:\n        diag = 0\n        for j, y in enumerate(b, 1):\n            old = dp[j]\n            if x == y:\n                dp[j] = diag + 1\n            else:\n                dp[j] = max(dp[j], dp[j - 1])\n            diag = old\n    return dp[-1]\n"
+          },
+          "recursive": {
+            "cpp": "#include <algorithm>\n#include <cstddef>\n#include <string_view>\n#include <vector>\n\nusing Size = std::size_t;\n\nSize lcs_memo(std::string_view a,\n              std::string_view b) {\n    if (a.empty() || b.empty()) return 0;\n    const Size n = a.size(), m = b.size();\n    constexpr Size unset = -1;\n    std::vector row(m, unset);\n    std::vector memo(n, row);\n\n    auto visit = [&](auto&& self, Size i,\n                     Size j) -> Size {\n        if (i == n || j == m) return 0;\n        auto& best = memo[i][j];\n        if (best != unset) return best;\n        if (a[i] == b[j]) {\n            best = 1 + self(self, i + 1, j + 1);\n        } else {\n            auto skip_a = self(self, i + 1, j);\n            auto skip_b = self(self, i, j + 1);\n            best = std::max(skip_a, skip_b);\n        }\n        return best;\n    };\n    return visit(visit, 0, 0);\n}\n",
+            "python": "from functools import cache\n\ndef lcs_memo(a, b):\n    @cache\n    def visit(i, j):\n        if i == len(a) or j == len(b):\n            return 0\n        if a[i] == b[j]:\n            return 1 + visit(i + 1, j + 1)\n        skip_a = visit(i + 1, j)\n        skip_b = visit(i, j + 1)\n        return max(skip_a, skip_b)\n\n    return visit(0, 0)\n"
+          }
+        }
       },
       {
         "id": "dp-dag-longest",
         "title": "Longest paths in a DAG",
         "purpose": "Maximize weighted path length from one source in a DAG, even with negative weights.",
-        "cpp": "#include <optional>\n#include <utility>\n#include <vector>\nauto dag_longest(const std::vector<std::vector<std::pair<int, long long>>>& g,\n                 const std::vector<int>& order, int s) {\n    std::vector<std::optional<long long>> d(g.size());\n    d[s] = 0;\n    for (int u : order) {\n        if (!d[u]) continue;\n        for (auto [v, w] : g[u]) {\n            long long nd = *d[u] + w;\n            if (!d[v] || nd > *d[v]) d[v] = nd;\n        }\n    }\n    return d;\n}\n",
-        "python": "def dag_longest(g, order, s):\n    d = [None] * len(g)\n    d[s] = 0\n    for u in order:\n        if d[u] is None:\n            continue\n        for v, w in g[u]:\n            nd = d[u] + w\n            if d[v] is None or nd > d[v]:\n                d[v] = nd\n    return d\n",
-        "note": "Supply a valid topological order, for example from Kahn's algorithm. Process only reachable vertices and relax each edge once. All C++ sums fit long long.",
+        "note": "Both take an outgoing adjacency list of (neighbor, weight), return 0 for the source and mark unreachable vertices with nullopt or None. The loop needs a topological order. The memo builds predecessor lists and can recurse along a path, so use the loop for deep DAGs. All C++ sums fit long long.",
         "topic": "graph-topological-sort",
-        "time": "O(V + E) relaxation after topological sort",
-        "space": "O(V) auxiliary space",
+        "time": "O(V + E) for both given a topological order for the loop",
+        "space": "O(V) loop, O(V + E) memo including reversed edges and stack",
         "keywords": [
           "topological order",
           "negative weights",
-          "relaxation"
-        ]
+          "relaxation",
+          "memoization",
+          "top-down",
+          "predecessors"
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <optional>\n#include <utility>\n#include <vector>\n\nusing Edge = std::pair<int, long long>;\nusing Graph = std::vector<std::vector<Edge>>;\n\nauto dag_longest(const Graph& g,\n                 const std::vector<int>& order,\n                 int s) {\n    std::vector<std::optional<long long>> d(\n        g.size());\n    d[s] = 0;\n    for (int u : order) {\n        if (!d[u]) continue;\n        for (auto [v, w] : g[u]) {\n            auto nd = *d[u] + w;\n            if (!d[v] || nd > *d[v]) d[v] = nd;\n        }\n    }\n    return d;\n}\n",
+            "python": "def dag_longest(g, order, s):\n    d = [None] * len(g)\n    d[s] = 0\n    for u in order:\n        if d[u] is None:\n            continue\n        for v, w in g[u]:\n            nd = d[u] + w\n            if d[v] is None or nd > d[v]:\n                d[v] = nd\n    return d\n"
+          },
+          "recursive": {
+            "cpp": "#include <optional>\n#include <utility>\n#include <vector>\n\nusing Edge = std::pair<int, long long>;\nusing Graph = std::vector<std::vector<Edge>>;\n\nauto dag_longest_memo(const Graph& g, int s) {\n    const int n = static_cast<int>(g.size());\n    Graph incoming(n);\n    for (int u = 0; u < n; ++u)\n        for (auto [v, w] : g[u])\n            incoming[v].emplace_back(u, w);\n\n    std::vector<std::optional<long long>> d(n);\n    std::vector<bool> done(n);\n    d[s] = 0;\n    done[s] = true;\n    auto visit = [&](auto&& self, int v)\n                 -> std::optional<long long> {\n        if (done[v]) return d[v];\n        for (auto [u, w] : incoming[v]) {\n            auto prev = self(self, u);\n            if (!prev) continue;\n            auto nd = *prev + w;\n            if (!d[v] || nd > *d[v]) d[v] = nd;\n        }\n        done[v] = true;\n        return d[v];\n    };\n    for (int v = 0; v < n; ++v) visit(visit, v);\n    return d;\n}\n",
+            "python": "from functools import cache\n\ndef dag_longest_memo(g, s):\n    incoming = [[] for _ in g]\n    for u, edges in enumerate(g):\n        for v, w in edges:\n            incoming[v].append((u, w))\n\n    @cache\n    def visit(v):\n        if v == s:\n            return 0\n        best = None\n        for u, w in incoming[v]:\n            prev = visit(u)\n            if prev is None:\n                continue\n            nd = prev + w\n            if best is None or nd > best:\n                best = nd\n        return best\n\n    return [visit(v) for v in range(len(g))]\n"
+          }
+        }
       },
       {
         "id": "dp-profile-tiling",
         "title": "Domino tiling by profile DP",
         "purpose": "Count tilings of a rectangle when its narrow side is small.",
-        "cpp": "#include <utility>\n#include <vector>\nint domino_tilings(int h, int w) {\n    if (w > h) std::swap(w, h);\n    constexpr int mod = 1'000'000'007;\n    int states = 1 << w;\n    std::vector<std::vector<int>> next(states);\n    for (int in = 0; in < states; ++in) {\n        auto fill = [&](auto&& self, int c, int out) -> void {\n            if (c == w) {\n                next[in].push_back(out);\n            } else if (in & (1 << c)) {\n                self(self, c + 1, out);\n            } else {\n                self(self, c + 1, out | (1 << c));  // Vertical.\n                if (c + 1 < w && !(in & (1 << (c + 1))))\n                    self(self, c + 2, out);        // Horizontal.\n            }\n        };\n        fill(fill, 0, 0);\n    }\n    std::vector<int> dp(states);\n    dp[0] = 1;\n    for (int r = 0; r < h; ++r) {\n        std::vector<int> row(states);\n        for (int in = 0; in < states; ++in)\n            for (int out : next[in])\n                row[out] = (row[out] + dp[in]) % mod;\n        dp.swap(row);\n    }\n    return dp[0];\n}\n",
-        "python": "def domino_tilings(h, w):\n    if w > h:\n        h, w = w, h\n    mod = 10**9 + 7\n    states = 1 << w\n    transitions = [[] for _ in range(states)]\n\n    def fill(incoming, c, out):\n        if c == w:\n            transitions[incoming].append(out)\n        elif incoming & (1 << c):\n            fill(incoming, c + 1, out)\n        else:\n            fill(incoming, c + 1, out | (1 << c))  # Vertical.\n            if c + 1 < w and not (incoming & (1 << (c + 1))):\n                fill(incoming, c + 2, out)        # Horizontal.\n\n    for incoming in range(states):\n        fill(incoming, 0, 0)\n    dp = [0] * states\n    dp[0] = 1\n    for _ in range(h):\n        row = [0] * states\n        for incoming, choices in enumerate(transitions):\n            for out in choices:\n                row[out] = (row[out] + dp[incoming]) % mod\n        dp = row\n    return dp[0]\n",
-        "note": "Use nonnegative dimensions and a narrow side w of at most about 10. Input bits are occupied from the previous row. Outgoing bits occupy the next row. Accept only final mask zero. Counts are modulo 1,000,000,007.",
+        "note": "Use nonnegative dimensions and a narrow side w of at most about 10. A bit in the incoming mask records a cell filled from above. Placing a vertical domino sets its outgoing bit. The final mask must be zero. Counts use modulus 1,000,000,007. Use the loop for tall boards.",
         "topic": "profile_dp",
-        "time": "O((h + w + 1)·3^w) upper bound for h rows",
-        "space": "O(3^w) storage upper bound including mask transitions",
+        "time": "O((h + w + 1) × 3^w) upper bound for h rows",
+        "space": "O(3^w) loop, O(3^w + (h + 1) × 2^w) memo with transitions and stack",
         "keywords": [
           "bitmask",
           "dominoes",
-          "frontier state"
-        ]
+          "frontier state",
+          "explicit stack",
+          "memoization",
+          "top-down"
+        ],
+        "versions": {
+          "iterative": {
+            "cpp": "#include <utility>\n#include <vector>\n\nint domino_tilings(int h, int w) {\n    if (w > h) std::swap(w, h);\n    constexpr int mod = 1'000'000'007;\n    const int states = 1 << w;\n    std::vector<std::vector<int>> next(states);\n    for (int in = 0; in < states; ++in) {\n        std::vector<std::pair<int, int>> stack;\n        stack.emplace_back(0, 0);\n        while (!stack.empty()) {\n            auto [c, out] = stack.back();\n            stack.pop_back();\n            const int bit = 1 << c;\n            if (c == w) next[in].push_back(out);\n            else if (in & bit)\n                stack.emplace_back(c + 1, out);\n            else {\n                stack.emplace_back(c + 1, out | bit);\n                if (c + 1 < w && !(in & (bit << 1)))\n                    stack.emplace_back(c + 2, out);\n            }\n        }\n    }\n    std::vector<int> dp(states);\n    dp[0] = 1;\n    for (int r = 0; r < h; ++r) {\n        std::vector<int> row(states);\n        for (int in = 0; in < states; ++in)\n            for (int out : next[in])\n                row[out] = (row[out] + dp[in]) % mod;\n        dp.swap(row);\n    }\n    return dp[0];\n}\n",
+            "python": "def domino_tilings(h, w):\n    h, w = max(h, w), min(h, w)\n    mod = 10**9 + 7\n    states = 1 << w\n    edges = [[] for _ in range(states)]\n    for incoming in range(states):\n        stack = [(0, 0)]\n        while stack:\n            c, out = stack.pop()\n            bit = 1 << c\n            if c == w:\n                edges[incoming].append(out)\n            elif incoming & bit:\n                stack.append((c + 1, out))\n            else:\n                stack.append((c + 1, out | bit))\n                free = not incoming & (bit << 1)\n                if c + 1 < w and free:\n                    stack.append((c + 2, out))\n\n    dp = [0] * states\n    dp[0] = 1\n    for _ in range(h):\n        row = [0] * states\n        for count, choices in zip(dp, edges):\n            for out in choices:\n                row[out] = (row[out] + count) % mod\n        dp = row\n    return dp[0]\n"
+          },
+          "recursive": {
+            "cpp": "#include <utility>\n#include <vector>\n\nint domino_tilings_memo(int h, int w) {\n    if (w > h) std::swap(w, h);\n    constexpr int mod = 1'000'000'007;\n    const int states = 1 << w;\n    std::vector<std::vector<int>> next(states);\n    for (int in = 0; in < states; ++in) {\n        auto fill = [&](auto&& self, int c,\n                        int out) -> void {\n            const int bit = 1 << c;\n            if (c == w) next[in].push_back(out);\n            else if (in & bit)\n                self(self, c + 1, out);\n            else {\n                self(self, c + 1, out | bit);\n                if (c + 1 < w && !(in & (bit << 1)))\n                    self(self, c + 2, out);\n            }\n        };\n        fill(fill, 0, 0);\n    }\n    std::vector memo(h, std::vector<int>(states, -1));\n    auto visit = [&](auto&& self, int r,\n                     int in) -> int {\n        if (r == h) return in == 0;\n        auto& count = memo[r][in];\n        if (count != -1) return count;\n        count = 0;\n        for (int out : next[in]) {\n            auto ways = self(self, r + 1, out);\n            count = (count + ways) % mod;\n        }\n        return count;\n    };\n    return visit(visit, 0, 0);\n}\n",
+            "python": "from functools import cache\n\ndef domino_tilings_memo(h, w):\n    h, w = max(h, w), min(h, w)\n    mod = 10**9 + 7\n    states = 1 << w\n    edges = [[] for _ in range(states)]\n\n    def fill(incoming, c, out):\n        bit = 1 << c\n        if c == w:\n            edges[incoming].append(out)\n        elif incoming & bit:\n            fill(incoming, c + 1, out)\n        else:\n            fill(incoming, c + 1, out | bit)\n            free = not incoming & (bit << 1)\n            if c + 1 < w and free:\n                fill(incoming, c + 2, out)\n\n    for incoming in range(states):\n        fill(incoming, 0, 0)\n\n    @cache\n    def visit(row, incoming):\n        if row == h:\n            return int(incoming == 0)\n        ways = sum(visit(row + 1, out)\n                   for out in edges[incoming])\n        return ways % mod\n\n    return visit(0, 0)\n"
+          }
+        }
       }
     ]
   },

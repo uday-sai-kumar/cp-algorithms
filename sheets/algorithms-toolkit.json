@@ -165,13 +165,21 @@
       {
         "id": "math-mod-inverse",
         "title": "Modular inverse with a coprimality check",
-        "purpose": "Find x such that a·x ≡ 1 modulo m, or report that no inverse exists.",
-        "cpp": "#include <optional>\n\nstd::optional<long long> inverse_mod(long long a, long long m) {\n    a %= m;\n    if (a < 0) a += m;\n    long long r = m, next_r = a, x = 0, next_x = 1;\n    while (next_r != 0) {\n        const auto q = r / next_r;\n        const auto remainder = r - q * next_r;\n        const auto coefficient = x - q * next_x;\n        r = next_r;\n        next_r = remainder;\n        x = next_x;\n        next_x = coefficient;\n    }\n    if (r != 1) return std::nullopt;\n    return (x % m + m) % m;\n}\n",
-        "python": "def inverse_mod(a, m):\n    try:\n        return pow(a, -1, m)\n    except ValueError:\n        return None\n",
-        "note": "Require m > 1. The C++ bound m ≤ 10^9 keeps coefficient arithmetic within long long. The modulus may be composite as long as gcd(a, m) = 1.",
+        "purpose": "Use extended Euclid to find a coefficient x with a·x ≡ 1 modulo m, when an inverse exists.",
+        "versions": {
+          "iterative": {
+            "cpp": "#include <optional>\n\nstd::optional<long long> inverse_mod(long long a, long long m) {\n    a %= m;\n    if (a < 0) a += m;\n    long long r = m, next_r = a, x = 0, next_x = 1;\n    while (next_r != 0) {\n        const auto q = r / next_r;\n        const auto remainder = r - q * next_r;\n        const auto coefficient = x - q * next_x;\n        r = next_r;\n        next_r = remainder;\n        x = next_x;\n        next_x = coefficient;\n    }\n    if (r != 1) return std::nullopt;\n    return (x % m + m) % m;\n}\n",
+            "python": "def inverse_mod(a, m):\n    r, s = m, a % m\n    x, y = 0, 1\n    while s:\n        q, rem = divmod(r, s)\n        r, s = s, rem\n        x, y = y, x - q * y\n    return x % m if r == 1 else None\n"
+          },
+          "recursive": {
+            "cpp": "#include <optional>\n#include <tuple>\n\nusing i64 = long long;\n\nstd::optional<i64> inverse_mod(i64 a, i64 m) {\n    auto egcd = [](auto&& self, i64 r, i64 s)\n        -> std::tuple<i64, i64, i64> {\n        if (s == 0) return {r, 1, 0};\n        const auto [d, x, y] = self(self, s, r % s);\n        return {d, y, x - (r / s) * y};\n    };\n    a %= m;\n    if (a < 0) a += m;\n    const auto [d, unused, x] = egcd(egcd, m, a);\n    if (d != 1) return std::nullopt;\n    return (x % m + m) % m;\n}\n",
+            "python": "def inverse_mod(a, m):\n    def egcd(r, s):\n        if s == 0:\n            return r, 1, 0\n        q, rem = divmod(r, s)\n        d, x, y = egcd(s, rem)\n        return d, y, x - q * y\n\n    d, _, x = egcd(m, a % m)\n    return x % m if d == 1 else None\n"
+          }
+        },
+        "note": "Require m > 1. For C++, m ≤ 10^9 keeps arithmetic within long long. If gcd(a, m) ≠ 1, return nullopt or None. Python also provides pow(a, -1, m), which raises ValueError if the inverse is absent.",
         "topic": "congruences",
         "time": "O(log m) Euclidean steps",
-        "space": "O(1) auxiliary values",
+        "space": "O(1) loop, O(log m) recursive frames",
         "keywords": [
           "extended GCD",
           "multiplicative inverse"
@@ -211,13 +219,21 @@
       {
         "id": "math-submask",
         "title": "Enumerate every submask including zero",
-        "purpose": "Visit all subsets of the set bits of a nonnegative mask in descending numeric order.",
-        "cpp": "#include <cstdint>\n\nvoid for_each_submask(std::uint64_t mask, const auto& visit) {\n    auto subset = mask;\n    for (;;) {\n        visit(subset);\n        if (subset == 0) break;\n        subset = (subset - 1) & mask;\n    }\n}\n",
-        "python": "def submasks(mask):\n    subset = mask\n    while True:\n        yield subset\n        if subset == 0:\n            return\n        subset = (subset - 1) & mask\n",
-        "note": "Break after visiting zero, since decrementing zero and masking would restart the enumeration. Mask zero produces exactly one output.",
+        "purpose": "Enumerate submasks in descending order by decrementing through the set bits or branching on each bit.",
+        "versions": {
+          "iterative": {
+            "cpp": "#include <cstdint>\n\nvoid for_each_submask(std::uint64_t mask, const auto& visit) {\n    auto subset = mask;\n    for (;;) {\n        visit(subset);\n        if (subset == 0) break;\n        subset = (subset - 1) & mask;\n    }\n}\n",
+            "python": "def submasks(mask):\n    subset = mask\n    while True:\n        yield subset\n        if subset == 0:\n            return\n        subset = (subset - 1) & mask\n"
+          },
+          "recursive": {
+            "cpp": "#include <bit>\n#include <cstdint>\n\nusing u64 = std::uint64_t;\n\nvoid for_each_submask(u64 mask, const auto& visit) {\n    auto walk = [&](auto&& self, u64 rest, u64 s)\n        -> void {\n        if (rest == 0) {\n            visit(s);\n            return;\n        }\n        const auto bit = std::bit_floor(rest);\n        rest ^= bit;\n        self(self, rest, s | bit);\n        self(self, rest, s);\n    };\n    walk(walk, mask, 0);\n}\n",
+            "python": "def submasks(mask):\n    def walk(rest, subset):\n        if not rest:\n            yield subset\n            return\n        bit = 1 << (rest.bit_length() - 1)\n        rest ^= bit\n        yield from walk(rest, subset | bit)\n        yield from walk(rest, subset)\n\n    yield from walk(mask, 0)\n"
+          }
+        },
+        "note": "Require a nonnegative mask. Visit zero once, including for mask = 0. The recursive version takes the highest available bit first, so all masks that include it precede all that omit it.",
         "topic": "subsets",
-        "time": "O(2^k) visits for k set bits",
-        "space": "O(1) beyond produced values",
+        "time": "O(2^k) visits for k set bits, plus O(k) per Python recursive yield",
+        "space": "O(1) loop, O(k) recursive frames",
         "keywords": [
           "bitmask",
           "subset enumeration"
@@ -226,13 +242,21 @@
       {
         "id": "math-fibonacci",
         "title": "Fast doubling Fibonacci modulo m",
-        "purpose": "Return adjacent Fibonacci residues with one recursive call per exponent bit.",
-        "cpp": "#include <cstdint>\n#include <utility>\n\nusing u64 = std::uint64_t;\n\nstd::pair<u64, u64> fib_pair(u64 n, u64 m) {\n    if (n == 0) return {0, 1 % m};\n    const auto [a, b] = fib_pair(n / 2, m);\n    const auto c = a * ((2 * b + m - a) % m) % m;\n    const auto d = (a * a % m + b * b % m) % m;\n    if (n % 2) return {d, (c + d) % m};\n    return {c, d};\n}\n",
-        "python": "def fib_pair(n, m):\n    if n == 0:\n        return 0, 1 % m\n    a, b = fib_pair(n // 2, m)\n    c = a * (2 * b - a) % m\n    d = (a * a + b * b) % m\n    return (d, (c + d) % m) if n % 2 else (c, d)\n",
-        "note": "Require n ≥ 0, m > 0, and m ≤ 2^32 for C++. The first result is F(n) mod m and the second is F(n+1) mod m. Reduce both squares before adding in C++.",
+        "purpose": "Return adjacent Fibonacci residues by folding bits from high to low or halving the index recursively.",
+        "versions": {
+          "iterative": {
+            "cpp": "#include <bit>\n#include <cstdint>\n#include <utility>\n\nusing u64 = std::uint64_t;\n\nstd::pair<u64, u64> fib_pair(u64 n, u64 m) {\n    u64 a = 0, b = 1 % m;\n    for (int i = std::bit_width(n); i > 0; --i) {\n        const auto c = a * ((2 * b + m - a) % m) % m;\n        const auto d = (a * a % m + b * b % m) % m;\n        if ((n >> (i - 1)) & 1) {\n            a = d;\n            b = (c + d) % m;\n        } else {\n            a = c;\n            b = d;\n        }\n    }\n    return {a, b};\n}\n",
+            "python": "def fib_pair(n, m):\n    a, b = 0, 1 % m\n    for bit in range(n.bit_length() - 1, -1, -1):\n        c = a * (2 * b - a) % m\n        d = (a * a + b * b) % m\n        if (n >> bit) & 1:\n            a, b = d, (c + d) % m\n        else:\n            a, b = c, d\n    return a, b\n"
+          },
+          "recursive": {
+            "cpp": "#include <cstdint>\n#include <utility>\n\nusing u64 = std::uint64_t;\n\nstd::pair<u64, u64> fib_pair(u64 n, u64 m) {\n    if (n == 0) return {0, 1 % m};\n    const auto [a, b] = fib_pair(n / 2, m);\n    const auto c = a * ((2 * b + m - a) % m) % m;\n    const auto d = (a * a % m + b * b % m) % m;\n    if (n % 2) return {d, (c + d) % m};\n    return {c, d};\n}\n",
+            "python": "def fib_pair(n, m):\n    if n == 0:\n        return 0, 1 % m\n    a, b = fib_pair(n // 2, m)\n    c = a * (2 * b - a) % m\n    d = (a * a + b * b) % m\n    return (d, (c + d) % m) if n % 2 else (c, d)\n"
+          }
+        },
+        "note": "Return (F(n) mod m, F(n+1) mod m). Require n ≥ 0 and m > 0. C++ also requires m ≤ 2^32. Reduce each square before adding to stay within uint64_t.",
         "topic": "fibonacci",
         "time": "O(log(n + 1)) modular steps for n > 0",
-        "space": "O(log(n + 1)) call depth for n > 0",
+        "space": "O(1) loop, O(log(n + 1)) recursive frames",
         "keywords": [
           "doubling",
           "Fibonacci mod"
@@ -293,13 +317,21 @@
       {
         "id": "string-trie",
         "title": "Trie insertion and whole-word lookup",
-        "purpose": "Store lowercase words by shared prefixes and mark which nodes end complete words.",
-        "cpp": "#include <array>\n#include <cstddef>\n#include <string_view>\n#include <vector>\n\nstruct Trie {\n    struct Node {\n        std::array<std::size_t, 26> children{};\n        bool word = false;\n    };\n    std::vector<Node> nodes{1};\n\n    void add(std::string_view text) {\n        std::size_t node = 0;\n        for (char c : text) {\n            const auto letter = static_cast<std::size_t>(c - 'a');\n            auto child = nodes[node].children[letter];\n            if (child == 0) {\n                child = nodes.size();\n                nodes.emplace_back();\n                nodes[node].children[letter] = child;\n            }\n            node = child;\n        }\n        nodes[node].word = true;\n    }\n\n    bool contains(std::string_view text) const {\n        std::size_t node = 0;\n        for (char c : text) {\n            node = nodes[node].children[static_cast<std::size_t>(c - 'a')];\n            if (node == 0) return false;\n        }\n        return nodes[node].word;\n    }\n};\n",
-        "python": "class Trie:\n    def __init__(self):\n        self.root = {}\n\n    def add(self, text):\n        node = self.root\n        for ch in text:\n            if ch not in node:\n                node[ch] = {}\n            node = node[ch]\n        node[\"\"] = None\n\n    def contains(self, text):\n        node = self.root\n        for ch in text:\n            if ch not in node:\n                return False\n            node = node[ch]\n        return \"\" in node\n",
-        "note": "C++ expects lowercase ASCII a–z. A present path can be only a prefix, so check the terminal marker. The linked Aho–Corasick reference adds failure links for matching many nonempty patterns.",
+        "purpose": "Add or find a whole word by following one trie edge per character.",
+        "versions": {
+          "iterative": {
+            "cpp": "#include <array>\n#include <cstddef>\n#include <string_view>\n#include <vector>\n\nstruct Trie {\n    using Index = std::size_t;\n\n    struct Node {\n        std::array<Index, 26> next{};\n        bool word = false;\n    };\n    std::vector<Node> nodes{1};\n\n    static Index letter(char c) {\n        return static_cast<Index>(c - 'a');\n    }\n\n    Index ensure_child(Index node, Index c) {\n        if (nodes[node].next[c] == 0) {\n            const auto next = nodes.size();\n            nodes.emplace_back();\n            nodes[node].next[c] = next;\n        }\n        return nodes[node].next[c];\n    }\n\n    void add(std::string_view text) {\n        Index node = 0;\n        for (char c : text)\n            node = ensure_child(node, letter(c));\n        nodes[node].word = true;\n    }\n\n    bool contains(std::string_view text) const {\n        Index node = 0;\n        for (char c : text) {\n            node = nodes[node].next[letter(c)];\n            if (node == 0) return false;\n        }\n        return nodes[node].word;\n    }\n};\n",
+            "python": "class Trie:\n    def __init__(self):\n        self.root = {}\n\n    def add(self, text):\n        node = self.root\n        for ch in text:\n            if ch not in node:\n                node[ch] = {}\n            node = node[ch]\n        node[\"\"] = None\n\n    def contains(self, text):\n        node = self.root\n        for ch in text:\n            if ch not in node:\n                return False\n            node = node[ch]\n        return \"\" in node\n"
+          },
+          "recursive": {
+            "cpp": "#include <array>\n#include <cstddef>\n#include <string_view>\n#include <vector>\n\nstruct Trie {\n    using Index = std::size_t;\n\n    struct Node {\n        std::array<Index, 26> next{};\n        bool word = false;\n    };\n    std::vector<Node> nodes{1};\n\n    static Index letter(char c) {\n        return static_cast<Index>(c - 'a');\n    }\n\n    Index ensure_child(Index node, Index c) {\n        if (nodes[node].next[c] == 0) {\n            const auto next = nodes.size();\n            nodes.emplace_back();\n            nodes[node].next[c] = next;\n        }\n        return nodes[node].next[c];\n    }\n\n    void add(std::string_view text, Index node = 0) {\n        if (text.empty()) {\n            nodes[node].word = true;\n            return;\n        }\n        const auto c = letter(text.front());\n        const auto next = ensure_child(node, c);\n        add(text.substr(1), next);\n    }\n\n    bool contains(std::string_view text,\n                  Index node = 0) const {\n        if (text.empty()) return nodes[node].word;\n        const auto c = letter(text.front());\n        const auto next = nodes[node].next[c];\n        return next != 0 && contains(text.substr(1), next);\n    }\n};\n",
+            "python": "class Trie:\n    def __init__(self):\n        self.root = {}\n\n    def add(self, text):\n        def insert(node, i):\n            if i == len(text):\n                node[\"\"] = None\n                return\n            ch = text[i]\n            insert(node.setdefault(ch, {}), i + 1)\n\n        insert(self.root, 0)\n\n    def contains(self, text):\n        def find(node, i):\n            if i == len(text):\n                return \"\" in node\n            child = node.get(text[i])\n            return child is not None and find(child, i + 1)\n\n        return find(self.root, 0)\n"
+          }
+        },
+        "note": "C++ accepts lowercase ASCII a–z. The terminal marker distinguishes a stored word from a prefix, including the empty word at the root. Use the iterative version for long words.",
         "topic": "aho_corasick",
-        "time": "O(m) per word of length m, expected in Python",
-        "space": "O(S) for S distinct prefixes with a fixed alphabet",
+        "time": "O(m) for a word of length m, expected in Python",
+        "space": "O(S) nodes for S distinct prefixes, plus O(m) recursive frames",
         "keywords": [
           "prefix tree",
           "dictionary",
