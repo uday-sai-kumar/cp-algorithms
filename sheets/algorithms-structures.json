@@ -1,0 +1,448 @@
+[
+  {
+    "id": "net-traversal",
+    "title": "Graph traversal and ordering",
+    "cards": [
+      {
+        "id": "net-bfs",
+        "title": "Breadth-first search",
+        "purpose": "Find shortest edge counts from one source in an unweighted graph.",
+        "cpp": "#include <queue>\n#include <vector>\nstd::vector<int> bfs(const std::vector<std::vector<int>>& g, int s) {\n    std::vector<int> d(g.size(), -1);\n    std::queue<int> q;\n    d[s] = 0;\n    q.push(s);\n    while (!q.empty()) {\n        int u = q.front();\n        q.pop();\n        for (int v : g[u]) {\n            if (d[v] != -1) continue;\n            d[v] = d[u] + 1;\n            q.push(v);\n        }\n    }\n    return d;\n}\n",
+        "python": "from collections import deque\n\ndef bfs(g, s):\n    d = [-1] * len(g)\n    d[s] = 0\n    q = deque([s])\n    while q:\n        u = q.popleft()\n        for v in g[u]:\n            if d[v] == -1:\n                d[v] = d[u] + 1\n                q.append(v)\n    return d\n",
+        "note": "Use zero-based adjacency lists and a valid source. Mark distances when enqueuing. An unreachable vertex keeps distance −1.",
+        "topic": "graph-bfs",
+        "time": "O(V + E)",
+        "space": "O(V) auxiliary space",
+        "keywords": [
+          "queue",
+          "unweighted shortest path"
+        ]
+      },
+      {
+        "id": "net-dfs",
+        "title": "Depth-first search",
+        "purpose": "Visit reachable vertices in preorder with explicit frames or recursion.",
+        "cpp": "#include <cstddef>\n#include <utility>\n#include <vector>\nstd::vector<int> dfs(const std::vector<std::vector<int>>& g,\n                     int s, bool recursive = false) {\n    std::vector<int> order{s};\n    std::vector<bool> seen(g.size());\n    seen[s] = true;\n    if (recursive) {\n        auto visit = [&](auto&& self, int u) -> void {\n            for (int v : g[u]) {\n                if (seen[v]) continue;\n                seen[v] = true;\n                order.push_back(v);\n                self(self, v);\n            }\n        };\n        visit(visit, s);\n    } else {  // Iterative frames retain the next edge.\n        std::vector<std::pair<int, std::size_t>> stack{{s, 0}};\n        while (!stack.empty()) {\n            auto& [u, i] = stack.back();\n            if (i == g[u].size()) {\n                stack.pop_back();\n                continue;\n            }\n            int v = g[u][i++];\n            if (seen[v]) continue;\n            seen[v] = true;\n            order.push_back(v);\n            stack.emplace_back(v, 0);\n        }\n    }\n    return order;\n}\n",
+        "python": "def dfs(g, s, recursive=False):\n    order = [s]\n    seen = {s}\n    if recursive:\n        def visit(u):\n            for v in g[u]:\n                if v not in seen:\n                    seen.add(v)\n                    order.append(v)\n                    visit(v)\n        visit(s)\n    else:  # Iterative frames retain each neighbor iterator.\n        stack = [iter(g[s])]\n        while stack:\n            v = next(stack[-1], None)\n            if v is None:\n                stack.pop()\n            elif v not in seen:\n                seen.add(v)\n                order.append(v)\n                stack.append(iter(g[v]))\n    return order\n",
+        "note": "Both versions honor adjacency order. Use the iterative version when a long path could exceed the call-stack limit.",
+        "topic": "graph-dfs",
+        "time": "O(V + E)",
+        "space": "O(V) auxiliary space",
+        "keywords": [
+          "explicit stack",
+          "recursion",
+          "reachability"
+        ]
+      },
+      {
+        "id": "net-topological",
+        "title": "Kahn topological sort",
+        "purpose": "Order dependencies in a directed acyclic graph and detect a cycle.",
+        "cpp": "#include <cstddef>\n#include <optional>\n#include <vector>\nstd::optional<std::vector<int>>\ntopological(const std::vector<std::vector<int>>& g) {\n    std::vector<int> indegree(g.size()), order;\n    for (const auto& row : g)\n        for (int v : row) ++indegree[v];\n    for (int u = 0; u < static_cast<int>(g.size()); ++u)\n        if (indegree[u] == 0) order.push_back(u);\n    for (std::size_t i = 0; i < order.size(); ++i)\n        for (int v : g[order[i]])\n            if (--indegree[v] == 0) order.push_back(v);\n    if (order.size() != g.size()) return std::nullopt;\n    return order;\n}\n",
+        "python": "def topological(g):\n    indegree = [0] * len(g)\n    for row in g:\n        for v in row:\n            indegree[v] += 1\n    order = [u for u, d in enumerate(indegree) if d == 0]\n    for u in order:  # This list is also the queue.\n        for v in g[u]:\n            indegree[v] -= 1\n            if indegree[v] == 0:\n                order.append(v)\n    return order if len(order) == len(g) else None\n",
+        "note": "Count incoming edges, including duplicates. A cycle leaves unprocessed vertices. C++ vertex counts and indegrees fit int.",
+        "topic": "graph-topological-sort",
+        "time": "O(V + E)",
+        "space": "O(V) auxiliary space",
+        "keywords": [
+          "DAG",
+          "indegree",
+          "dependency"
+        ]
+      },
+      {
+        "id": "net-scc",
+        "title": "Kosaraju strongly connected components",
+        "purpose": "Partition a directed graph into classes of mutually reachable vertices.",
+        "cpp": "#include <algorithm>\n#include <vector>\nstd::vector<std::vector<int>>\nscc(const std::vector<std::vector<int>>& g) {\n    int n = static_cast<int>(g.size());\n    std::vector<std::vector<int>> rev(n), groups;\n    std::vector<int> order;\n    std::vector<bool> seen(n);\n    for (int u = 0; u < n; ++u)\n        for (int v : g[u]) rev[v].push_back(u);\n    auto dfs = [&](auto&& self, const auto& graph, int u,\n                   std::vector<int>& output) -> void {\n        seen[u] = true;\n        for (int v : graph[u])\n            if (!seen[v]) self(self, graph, v, output);\n        output.push_back(u);\n    };\n    for (int u = 0; u < n; ++u)\n        if (!seen[u]) dfs(dfs, g, u, order);\n    std::fill(seen.begin(), seen.end(), false);\n    for (auto it = order.rbegin(); it != order.rend(); ++it)\n        if (!seen[*it]) dfs(dfs, rev, *it, groups.emplace_back());\n    return groups;\n}\n",
+        "python": "def scc(g):\n    n = len(g)\n    rev = [[] for _ in g]\n    for u, row in enumerate(g):\n        for v in row:\n            rev[v].append(u)\n    seen = [False] * n\n\n    def dfs(graph, u, out):\n        seen[u] = True\n        for v in graph[u]:\n            if not seen[v]:\n                dfs(graph, v, out)\n        out.append(u)\n\n    order = []\n    for u in range(n):\n        if not seen[u]:\n            dfs(g, u, order)\n    seen = [False] * n\n    groups = []\n    for u in reversed(order):\n        if not seen[u]:\n            groups.append([])\n            dfs(rev, u, groups[-1])\n    return groups\n",
+        "note": "Record finish order in the original graph, then search the transpose in reverse finish order. Both passes can reach O(V) recursion depth.",
+        "topic": "graph-scc",
+        "time": "O(V + E)",
+        "space": "O(V + E) auxiliary space including transpose",
+        "keywords": [
+          "SCC",
+          "transpose",
+          "finish time"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "net-shortest-paths",
+    "title": "Weighted shortest paths",
+    "cards": [
+      {
+        "id": "net-zero-one",
+        "title": "0–1 BFS",
+        "purpose": "Find distances from one source when every edge weighs zero or one.",
+        "cpp": "#include <deque>\n#include <utility>\n#include <vector>\nstd::vector<int>\nzero_one(const std::vector<std::vector<std::pair<int, int>>>& g,\n         int s) {\n    std::vector<int> d(g.size(), static_cast<int>(g.size()));\n    std::deque<std::pair<int, int>> q{{0, s}};\n    d[s] = 0;\n    while (!q.empty()) {\n        auto [du, u] = q.front();\n        q.pop_front();\n        if (du != d[u]) continue;\n        for (auto [v, w] : g[u]) {\n            int nd = du + w;\n            if (nd >= d[v]) continue;\n            d[v] = nd;\n            if (w == 0) q.emplace_front(nd, v);\n            else q.emplace_back(nd, v);\n        }\n    }\n    return d;\n}\n",
+        "python": "from collections import deque\n\ndef zero_one(g, s):\n    d = [len(g)] * len(g)\n    d[s] = 0\n    q = deque([(0, s)])\n    while q:\n        du, u = q.popleft()\n        if du != d[u]:\n            continue\n        for v, w in g[u]:\n            nd = du + w\n            if nd < d[v]:\n                d[v] = nd\n                if w == 0:\n                    q.appendleft((nd, v))\n                else:\n                    q.append((nd, v))\n    return d\n",
+        "note": "Adjacency entries are (neighbor, weight). Push zero-weight improvements to the front. Distance V is the unreachable sentinel.",
+        "topic": "graph-zero-one-bfs",
+        "time": "O(V + E)",
+        "space": "O(V) auxiliary space",
+        "keywords": [
+          "deque",
+          "binary weights"
+        ]
+      },
+      {
+        "id": "net-dijkstra",
+        "title": "Heap Dijkstra",
+        "purpose": "Find distances from one source in a sparse graph with nonnegative edge weights.",
+        "cpp": "#include <functional>\n#include <queue>\n#include <utility>\n#include <vector>\nusing CostEdge = std::pair<int, long long>;\nstd::vector<long long>\ndijkstra(const std::vector<std::vector<CostEdge>>& g, int s) {\n    constexpr long long inf = 1LL << 62;\n    using State = std::pair<long long, int>;\n    std::vector<long long> d(g.size(), inf);\n    std::priority_queue<State, std::vector<State>,\n                        std::greater<State>> heap;\n    heap.emplace(0, s);\n    d[s] = 0;\n    while (!heap.empty()) {\n        auto [du, u] = heap.top();\n        heap.pop();\n        if (du != d[u]) continue;\n        for (auto [v, w] : g[u]) {\n            if (w >= inf - du || du + w >= d[v]) continue;\n            d[v] = du + w;\n            heap.emplace(d[v], v);\n        }\n    }\n    return d;\n}\n",
+        "python": "from heapq import heappop, heappush\nfrom math import inf\n\ndef dijkstra(g, s):\n    d = [inf] * len(g)\n    d[s] = 0\n    heap = [(0, s)]\n    while heap:\n        du, u = heappop(heap)\n        if du != d[u]:\n            continue\n        for v, w in g[u]:\n            nd = du + w\n            if nd < d[v]:\n                d[v] = nd\n                heappush(heap, (nd, v))\n    return d\n",
+        "note": "Adjacency entries are (neighbor, weight). Ignore stale heap entries. C++ finite answers must be below 2^62. Its guard avoids adding beyond that sentinel.",
+        "topic": "graph-dijkstra",
+        "time": "O(V + E log(E + 1))",
+        "space": "O(V + E) auxiliary space for the lazy heap",
+        "keywords": [
+          "SSSP",
+          "priority queue",
+          "min heap"
+        ]
+      },
+      {
+        "id": "net-bellman-ford",
+        "title": "Bellman–Ford",
+        "purpose": "Find single-source distances with negative edges and detect a reachable negative cycle.",
+        "cpp": "#include <optional>\n#include <tuple>\n#include <utility>\n#include <vector>\nauto bellman_ford(int n, int s,\n                  const std::vector<std::tuple<int, int, long long>>& edges) {\n    std::vector<std::optional<long long>> d(n);\n    d[s] = 0;\n    for (int pass = 0; pass < n; ++pass) {\n        bool changed = false;\n        for (auto [u, v, w] : edges) {\n            if (!d[u]) continue;\n            long long nd = *d[u] + w;\n            if (!d[v] || nd < *d[v]) {\n                d[v] = nd;\n                changed = true;\n            }\n        }\n        if (!changed) return std::pair{std::move(d), false};\n    }\n    return std::pair{std::move(d), true};\n}\n",
+        "python": "def bellman_ford(n, s, edges):\n    d = [None] * n\n    d[s] = 0\n    for _ in range(n):\n        changed = False\n        for u, v, w in edges:\n            if d[u] is None:\n                continue\n            nd = d[u] + w\n            if d[v] is None or nd < d[v]:\n                d[v] = nd\n                changed = True\n        if not changed:\n            return d, False\n    return d, True\n",
+        "note": "Use a reusable edge list with tuples (from, to, weight). An update in pass V signals a reachable negative cycle. Treat distances affected by such a cycle as provisional. All C++ additions must fit long long.",
+        "topic": "graph-bellman-ford",
+        "time": "O(V + VE) worst-case",
+        "space": "O(V) auxiliary space",
+        "keywords": [
+          "SSSP",
+          "negative edges",
+          "negative cycle"
+        ]
+      },
+      {
+        "id": "net-floyd",
+        "title": "Floyd–Warshall",
+        "purpose": "Compute all-pairs distances on a small graph, including graphs with negative edges.",
+        "cpp": "#include <cstddef>\n#include <algorithm>\n#include <vector>\nvoid floyd(std::vector<std::vector<long long>>& d) {\n    constexpr long long inf = 1LL << 62;\n    for (std::size_t k = 0; k < d.size(); ++k)\n        for (std::size_t i = 0; i < d.size(); ++i) {\n            if (d[i][k] == inf) continue;\n            for (std::size_t j = 0; j < d.size(); ++j) {\n                if (d[k][j] == inf) continue;\n                d[i][j] = std::min(d[i][j], d[i][k] + d[k][j]);\n            }\n        }\n}\n",
+        "python": "from math import inf\n\ndef floyd(d):\n    n = len(d)\n    for k in range(n):\n        for i in range(n):\n            if d[i][k] == inf:\n                continue\n            for j in range(n):\n                if d[k][j] != inf:\n                    d[i][j] = min(d[i][j], d[i][k] + d[k][j])\n",
+        "note": "Initialize the diagonal to zero, missing edges to infinity, and keep the minimum among parallel edges and diagonal entries. C++ uses 2^62 as infinity. Bound finite sums to (−2^62, 2^62). A negative diagonal after the loop signals a negative cycle. Paths through that cycle have no finite minimum.",
+        "topic": "graph-floyd-warshall",
+        "time": "O(V³)",
+        "space": "O(1) auxiliary space beyond the V × V distance matrix",
+        "keywords": [
+          "APSP",
+          "matrix",
+          "intermediate vertices"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "net-trees-flow",
+    "title": "Trees, spanning forests, flow and matching",
+    "cards": [
+      {
+        "id": "net-kruskal",
+        "title": "Kruskal spanning forest",
+        "purpose": "Find a minimum spanning tree in a connected weighted graph or a forest in a disconnected one.",
+        "cpp": "#include <algorithm>\n#include <numeric>\n#include <tuple>\n#include <utility>\n#include <vector>\nlong long kruskal(int n, std::vector<std::tuple<long long, int, int>> edges) {\n    std::sort(edges.begin(), edges.end());\n    std::vector<int> p(n), size(n, 1);\n    std::iota(p.begin(), p.end(), 0);\n    auto root = [&](int v) {\n        while (v != p[v]) {\n            p[v] = p[p[v]];\n            v = p[v];\n        }\n        return v;\n    };\n    long long total = 0;\n    for (auto [weight, u, v] : edges) {\n        u = root(u);\n        v = root(v);\n        if (u == v) continue;\n        if (size[u] < size[v]) std::swap(u, v);\n        p[v] = u;\n        size[u] += size[v];\n        total += weight;\n    }\n    return total;\n}\n",
+        "python": "def kruskal(n, edges):\n    parent = list(range(n))\n    size = [1] * n\n\n    def root(v):\n        while v != parent[v]:\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        return v\n\n    total = 0\n    for weight, u, v in sorted(edges):\n        u, v = root(u), root(v)\n        if u == v:\n            continue\n        if size[u] < size[v]:\n            u, v = v, u\n        parent[v] = u\n        size[u] += size[v]\n        total += weight\n    return total\n",
+        "note": "Use undirected edges (weight, u, v). Select an edge only when it joins two components. A connected n-vertex input selects n − 1 edges. The C++ total fits long long.",
+        "topic": "graph-kruskal",
+        "time": "O(V + E log(E + 1) + E α(V))",
+        "space": "O(V + E) auxiliary space including the edge copy",
+        "keywords": [
+          "MST",
+          "spanning tree",
+          "edge sorting"
+        ]
+      },
+      {
+        "id": "net-lca",
+        "title": "Binary lifting LCA",
+        "purpose": "Preprocess a rooted tree to answer many lowest-common-ancestor queries.",
+        "cpp": "#include <cstddef>\n#include <bit>\n#include <utility>\n#include <vector>\nstruct Lca {\n    std::vector<int> depth;\n    std::vector<std::vector<int>> up;\n    Lca(const std::vector<std::vector<int>>& g, int root)\n        : depth(g.size()), up(std::bit_width(g.size()),\n                              std::vector<int>(g.size(), -1)) {\n        std::vector<int> order{root};\n        up[0][root] = root;\n        for (std::size_t i = 0; i < order.size(); ++i) {\n            int u = order[i];\n            for (int v : g[u]) {\n                if (up[0][v] != -1) continue;\n                up[0][v] = u;\n                depth[v] = depth[u] + 1;\n                order.push_back(v);\n            }\n        }\n        for (std::size_t k = 1; k < up.size(); ++k)\n            for (int u : order)\n                up[k][u] = up[k - 1][up[k - 1][u]];\n    }\n    int query(int a, int b) const {\n        if (depth[a] < depth[b]) std::swap(a, b);\n        unsigned diff = depth[a] - depth[b];\n        for (std::size_t k = 0; diff != 0; ++k, diff >>= 1)\n            if (diff & 1U) a = up[k][a];\n        if (a == b) return a;\n        for (std::size_t k = up.size(); k-- > 0;)\n            if (up[k][a] != up[k][b]) {\n                a = up[k][a];\n                b = up[k][b];\n            }\n        return up[0][a];\n    }\n};\n",
+        "python": "def build_lca(g, root):\n    n = len(g)\n    depth = [0] * n\n    parent = [-1] * n\n    parent[root] = root\n    order = [root]\n    for u in order:\n        for v in g[u]:\n            if parent[v] == -1:\n                parent[v] = u\n                depth[v] = depth[u] + 1\n                order.append(v)\n    up = [parent]\n    for _ in range(1, n.bit_length()):\n        prev = up[-1]\n        up.append([prev[prev[u]] for u in range(n)])\n\n    def query(a, b):\n        if depth[a] < depth[b]:\n            a, b = b, a\n        diff = depth[a] - depth[b]\n        for k, jump in enumerate(up):\n            if diff >> k & 1:\n                a = jump[a]\n        if a == b:\n            return a\n        for jump in reversed(up):\n            if jump[a] != jump[b]:\n                a, b = jump[a], jump[b]\n        return parent[a]\n\n    return query\n",
+        "note": "Use a connected, nonempty undirected tree. The root is its own ancestor. Lift the deeper vertex first, then lift both from the largest power down.",
+        "topic": "graph-lca",
+        "time": "O(V log V) build, O(log V) per query",
+        "space": "O(V log V) ancestor table",
+        "keywords": [
+          "ancestors",
+          "rooted tree",
+          "jump table"
+        ]
+      },
+      {
+        "id": "net-dinic",
+        "title": "Dinic maximum flow",
+        "purpose": "Find maximum integral flow and identify the source side of a minimum cut.",
+        "cpp": "#include \"graph/flow.hpp\"\n#include <tuple>\n#include <utility>\n#include <vector>\nauto max_flow_cut(int n, int s, int t,\n                  const std::vector<std::tuple<int, int, long long>>& edges) {\n    cp::Dinic network(n);\n    for (auto [u, v, capacity] : edges)\n        network.add_edge(u, v, capacity);\n    auto value = network.max_flow(s, t);\n    return std::pair{value, network.min_cut_reachable(s)};\n}\n",
+        "python": "from graph_algorithms.flow import Dinic\n\ndef max_flow_cut(n, s, t, edges):\n    network = Dinic(n)\n    for u, v, capacity in edges:\n        network.add_edge(u, v, capacity)\n    value = network.max_flow(s, t)\n    return value, network.min_cut_reachable(s)\n",
+        "note": "Uses the linked repository implementation. Compile with -Icpp or set PYTHONPATH=python. Add directed edges with nonnegative capacities and distinct terminals. The C++ total fits long long.",
+        "topic": "graph-dinic",
+        "time": "O(V²E) worst-case flow",
+        "space": "O(V + E) residual network and work space",
+        "keywords": [
+          "residual network",
+          "min cut",
+          "capacity"
+        ]
+      },
+      {
+        "id": "net-kuhn",
+        "title": "Kuhn bipartite matching",
+        "purpose": "Match as many left vertices as possible to distinct right vertices.",
+        "cpp": "#include <vector>\nstd::vector<int> kuhn(const std::vector<std::vector<int>>& g, int right) {\n    std::vector<int> match(right, -1), seen(right, -1);\n    auto augment = [&](auto&& self, int u, int stamp) -> bool {\n        for (int v : g[u]) {\n            if (seen[v] == stamp) continue;\n            seen[v] = stamp;\n            if (match[v] == -1 || self(self, match[v], stamp)) {\n                match[v] = u;\n                return true;\n            }\n        }\n        return false;\n    };\n    for (int u = 0; u < static_cast<int>(g.size()); ++u)\n        augment(augment, u, u);\n    return match;\n}\n",
+        "python": "def kuhn(g, right):\n    match = [-1] * right\n    seen = [-1] * right\n\n    def augment(u, stamp):\n        for v in g[u]:\n            if seen[v] == stamp:\n                continue\n            seen[v] = stamp\n            if match[v] == -1 or augment(match[v], stamp):\n                match[v] = u\n                return True\n        return False\n\n    for u in range(len(g)):\n        augment(u, u)\n    return match\n",
+        "note": "Use one right-neighbor list per left vertex. Check a right vertex at most once per augmentation. The result maps right to left, with −1 for unmatched. Use the linked stack implementation for deep paths.",
+        "topic": "graph-bipartite-matching",
+        "time": "O(R + L(E + 1)) worst-case",
+        "space": "O(L + R) auxiliary space including recursion",
+        "keywords": [
+          "augmenting path",
+          "left partition",
+          "right partition"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ds-range-connectivity",
+    "title": "Connectivity and range data structures",
+    "cards": [
+      {
+        "id": "ds-union-find",
+        "title": "Disjoint-set union",
+        "purpose": "Maintain connected components as edges are added.",
+        "cpp": "#include <numeric>\n#include <utility>\n#include <vector>\nstruct Dsu {\n    std::vector<int> parent, size;\n    explicit Dsu(int n) : parent(n), size(n, 1) {\n        std::iota(parent.begin(), parent.end(), 0);\n    }\n    int root(int v) {\n        while (v != parent[v]) {\n            parent[v] = parent[parent[v]];\n            v = parent[v];\n        }\n        return v;\n    }\n    bool join(int a, int b) {\n        a = root(a);\n        b = root(b);\n        if (a == b) return false;\n        if (size[a] < size[b]) std::swap(a, b);\n        parent[b] = a;\n        size[a] += size[b];\n        return true;\n    }\n};\n",
+        "python": "class Dsu:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def root(self, v):\n        while v != self.parent[v]:\n            self.parent[v] = self.parent[self.parent[v]]\n            v = self.parent[v]\n        return v\n\n    def join(self, a, b):\n        a, b = self.root(a), self.root(b)\n        if a == b:\n            return False\n        if self.size[a] < self.size[b]:\n            a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True\n",
+        "note": "Use path halving and union by size. A failed join means the vertices are already in the same component.",
+        "topic": "disjoint_set",
+        "time": "O(n) setup, amortized O(α(n)) per operation",
+        "space": "O(n) storage",
+        "keywords": [
+          "DSU",
+          "union find",
+          "path compression"
+        ]
+      },
+      {
+        "id": "ds-prefix-sum",
+        "title": "Prefix sums",
+        "purpose": "Answer range-sum queries on an immutable array.",
+        "cpp": "#include <cstddef>\n#include <vector>\nstd::vector<long long> prefix(const std::vector<long long>& a) {\n    std::vector<long long> p(a.size() + 1);\n    for (std::size_t i = 0; i < a.size(); ++i) p[i + 1] = p[i] + a[i];\n    return p;\n}\nlong long range_sum(const std::vector<long long>& p, std::size_t l,\n                    std::size_t r) {\n    return p[r] - p[l];\n}\n",
+        "python": "from itertools import accumulate\n\ndef prefix(a):\n    return list(accumulate(a, initial=0))\n\ndef range_sum(p, l, r):\n    return p[r] - p[l]\n",
+        "note": "Use zero-based half-open ranges [l, r) with p[0] = 0. The linked Fenwick tree supports updates. C++ prefix sums and differences fit long long.",
+        "topic": "fenwick",
+        "time": "O(n) build, O(1) per query",
+        "space": "O(n) storage",
+        "keywords": [
+          "prefix array",
+          "static sum"
+        ]
+      },
+      {
+        "id": "ds-difference",
+        "title": "Difference array",
+        "purpose": "Batch additions to ranges, then recover every final value once.",
+        "cpp": "#include <cstddef>\n#include <vector>\nvoid add_range(std::vector<long long>& delta, std::size_t l,\n               std::size_t r, long long change) {\n    delta[l] += change;\n    delta[r] -= change;\n}\nstd::vector<long long> materialize(const std::vector<long long>& delta) {\n    // Allocate delta with n + 1 zeroes before applying updates.\n    std::vector<long long> values(delta.size() - 1);\n    long long running = 0;\n    for (std::size_t i = 0; i < values.size(); ++i) {\n        running += delta[i];\n        values[i] = running;\n    }\n    return values;\n}\n",
+        "python": "def add_range(delta, l, r, change):\n    delta[l] += change\n    delta[r] -= change\n\ndef materialize(delta):\n    # Allocate delta = [0] * (n + 1) before applying updates.\n    values = []\n    running = 0\n    for i in range(len(delta) - 1):\n        running += delta[i]\n        values.append(running)\n    return values\n",
+        "note": "Start from an all-zero array. Add at l and subtract at r for a half-open update [l, r), with an extra slot at n. Use the linked Fenwick tree when updates must interleave with queries. C++ intermediate sums fit long long.",
+        "topic": "fenwick",
+        "time": "O(1) per update, O(n) materialization",
+        "space": "O(n) storage",
+        "keywords": [
+          "range addition",
+          "offline updates",
+          "prefix scan"
+        ]
+      },
+      {
+        "id": "ds-fenwick-sum",
+        "title": "Fenwick tree",
+        "purpose": "Maintain range sums with point additions.",
+        "cpp": "#include <cstddef>\n#include <vector>\nstruct Fenwick {\n    std::vector<long long> bit;\n    explicit Fenwick(std::size_t n) : bit(n + 1) {}\n    void add(std::size_t p, long long delta) {\n        for (std::size_t i = p + 1; i < bit.size(); i += i & -i)\n            bit[i] += delta;\n    }\n    long long prefix(std::size_t r) const {\n        long long sum = 0;\n        for (std::size_t i = r; i > 0; i -= i & -i) sum += bit[i];\n        return sum;\n    }\n    long long query(std::size_t l, std::size_t r) const {\n        return prefix(r) - prefix(l);\n    }\n};\n",
+        "python": "class Fenwick:\n    def __init__(self, n):\n        self.bit = [0] * (n + 1)\n\n    def add(self, p, delta):\n        i = p + 1\n        while i < len(self.bit):\n            self.bit[i] += delta\n            i += i & -i\n\n    def prefix(self, r):\n        total = 0\n        while r:\n            total += self.bit[r]\n            r -= r & -r\n        return total\n\n    def query(self, l, r):\n        return self.prefix(r) - self.prefix(l)\n",
+        "note": "The public indices are zero-based. Internally use one-based indices to walk by the lowest set bit. prefix(r) covers [0, r). C++ sums fit long long.",
+        "topic": "fenwick",
+        "time": "O(n) empty initialization, O(log n) per update or query",
+        "space": "O(n) storage",
+        "keywords": [
+          "BIT",
+          "lowbit",
+          "binary indexed tree"
+        ]
+      },
+      {
+        "id": "ds-segment-sum",
+        "title": "Iterative segment tree",
+        "purpose": "Maintain range sums under point assignment.",
+        "cpp": "#include <algorithm>\n#include <bit>\n#include <cstddef>\n#include <vector>\nstruct SegmentSum {\n    std::size_t n;\n    std::vector<long long> t;\n    explicit SegmentSum(const std::vector<long long>& a)\n        : n(std::bit_ceil(a.size())), t(2 * n) {\n        std::copy(a.begin(), a.end(), t.begin() + n);\n        for (std::size_t p = n; --p > 0;) t[p] = t[2 * p] + t[2 * p + 1];\n    }\n    void assign(std::size_t p, long long value) {\n        p += n;\n        t[p] = value;\n        for (p /= 2; p; p /= 2) t[p] = t[2 * p] + t[2 * p + 1];\n    }\n    long long query(std::size_t l, std::size_t r) const {\n        long long sum = 0;\n        for (l += n, r += n; l < r; l /= 2, r /= 2) {\n            if (l & 1) sum += t[l++];\n            if (r & 1) sum += t[--r];\n        }\n        return sum;\n    }\n};\n",
+        "python": "class SegmentSum:\n    def __init__(self, a):\n        self.n = 1 << (max(1, len(a)) - 1).bit_length()\n        self.t = [0] * (2 * self.n)\n        self.t[self.n:self.n + len(a)] = a\n        for p in range(self.n - 1, 0, -1):\n            self.t[p] = self.t[2*p] + self.t[2*p+1]\n\n    def assign(self, p, value):\n        p += self.n\n        self.t[p] = value\n        p //= 2\n        while p:\n            self.t[p] = self.t[2*p] + self.t[2*p+1]\n            p //= 2\n\n    def query(self, l, r):\n        l, r = l + self.n, r + self.n\n        total = 0\n        while l < r:\n            if l & 1:\n                total += self.t[l]\n                l += 1\n            if r & 1:\n                r -= 1\n                total += self.t[r]\n            l, r = l // 2, r // 2\n        return total\n",
+        "note": "Pad up to a power of two and maintain the sum of each node's children. Queries use [l, r). C++ sums fit long long.",
+        "topic": "segment_tree",
+        "time": "O(n) build, O(log n) per assignment or query",
+        "space": "O(n) storage",
+        "keywords": [
+          "point assignment",
+          "half-open",
+          "range sum"
+        ]
+      },
+      {
+        "id": "ds-sparse-min",
+        "title": "Sparse table RMQ",
+        "purpose": "Answer many range-minimum queries without updates.",
+        "cpp": "#include <algorithm>\n#include <bit>\n#include <cstddef>\n#include <utility>\n#include <vector>\nauto sparse_min(const std::vector<int>& a) {\n    std::vector<std::vector<int>> st{a};\n    for (std::size_t half = 1; half <= a.size() / 2; half *= 2) {\n        std::vector<int> row(a.size() - 2 * half + 1);\n        const auto& prev = st.back();\n        for (std::size_t i = 0; i < row.size(); ++i)\n            row[i] = std::min(prev[i], prev[i + half]);\n        st.push_back(std::move(row));\n    }\n    return st;\n}\nint rmq(const std::vector<std::vector<int>>& st,\n        std::size_t l, std::size_t r) {\n    int k = std::bit_width(r - l) - 1;\n    std::size_t width = std::size_t{1} << k;\n    return std::min(st[k][l], st[k][r - width]);\n}\n",
+        "python": "def sparse_min(a):\n    st = [list(a)]\n    half = 1\n    while 2 * half <= len(a):\n        prev = st[-1]\n        st.append([min(prev[i], prev[i + half])\n                   for i in range(len(a) - 2 * half + 1)])\n        half *= 2\n    return st\n\ndef rmq(st, l, r):\n    k = (r - l).bit_length() - 1\n    width = 1 << k\n    return min(st[k][l], st[k][r - width])\n",
+        "note": "A query [l, r) must be nonempty. Take the minimum of two length-2^k blocks that cover the query. The overlap is safe for minimum.",
+        "topic": "sparse_table",
+        "time": "O(n log n) build, O(1) per query",
+        "space": "O(n log n) storage",
+        "keywords": [
+          "idempotent",
+          "static RMQ",
+          "range minimum"
+        ]
+      },
+      {
+        "id": "ds-monotone-deque",
+        "title": "Monotonic deque",
+        "purpose": "Find the minimum of each fixed-width sliding window in one pass.",
+        "cpp": "#include <deque>\n#include <vector>\nstd::vector<int> window_min(const std::vector<int>& a, int k) {\n    std::deque<int> q;\n    std::vector<int> out;\n    for (int i = 0; i < static_cast<int>(a.size()); ++i) {\n        while (!q.empty() && q.front() <= i - k) q.pop_front();\n        while (!q.empty() && a[q.back()] >= a[i]) q.pop_back();\n        q.push_back(i);\n        if (i + 1 >= k) out.push_back(a[q.front()]);\n    }\n    return out;\n}\n",
+        "python": "from collections import deque\n\ndef window_min(a, k):\n    q = deque()\n    out = []\n    for i, value in enumerate(a):\n        while q and q[0] <= i - k:\n            q.popleft()\n        while q and a[q[-1]] >= value:\n            q.pop()\n        q.append(i)\n        if i + 1 >= k:\n            out.append(a[q[0]])\n    return out\n",
+        "note": "Require 1 ≤ k ≤ n. Store indices, expire from the front, and remove dominated values from the back. The linked topic also shows a two-stack minimum queue.",
+        "topic": "min_queue",
+        "time": "O(n)",
+        "space": "O(k) auxiliary space excluding output",
+        "keywords": [
+          "sliding minimum",
+          "fixed window",
+          "dominance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dp-fundamentals",
+    "title": "Dynamic programming essentials",
+    "cards": [
+      {
+        "id": "dp-knapsack-zero-one",
+        "title": "0–1 knapsack",
+        "purpose": "Maximize value with indivisible items under a capacity bound.",
+        "cpp": "#include <cstddef>\n#include <algorithm>\n#include <utility>\n#include <vector>\nlong long knapsack(int capacity, const std::vector<std::pair<int, long long>>& items) {\n    std::vector<long long> best(static_cast<std::size_t>(capacity) + 1);\n    for (auto [weight, value] : items)\n        for (int w = capacity; w >= weight; --w)\n            best[w] = std::max(best[w], best[w - weight] + value);\n    return best[capacity];\n}\n",
+        "python": "def knapsack(capacity, items):\n    best = [0] * (capacity + 1)\n    for weight, value in items:\n        for w in range(capacity, weight - 1, -1):\n            best[w] = max(best[w], best[w - weight] + value)\n    return best[capacity]\n",
+        "note": "Items are (weight, value), with positive integer weights. Iterate capacities downward so each item is used at most once. C++ values and sums fit long long.",
+        "topic": "knapsack",
+        "time": "O(nW) for n items and capacity W",
+        "space": "O(W) storage",
+        "keywords": [
+          "capacity",
+          "descending updates"
+        ]
+      },
+      {
+        "id": "dp-lis-length",
+        "title": "Longest increasing subsequence",
+        "purpose": "Compute the length of a strictly increasing subsequence.",
+        "cpp": "#include <cstddef>\n#include <algorithm>\n#include <vector>\nstd::size_t lis_length(const std::vector<int>& a) {\n    std::vector<int> tails;\n    for (int x : a) {\n        auto it = std::lower_bound(tails.begin(), tails.end(), x);\n        if (it == tails.end()) tails.push_back(x);\n        else *it = x;\n    }\n    return tails.size();\n}\n",
+        "python": "from bisect import bisect_left\n\ndef lis_length(a):\n    tails = []\n    for x in a:\n        i = bisect_left(tails, x)\n        if i == len(tails):\n            tails.append(x)\n        else:\n            tails[i] = x\n    return len(tails)\n",
+        "note": "tails[i] is the smallest known tail for length i + 1. Replace the first tail ≥ x. Use upper_bound or bisect_right for a nondecreasing variant.",
+        "topic": "lis",
+        "time": "O(n log(n + 1))",
+        "space": "O(n) auxiliary space",
+        "keywords": [
+          "patience sorting",
+          "strict subsequence"
+        ]
+      },
+      {
+        "id": "dp-lcs-length",
+        "title": "Longest common subsequence",
+        "purpose": "Compare two sequences and find the longest subsequence shared by both.",
+        "cpp": "#include <algorithm>\n#include <cstddef>\n#include <string_view>\n#include <vector>\nstd::size_t lcs(std::string_view a, std::string_view b) {\n    std::vector<std::size_t> dp(b.size() + 1);\n    for (char x : a) {\n        std::size_t diag = 0;\n        for (std::size_t j = 1; j <= b.size(); ++j) {\n            auto old = dp[j];\n            dp[j] = x == b[j - 1] ? diag + 1 : std::max(dp[j], dp[j - 1]);\n            diag = old;\n        }\n    }\n    return dp.back();\n}\n",
+        "python": "def lcs(a, b):\n    dp = [0] * (len(b) + 1)\n    for x in a:\n        diag = 0\n        for j, y in enumerate(b, 1):\n            old = dp[j]\n            dp[j] = diag + 1 if x == y else max(dp[j], dp[j - 1])\n            diag = old\n    return dp[-1]\n",
+        "note": "Save the previous diagonal before overwriting each cell. Pass the shorter string as b to minimize memory. C++ string_view indexes bytes and Python str indexes code points.",
+        "topic": "sequence_dp",
+        "time": "O((|a| + 1)(|b| + 1))",
+        "space": "O(|b| + 1) storage",
+        "keywords": [
+          "LCS",
+          "rolling row",
+          "two strings"
+        ]
+      },
+      {
+        "id": "dp-dag-longest",
+        "title": "Longest paths in a DAG",
+        "purpose": "Maximize weighted path length from one source in a DAG, even with negative weights.",
+        "cpp": "#include <optional>\n#include <utility>\n#include <vector>\nauto dag_longest(const std::vector<std::vector<std::pair<int, long long>>>& g,\n                 const std::vector<int>& order, int s) {\n    std::vector<std::optional<long long>> d(g.size());\n    d[s] = 0;\n    for (int u : order) {\n        if (!d[u]) continue;\n        for (auto [v, w] : g[u]) {\n            long long nd = *d[u] + w;\n            if (!d[v] || nd > *d[v]) d[v] = nd;\n        }\n    }\n    return d;\n}\n",
+        "python": "def dag_longest(g, order, s):\n    d = [None] * len(g)\n    d[s] = 0\n    for u in order:\n        if d[u] is None:\n            continue\n        for v, w in g[u]:\n            nd = d[u] + w\n            if d[v] is None or nd > d[v]:\n                d[v] = nd\n    return d\n",
+        "note": "Supply a valid topological order, for example from Kahn's algorithm. Process only reachable vertices and relax each edge once. All C++ sums fit long long.",
+        "topic": "graph-topological-sort",
+        "time": "O(V + E) relaxation after topological sort",
+        "space": "O(V) auxiliary space",
+        "keywords": [
+          "topological order",
+          "negative weights",
+          "relaxation"
+        ]
+      },
+      {
+        "id": "dp-profile-tiling",
+        "title": "Domino tiling by profile DP",
+        "purpose": "Count tilings of a rectangle when its narrow side is small.",
+        "cpp": "#include <utility>\n#include <vector>\nint domino_tilings(int h, int w) {\n    if (w > h) std::swap(w, h);\n    constexpr int mod = 1'000'000'007;\n    int states = 1 << w;\n    std::vector<std::vector<int>> next(states);\n    for (int in = 0; in < states; ++in) {\n        auto fill = [&](auto&& self, int c, int out) -> void {\n            if (c == w) {\n                next[in].push_back(out);\n            } else if (in & (1 << c)) {\n                self(self, c + 1, out);\n            } else {\n                self(self, c + 1, out | (1 << c));  // Vertical.\n                if (c + 1 < w && !(in & (1 << (c + 1))))\n                    self(self, c + 2, out);        // Horizontal.\n            }\n        };\n        fill(fill, 0, 0);\n    }\n    std::vector<int> dp(states);\n    dp[0] = 1;\n    for (int r = 0; r < h; ++r) {\n        std::vector<int> row(states);\n        for (int in = 0; in < states; ++in)\n            for (int out : next[in])\n                row[out] = (row[out] + dp[in]) % mod;\n        dp.swap(row);\n    }\n    return dp[0];\n}\n",
+        "python": "def domino_tilings(h, w):\n    if w > h:\n        h, w = w, h\n    mod = 10**9 + 7\n    states = 1 << w\n    transitions = [[] for _ in range(states)]\n\n    def fill(incoming, c, out):\n        if c == w:\n            transitions[incoming].append(out)\n        elif incoming & (1 << c):\n            fill(incoming, c + 1, out)\n        else:\n            fill(incoming, c + 1, out | (1 << c))  # Vertical.\n            if c + 1 < w and not (incoming & (1 << (c + 1))):\n                fill(incoming, c + 2, out)        # Horizontal.\n\n    for incoming in range(states):\n        fill(incoming, 0, 0)\n    dp = [0] * states\n    dp[0] = 1\n    for _ in range(h):\n        row = [0] * states\n        for incoming, choices in enumerate(transitions):\n            for out in choices:\n                row[out] = (row[out] + dp[incoming]) % mod\n        dp = row\n    return dp[0]\n",
+        "note": "Use nonnegative dimensions and a narrow side w of at most about 10. Input bits are occupied from the previous row. Outgoing bits occupy the next row. Accept only final mask zero. Counts are modulo 1,000,000,007.",
+        "topic": "profile_dp",
+        "time": "O((h + w + 1)·3^w) upper bound for h rows",
+        "space": "O(3^w) storage upper bound including mask transitions",
+        "keywords": [
+          "bitmask",
+          "dominoes",
+          "frontier state"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "greedy-scheduling",
+    "title": "Greedy scheduling",
+    "cards": [
+      {
+        "id": "greedy-interval-select",
+        "title": "Unweighted interval scheduling",
+        "purpose": "Select the largest number of nonoverlapping intervals.",
+        "cpp": "#include <algorithm>\n#include <optional>\n#include <utility>\n#include <vector>\nint interval_count(std::vector<std::pair<long long, long long>> intervals) {\n    std::sort(intervals.begin(), intervals.end(),\n              [](const auto& a, const auto& b) { return a.second < b.second; });\n    std::optional<long long> end;\n    int count = 0;\n    for (auto [l, r] : intervals) {\n        if (!end || l >= *end) {\n            end = r;\n            ++count;\n        }\n    }\n    return count;\n}\n",
+        "python": "def interval_count(intervals):\n    end = None\n    count = 0\n    for l, r in sorted(intervals, key=lambda interval: interval[1]):\n        if end is None or l >= end:\n            end = r\n            count += 1\n    return count\n",
+        "note": "Use nonempty half-open intervals (start, end) and pick the earliest end after each selection. Adjacent intervals may touch. Weighted intervals require a different algorithm.",
+        "topic": "misc-scheduling",
+        "time": "O(n log(n + 1))",
+        "space": "O(n) storage including the sorted copy",
+        "keywords": [
+          "earliest finish",
+          "activity selection"
+        ]
+      },
+      {
+        "id": "greedy-deadline-profit",
+        "title": "Unit-time jobs with deadlines",
+        "purpose": "Maximize profit for single-machine jobs that each take one time slot.",
+        "cpp": "#include <cstddef>\n#include <algorithm>\n#include <functional>\n#include <queue>\n#include <utility>\n#include <vector>\nlong long deadline_profit(std::vector<std::pair<int, long long>> jobs) {\n    std::sort(jobs.begin(), jobs.end());\n    std::priority_queue<long long, std::vector<long long>,\n                        std::greater<long long>> keep;\n    for (auto [deadline, profit] : jobs) {\n        if (deadline <= 0 || profit <= 0) continue;\n        keep.push(profit);\n        if (keep.size() > static_cast<std::size_t>(deadline)) keep.pop();\n    }\n    long long total = 0;\n    while (!keep.empty()) {\n        total += keep.top();\n        keep.pop();\n    }\n    return total;\n}\n",
+        "python": "from heapq import heappop, heappush\n\ndef deadline_profit(jobs):\n    keep = []\n    for deadline, profit in sorted(jobs):\n        if deadline <= 0 or profit <= 0:\n            continue\n        heappush(keep, profit)\n        if len(keep) > deadline:\n            heappop(keep)\n    return sum(keep)\n",
+        "note": "Each job is (deadline, profit) and available at time zero. Keep positive profits only. After each deadline, evict the smallest profit when the chosen set is too large. The C++ total fits long long.",
+        "topic": "misc-scheduling",
+        "time": "O(n log(n + 1))",
+        "space": "O(n) storage including the sorted copy and heap",
+        "keywords": [
+          "deadline scheduling",
+          "min heap",
+          "unit jobs"
+        ]
+      }
+    ]
+  }
+]

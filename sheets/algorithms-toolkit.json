@@ -1,0 +1,394 @@
+[
+  {
+    "id": "toolkit-techniques",
+    "title": "Search and sequence techniques",
+    "cards": [
+      {
+        "id": "toolkit-first-true",
+        "title": "First true on a half-open range",
+        "purpose": "Find the smallest feasible value when a predicate changes from false to true.",
+        "cpp": "#include <numeric>\n\nlong long first_true(long long lo, long long hi, const auto& good) {\n    while (lo < hi) {\n        const auto mid = std::midpoint(lo, hi);\n        if (good(mid)) hi = mid;\n        else lo = mid + 1;\n    }\n    return lo;\n}\n\nlong long first_true_rec(long long lo, long long hi, const auto& good) {\n    if (lo == hi) return lo;\n    const auto mid = std::midpoint(lo, hi);\n    if (good(mid)) return first_true_rec(lo, mid, good);\n    return first_true_rec(mid + 1, hi, good);\n}\n",
+        "python": "def first_true(lo, hi, good):\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if good(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo\n\ndef first_true_rec(lo, hi, good):\n    if lo == hi:\n        return lo\n    mid = (lo + hi) // 2\n    if good(mid):\n        return first_true_rec(lo, mid, good)\n    return first_true_rec(mid + 1, hi, good)\n",
+        "note": "Search [lo, hi) with lo ≤ hi. The original hi is the result if every value fails. Use the loop when Python bounds would require too many recursive calls.",
+        "topic": "search",
+        "time": "O(log(N + 1)) predicate calls for N candidates",
+        "space": "O(1) iterative, O(log(N + 1)) recursive",
+        "keywords": [
+          "binary search on answer",
+          "monotone predicate"
+        ]
+      },
+      {
+        "id": "toolkit-sorted-pair",
+        "title": "Two pointers for a sorted pair sum",
+        "purpose": "Test whether two distinct values in ascending order sum to a target.",
+        "cpp": "#include <cstddef>\n#include <vector>\n\nbool two_sum_sorted(const std::vector<long long>& a, long long target) {\n    std::size_t left = 0, right = a.size();\n    while (right - left > 1) {\n        const auto sum = a[left] + a[right - 1];\n        if (sum == target) return true;\n        if (sum < target) ++left;\n        else --right;\n    }\n    return false;\n}\n",
+        "python": "def two_sum_sorted(a, target):\n    left, right = 0, len(a)\n    while right - left > 1:\n        total = a[left] + a[right - 1]\n        if total == target:\n            return True\n        if total < target:\n            left += 1\n        else:\n            right -= 1\n    return False\n",
+        "note": "C++ pair sums must fit long long. Sort first when the input lacks order and retain original indices if needed. The linked sequence reference covers other array scans and selection.",
+        "topic": "misc-sequences",
+        "time": "O(n) on sorted input",
+        "space": "O(1)",
+        "keywords": [
+          "two sum",
+          "sorted array"
+        ]
+      },
+      {
+        "id": "toolkit-window",
+        "title": "Longest nonnegative window at most K",
+        "purpose": "Grow the right edge and shrink the left edge until the sum fits the limit.",
+        "cpp": "#include <algorithm>\n#include <cstddef>\n#include <vector>\n\nstd::size_t longest_window(const std::vector<long long>& a, long long k) {\n    std::size_t left = 0, best = 0;\n    long long sum = 0;\n    for (std::size_t right = 0; right < a.size(); ++right) {\n        sum += a[right];\n        while (sum > k) sum -= a[left++];\n        best = std::max(best, right + 1 - left);\n    }\n    return best;\n}\n",
+        "python": "def longest_window(a, k):\n    left = best = total = 0\n    for right, value in enumerate(a):\n        total += value\n        while total > k:\n            total -= a[left]\n            left += 1\n        best = max(best, right + 1 - left)\n    return best\n",
+        "note": "Requires nonnegative values and k ≥ 0. A sufficient C++ bound is that the whole array sum fits long long. For arbitrary signs, the linked maximum-subarray reference uses a different invariant.",
+        "topic": "misc-sequences",
+        "time": "O(n)",
+        "space": "O(1)",
+        "keywords": [
+          "sliding window",
+          "two pointers"
+        ]
+      },
+      {
+        "id": "toolkit-compress",
+        "title": "Dense ranks by coordinate compression",
+        "purpose": "Replace each coordinate with its zero-based rank while preserving order and equality.",
+        "cpp": "#include <algorithm>\n#include <cstddef>\n#include <vector>\n\nstd::vector<std::size_t> dense_ranks(const std::vector<long long>& a) {\n    auto keys = a;\n    std::sort(keys.begin(), keys.end());\n    keys.erase(std::unique(keys.begin(), keys.end()), keys.end());\n    std::vector<std::size_t> rank;\n    rank.reserve(a.size());\n    for (auto value : a) {\n        auto it = std::lower_bound(keys.begin(), keys.end(), value);\n        rank.push_back(static_cast<std::size_t>(it - keys.begin()));\n    }\n    return rank;\n}\n",
+        "python": "def dense_ranks(a):\n    keys = sorted(set(a))\n    rank = {value: i for i, value in enumerate(keys)}\n    return [rank[value] for value in a]\n",
+        "note": "Python expects a reusable input sequence. Equal values share a rank. Keep the sorted keys to translate ranks back and use original coordinates for distances. Dense ranks directly index the linked Fenwick tree.",
+        "topic": "fenwick",
+        "time": "C++ O(n log n), Python expected O(n + u log u) for u distinct values",
+        "space": "C++ O(n), Python O(u) extra beyond output",
+        "keywords": [
+          "coordinate compression",
+          "discretization"
+        ]
+      },
+      {
+        "id": "toolkit-floyd-cycle",
+        "title": "Floyd cycle entry and length",
+        "purpose": "Find the number of steps before a deterministic orbit repeats and its cycle length.",
+        "cpp": "#include <cstddef>\n#include <utility>\n#include <vector>\n\nstd::pair<std::size_t, std::size_t> cycle_lengths(\n    const std::vector<std::size_t>& next, std::size_t start) {\n    auto slow = next[start], fast = next[next[start]];\n    while (slow != fast) {\n        slow = next[slow];\n        fast = next[next[fast]];\n    }\n    std::size_t tail = 0;\n    for (slow = start; slow != fast; ++tail) {\n        slow = next[slow];\n        fast = next[fast];\n    }\n    std::size_t loop = 1;\n    for (fast = next[slow]; fast != slow; fast = next[fast]) ++loop;\n    return {tail, loop};\n}\n",
+        "python": "def cycle_lengths(next_node, start):\n    slow = next_node[start]\n    fast = next_node[next_node[start]]\n    while slow != fast:\n        slow, fast = next_node[slow], next_node[next_node[fast]]\n    tail = 0\n    slow = start\n    while slow != fast:\n        slow, fast = next_node[slow], next_node[fast]\n        tail += 1\n    loop = 1\n    fast = next_node[slow]\n    while fast != slow:\n        fast = next_node[fast]\n        loop += 1\n    return tail, loop\n",
+        "note": "The start and every encountered successor must be valid indices. A finite successor table guarantees a cycle. A self-loop has length one.",
+        "topic": "misc-cycles",
+        "time": "O(μ + λ) with tail μ and cycle length λ",
+        "space": "O(1)",
+        "keywords": [
+          "tortoise and hare",
+          "functional graph"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "math-foundations",
+    "title": "Number theory and combinatorics",
+    "cards": [
+      {
+        "id": "math-gcd-lcm",
+        "title": "Euclid GCD and checked LCM",
+        "purpose": "Reduce two nonnegative integers by remainders and divide before multiplying for LCM.",
+        "cpp": "#include <cstdint>\n#include <limits>\n#include <optional>\n\nstd::uint64_t gcd_u(std::uint64_t a, std::uint64_t b) {\n    while (b != 0) {\n        const auto r = a % b;\n        a = b;\n        b = r;\n    }\n    return a;\n}\n\nstd::optional<std::uint64_t> lcm_u(std::uint64_t a, std::uint64_t b) {\n    if (a == 0 || b == 0) return 0;\n    const auto q = a / gcd_u(a, b);\n    if (q > std::numeric_limits<std::uint64_t>::max() / b) return std::nullopt;\n    return q * b;\n}\n",
+        "python": "def gcd_u(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\ndef lcm_u(a, b):\n    return a // gcd_u(a, b) * b if a and b else 0\n",
+        "note": "GCD(0, 0) is defined here as zero, and any zero operand gives LCM zero. C++ returns nullopt if the LCM exceeds uint64_t. Python integers grow as needed.",
+        "topic": "euclid",
+        "time": "O(log min(a, b)) remainder steps for positive inputs",
+        "space": "O(1) auxiliary values",
+        "keywords": [
+          "divisibility",
+          "greatest common divisor"
+        ]
+      },
+      {
+        "id": "math-mod-power",
+        "title": "Iterative and recursive modular power",
+        "purpose": "Compute a^e modulo m by squaring residues and consuming one exponent bit per step.",
+        "cpp": "#include <cstdint>\n\nusing u64 = std::uint64_t;\n\nu64 mod_power(u64 a, u64 e, u64 m) {\n    u64 result = 1 % m;\n    a %= m;\n    for (; e; e >>= 1) {\n        if (e & 1) result = result * a % m;\n        a = a * a % m;\n    }\n    return result;\n}\n\nu64 mod_power_rec(u64 a, u64 e, u64 m) {\n    if (e == 0) return 1 % m;\n    const auto half = mod_power_rec(a, e / 2, m);\n    const auto square = half * half % m;\n    return e % 2 ? square * (a % m) % m : square;\n}\n",
+        "python": "def mod_power(a, e, m):\n    result = 1 % m\n    a %= m\n    while e:\n        if e & 1:\n            result = result * a % m\n        a = a * a % m\n        e >>= 1\n    return result\n\ndef mod_power_rec(a, e, m):\n    if e == 0:\n        return 1 % m\n    half = mod_power_rec(a, e // 2, m)\n    square = half * half % m\n    return square * (a % m) % m if e % 2 else square\n",
+        "note": "Require e ≥ 0 and m > 0. C++ multiplication is exact for m ≤ 2^32. Use the linked implementation for larger moduli. Python also supplies pow(a, e, m).",
+        "topic": "modular_power",
+        "time": "O(log(e + 1)) modular multiplications for e > 0",
+        "space": "O(1) iterative, O(log(e + 1)) recursive",
+        "keywords": [
+          "binary exponentiation",
+          "powmod"
+        ]
+      },
+      {
+        "id": "math-spf-sieve",
+        "title": "Linear sieve with smallest prime factors",
+        "purpose": "Precompute primes and the smallest prime factor of every integer through n.",
+        "cpp": "#include <vector>\n\nstd::vector<int> smallest_factors(int n) {\n    std::vector<int> spf(n + 1), primes;\n    for (int i = 2; i <= n; ++i) {\n        if (spf[i] == 0) {\n            spf[i] = i;\n            primes.push_back(i);\n        }\n        for (int p : primes) {\n            if (p > spf[i] || p > n / i) break;\n            spf[i * p] = p;\n        }\n    }\n    return spf;\n}\n",
+        "python": "def smallest_factors(n):\n    spf, primes = [0] * (n + 1), []\n    for i in range(2, n + 1):\n        if spf[i] == 0:\n            spf[i] = i\n            primes.append(i)\n        for p in primes:\n            if p > spf[i] or p > n // i:\n                break\n            spf[i * p] = p\n    return spf\n",
+        "note": "Build for a feasible n ≥ 0, with n < INT_MAX in C++. Entries 0 and 1 are zero where present. For 2 ≤ x ≤ n, repeatedly divide x by spf[x] to extract prime factors.",
+        "topic": "sieves",
+        "time": "O(n) construction",
+        "space": "O(n)",
+        "keywords": [
+          "sieve",
+          "factorization",
+          "primes"
+        ]
+      },
+      {
+        "id": "math-totient",
+        "title": "Euler totient by trial division",
+        "purpose": "Compute φ(n), the count of positive integers at most n that are coprime to n.",
+        "cpp": "#include <cstdint>\n\nstd::uint64_t totient(std::uint64_t n) {\n    auto remaining = n, result = n;\n    for (std::uint64_t p = 2; p <= remaining / p; ++p) {\n        if (remaining % p != 0) continue;\n        result -= result / p;\n        do remaining /= p; while (remaining % p == 0);\n    }\n    if (remaining > 1) result -= result / remaining;\n    return result;\n}\n",
+        "python": "def totient(n):\n    remaining = result = n\n    p = 2\n    while p <= remaining // p:\n        if remaining % p == 0:\n            result -= result // p\n            while remaining % p == 0:\n                remaining //= p\n        p += 1\n    if remaining > 1:\n        result -= result // remaining\n    return result\n",
+        "note": "Require n ≥ 1 and apply the factor (1 − 1/p) once per distinct prime. The final remaining value is either 1 or one prime factor. φ(1) = 1.",
+        "topic": "divisors",
+        "time": "O(√n) trial divisions in the worst case",
+        "space": "O(1)",
+        "keywords": [
+          "phi",
+          "coprime",
+          "prime factorization"
+        ]
+      },
+      {
+        "id": "math-mod-inverse",
+        "title": "Modular inverse with a coprimality check",
+        "purpose": "Find x such that a·x ≡ 1 modulo m, or report that no inverse exists.",
+        "cpp": "#include <optional>\n\nstd::optional<long long> inverse_mod(long long a, long long m) {\n    a %= m;\n    if (a < 0) a += m;\n    long long r = m, next_r = a, x = 0, next_x = 1;\n    while (next_r != 0) {\n        const auto q = r / next_r;\n        const auto remainder = r - q * next_r;\n        const auto coefficient = x - q * next_x;\n        r = next_r;\n        next_r = remainder;\n        x = next_x;\n        next_x = coefficient;\n    }\n    if (r != 1) return std::nullopt;\n    return (x % m + m) % m;\n}\n",
+        "python": "def inverse_mod(a, m):\n    try:\n        return pow(a, -1, m)\n    except ValueError:\n        return None\n",
+        "note": "Require m > 1. The C++ bound m ≤ 10^9 keeps coefficient arithmetic within long long. The modulus may be composite as long as gcd(a, m) = 1.",
+        "topic": "congruences",
+        "time": "O(log m) Euclidean steps",
+        "space": "O(1) auxiliary values",
+        "keywords": [
+          "extended GCD",
+          "multiplicative inverse"
+        ]
+      },
+      {
+        "id": "math-crt",
+        "title": "Merge two congruences by CRT",
+        "purpose": "Find a common residue and its period, including consistent noncoprime moduli.",
+        "cpp": "#include <numeric>\n#include <optional>\n#include <utility>\n\nusing i64 = long long;\n\nstd::optional<std::pair<i64, i64>> crt(i64 a, i64 m, i64 b, i64 n) {\n    a = (a % m + m) % m;\n    b = (b % n + n) % n;\n    const auto g = std::gcd(m, n), delta = b - a;\n    if (delta % g) return std::nullopt;\n    const auto period_factor = n / g;\n    i64 r = m / g, next_r = period_factor, x = 1, next_x = 0;\n    while (next_r != 0) {\n        const auto q = r / next_r;\n        const auto remainder = r - q * next_r;\n        const auto coefficient = x - q * next_x;\n        r = next_r;\n        next_r = remainder;\n        x = next_x;\n        next_x = coefficient;\n    }\n    const auto raw = (delta / g * x) % period_factor;\n    const auto k = (raw + period_factor) % period_factor;\n    return std::pair{a + m * k, m * period_factor};\n}\n",
+        "python": "from math import gcd\n\ndef crt(a, m, b, n):\n    a, b = a % m, b % n\n    g = gcd(m, n)\n    delta = b - a\n    if delta % g:\n        return None\n    step = n // g\n    k = 0 if step == 1 else delta // g * pow(m // g, -1, step) % step\n    return a + m * k, m * step\n",
+        "note": "Require positive moduli, each at most 10^9 for this C++ snippet. Return (residue, lcm(m,n)) with the residue normalized to [0, period), or no value on inconsistency.",
+        "topic": "congruences",
+        "time": "O(log max(m,n)) Euclidean steps",
+        "space": "O(1) auxiliary values",
+        "keywords": [
+          "Chinese remainder theorem",
+          "noncoprime moduli"
+        ]
+      },
+      {
+        "id": "math-choose-prime",
+        "title": "Repeated binomial queries modulo a prime",
+        "purpose": "Build factorial and inverse-factorial tables so each binomial coefficient takes constant time.",
+        "cpp": "#include <cstdint>\n#include <vector>\n\nstruct PrimeChoose {\n    using u64 = std::uint64_t;\n    u64 p;\n    std::vector<u64> fact, inv;\n\n    PrimeChoose(int limit, u64 prime)\n        : p(prime), fact(limit + 1, 1), inv(limit + 1, 1) {\n        for (int i = 1; i <= limit; ++i) fact[i] = fact[i - 1] * i % p;\n        auto base = fact[limit];\n        for (u64 e = p - 2; e; e >>= 1) {\n            if (e & 1) inv[limit] = inv[limit] * base % p;\n            base = base * base % p;\n        }\n        for (int i = limit; i > 0; --i) inv[i - 1] = inv[i] * i % p;\n    }\n\n    u64 choose(int n, int k) const {\n        if (k < 0 || k > n) return 0;\n        return fact[n] * inv[k] % p * inv[n - k] % p;\n    }\n};\n",
+        "python": "def choose_table(limit, p):\n    fact, inv = [1] * (limit + 1), [1] * (limit + 1)\n    for i in range(1, limit + 1):\n        fact[i] = fact[i - 1] * i % p\n    inv[limit] = pow(fact[limit], p - 2, p)\n    for i in range(limit, 0, -1):\n        inv[i - 1] = inv[i] * i % p\n\n    def choose(n, k):\n        if k < 0 or k > n:\n            return 0\n        return fact[n] * inv[k] % p * inv[n - k] % p\n\n    return choose\n",
+        "note": "Use a prime p and 0 ≤ n ≤ limit < p. In C++ keep p ≤ 2^32 and limit < INT_MAX. The inverse of limit! exists because all factorial factors are below p.",
+        "topic": "combinatorial_counts",
+        "time": "O(limit + log p) setup, O(1) per query",
+        "space": "O(limit)",
+        "keywords": [
+          "choose",
+          "nCr",
+          "factorial inverse"
+        ]
+      },
+      {
+        "id": "math-submask",
+        "title": "Enumerate every submask including zero",
+        "purpose": "Visit all subsets of the set bits of a nonnegative mask in descending numeric order.",
+        "cpp": "#include <cstdint>\n\nvoid for_each_submask(std::uint64_t mask, const auto& visit) {\n    auto subset = mask;\n    for (;;) {\n        visit(subset);\n        if (subset == 0) break;\n        subset = (subset - 1) & mask;\n    }\n}\n",
+        "python": "def submasks(mask):\n    subset = mask\n    while True:\n        yield subset\n        if subset == 0:\n            return\n        subset = (subset - 1) & mask\n",
+        "note": "Break after visiting zero, since decrementing zero and masking would restart the enumeration. Mask zero produces exactly one output.",
+        "topic": "subsets",
+        "time": "O(2^k) visits for k set bits",
+        "space": "O(1) beyond produced values",
+        "keywords": [
+          "bitmask",
+          "subset enumeration"
+        ]
+      },
+      {
+        "id": "math-fibonacci",
+        "title": "Fast doubling Fibonacci modulo m",
+        "purpose": "Return adjacent Fibonacci residues with one recursive call per exponent bit.",
+        "cpp": "#include <cstdint>\n#include <utility>\n\nusing u64 = std::uint64_t;\n\nstd::pair<u64, u64> fib_pair(u64 n, u64 m) {\n    if (n == 0) return {0, 1 % m};\n    const auto [a, b] = fib_pair(n / 2, m);\n    const auto c = a * ((2 * b + m - a) % m) % m;\n    const auto d = (a * a % m + b * b % m) % m;\n    if (n % 2) return {d, (c + d) % m};\n    return {c, d};\n}\n",
+        "python": "def fib_pair(n, m):\n    if n == 0:\n        return 0, 1 % m\n    a, b = fib_pair(n // 2, m)\n    c = a * (2 * b - a) % m\n    d = (a * a + b * b) % m\n    return (d, (c + d) % m) if n % 2 else (c, d)\n",
+        "note": "Require n ≥ 0, m > 0, and m ≤ 2^32 for C++. The first result is F(n) mod m and the second is F(n+1) mod m. Reduce both squares before adding in C++.",
+        "topic": "fibonacci",
+        "time": "O(log(n + 1)) modular steps for n > 0",
+        "space": "O(log(n + 1)) call depth for n > 0",
+        "keywords": [
+          "doubling",
+          "Fibonacci mod"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "string-patterns",
+    "title": "Strings and pattern matching",
+    "cards": [
+      {
+        "id": "string-kmp",
+        "title": "KMP with overlapping matches",
+        "purpose": "Find every start of a pattern in text, including overlapping occurrences.",
+        "cpp": "#include <cstddef>\n#include <numeric>\n#include <string_view>\n#include <vector>\n\nstd::vector<std::size_t> kmp(std::string_view text, std::string_view p) {\n    if (p.empty()) {\n        std::vector<std::size_t> starts(text.size() + 1);\n        std::iota(starts.begin(), starts.end(), std::size_t{0});\n        return starts;\n    }\n    std::vector<std::size_t> prefix(p.size()), starts;\n    for (std::size_t i = 1, j = 0; i < p.size(); ++i) {\n        while (j && p[i] != p[j]) j = prefix[j - 1];\n        if (p[i] == p[j]) ++j;\n        prefix[i] = j;\n    }\n    for (std::size_t i = 0, j = 0; i < text.size(); ++i) {\n        while (j && text[i] != p[j]) j = prefix[j - 1];\n        if (text[i] == p[j]) ++j;\n        if (j == p.size()) {\n            starts.push_back(i + 1 - j);\n            j = prefix[j - 1];\n        }\n    }\n    return starts;\n}\n",
+        "python": "def kmp(text, p):\n    if not p:\n        return list(range(len(text) + 1))\n    prefix = [0] * len(p)\n    j = 0\n    for i in range(1, len(p)):\n        while j and p[i] != p[j]:\n            j = prefix[j - 1]\n        if p[i] == p[j]:\n            j += 1\n        prefix[i] = j\n    starts, j = [], 0\n    for i, ch in enumerate(text):\n        while j and ch != p[j]:\n            j = prefix[j - 1]\n        if ch == p[j]:\n            j += 1\n        if j == len(p):\n            starts.append(i + 1 - j)\n            j = prefix[j - 1]\n    return starts\n",
+        "note": "The fallback after a match keeps possible overlaps. An empty pattern matches all n+1 boundaries. C++ indices count bytes and Python str indices count code points.",
+        "topic": "pattern_matching",
+        "time": "O(n + m) for text length n and pattern length m",
+        "space": "O(m) beyond output",
+        "keywords": [
+          "prefix function",
+          "border",
+          "substring search"
+        ]
+      },
+      {
+        "id": "string-z",
+        "title": "Z-function for prefix matches",
+        "purpose": "Measure how much of the string prefix matches the suffix starting at each index.",
+        "cpp": "#include <algorithm>\n#include <cstddef>\n#include <string_view>\n#include <vector>\n\nstd::vector<std::size_t> z_function(std::string_view s) {\n    std::vector<std::size_t> z(s.size());\n    std::size_t left = 0, right = 0;\n    for (std::size_t i = 1; i < s.size(); ++i) {\n        if (i < right) z[i] = std::min(right - i, z[i - left]);\n        while (i + z[i] < s.size() && s[z[i]] == s[i + z[i]]) ++z[i];\n        if (i + z[i] > right) {\n            left = i;\n            right = i + z[i];\n        }\n    }\n    return z;\n}\n",
+        "python": "def z_function(s):\n    z = [0] * len(s)\n    left = right = 0\n    for i in range(1, len(s)):\n        if i < right:\n            z[i] = min(right - i, z[i - left])\n        while i + z[i] < len(s) and s[z[i]] == s[i + z[i]]:\n            z[i] += 1\n        if i + z[i] > right:\n            left, right = i, i + z[i]\n    return z\n",
+        "note": "Use the half-open match box [left, right) and the convention z[0] = 0. When joining pattern and text for search, choose a separator outside both alphabets.",
+        "topic": "pattern_matching",
+        "time": "O(n)",
+        "space": "O(n) for output, O(1) extra",
+        "keywords": [
+          "prefix matching",
+          "z algorithm"
+        ]
+      },
+      {
+        "id": "string-rolling-hash",
+        "title": "Rolling hash for byte substrings",
+        "purpose": "Precompute polynomial prefixes to compare candidate equal-length byte ranges in O(1).",
+        "cpp": "#include <cstddef>\n#include <cstdint>\n#include <string_view>\n#include <vector>\n\nstruct ByteHash {\n    using u64 = std::uint64_t;\n    static constexpr u64 mod = 1'000'000'007, base = 911'382'323;\n    std::vector<u64> pref, powers;\n\n    explicit ByteHash(std::string_view text)\n        : pref(text.size() + 1), powers(text.size() + 1, 1) {\n        for (std::size_t i = 0; i < text.size(); ++i) {\n            const auto value = static_cast<unsigned char>(text[i]) + 1u;\n            pref[i + 1] = (pref[i] * base + value) % mod;\n            powers[i + 1] = powers[i] * base % mod;\n        }\n    }\n\n    u64 hash(std::size_t left, std::size_t right) const {\n        return (pref[right] + mod - pref[left] * powers[right - left] % mod) % mod;\n    }\n};\n",
+        "python": "def byte_hash(data: bytes):\n    mod, base = 1_000_000_007, 911_382_323\n    pref = [0] * (len(data) + 1)\n    powers = [1] * (len(data) + 1)\n    for i, value in enumerate(data):\n        pref[i + 1] = (pref[i] * base + value + 1) % mod\n        powers[i + 1] = powers[i] * base % mod\n\n    def fingerprint(left, right):\n        return (pref[right] - pref[left] * powers[right - left]) % mod\n\n    return fingerprint\n",
+        "note": "Use byte ranges [left, right) and the same base and modulus on both sides. Hash matches are candidates. Verify the actual bytes if exact equality matters.",
+        "topic": "rolling_hash",
+        "time": "O(n) setup, O(1) fingerprint queries",
+        "space": "O(n)",
+        "keywords": [
+          "Rabin–Karp",
+          "substring fingerprint"
+        ]
+      },
+      {
+        "id": "string-trie",
+        "title": "Trie insertion and whole-word lookup",
+        "purpose": "Store lowercase words by shared prefixes and mark which nodes end complete words.",
+        "cpp": "#include <array>\n#include <cstddef>\n#include <string_view>\n#include <vector>\n\nstruct Trie {\n    struct Node {\n        std::array<std::size_t, 26> children{};\n        bool word = false;\n    };\n    std::vector<Node> nodes{1};\n\n    void add(std::string_view text) {\n        std::size_t node = 0;\n        for (char c : text) {\n            const auto letter = static_cast<std::size_t>(c - 'a');\n            auto child = nodes[node].children[letter];\n            if (child == 0) {\n                child = nodes.size();\n                nodes.emplace_back();\n                nodes[node].children[letter] = child;\n            }\n            node = child;\n        }\n        nodes[node].word = true;\n    }\n\n    bool contains(std::string_view text) const {\n        std::size_t node = 0;\n        for (char c : text) {\n            node = nodes[node].children[static_cast<std::size_t>(c - 'a')];\n            if (node == 0) return false;\n        }\n        return nodes[node].word;\n    }\n};\n",
+        "python": "class Trie:\n    def __init__(self):\n        self.root = {}\n\n    def add(self, text):\n        node = self.root\n        for ch in text:\n            if ch not in node:\n                node[ch] = {}\n            node = node[ch]\n        node[\"\"] = None\n\n    def contains(self, text):\n        node = self.root\n        for ch in text:\n            if ch not in node:\n                return False\n            node = node[ch]\n        return \"\" in node\n",
+        "note": "C++ expects lowercase ASCII a–z. A present path can be only a prefix, so check the terminal marker. The linked Aho–Corasick reference adds failure links for matching many nonempty patterns.",
+        "topic": "aho_corasick",
+        "time": "O(m) per word of length m, expected in Python",
+        "space": "O(S) for S distinct prefixes with a fixed alphabet",
+        "keywords": [
+          "prefix tree",
+          "dictionary",
+          "Aho–Corasick"
+        ]
+      },
+      {
+        "id": "string-manacher-odd",
+        "title": "Manacher longest odd palindrome at each center",
+        "purpose": "Compute odd palindrome radii in linear time by reusing already known mirror radii.",
+        "cpp": "#include <algorithm>\n#include <string_view>\n#include <vector>\n\nstd::vector<int> odd_radii(std::string_view s) {\n    const int n = static_cast<int>(s.size());\n    std::vector<int> radius(n);\n    int left = 0, right = -1;\n    for (int i = 0; i < n; ++i) {\n        int k = i > right ? 1 : std::min(right - i + 1, radius[left + (right - i)]);\n        while (i - k >= 0 && i + k < n && s[i - k] == s[i + k]) ++k;\n        radius[i] = k;\n        if (i + k - 1 > right) {\n            left = i - k + 1;\n            right = i + k - 1;\n        }\n    }\n    return radius;\n}\n",
+        "python": "def odd_radii(s):\n    radius = [0] * len(s)\n    left, right = 0, -1\n    for i in range(len(s)):\n        k = 1 if i > right else min(right - i + 1, radius[left + right - i])\n        while i - k >= 0 and i + k < len(s) and s[i - k] == s[i + k]:\n            k += 1\n        radius[i] = k\n        if i + k - 1 > right:\n            left, right = i - k + 1, i + k - 1\n    return radius\n",
+        "note": "Radius includes its center, so the length is 2·radius−1. Use n ≤ INT_MAX in this C++ snippet and wide arithmetic when converting radii to lengths. The full implementation also computes even radii.",
+        "topic": "manacher",
+        "time": "O(n)",
+        "space": "O(n) for output, O(1) extra",
+        "keywords": [
+          "palindrome",
+          "mirror radius"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "geo-integer",
+    "title": "Geometry with integer coordinates",
+    "cards": [
+      {
+        "id": "geo-orientation",
+        "title": "Orientation from an exact cross product",
+        "purpose": "Decide whether a third point turns left, turns right, or is collinear with a directed segment.",
+        "cpp": "#include <utility>\n\nusing Point = std::pair<long long, long long>;\n\nint orientation(Point a, Point b, Point c) {\n    const auto x1 = b.first - a.first, y1 = b.second - a.second;\n    const auto x2 = c.first - a.first, y2 = c.second - a.second;\n    const auto cross = x1 * y2 - y1 * x2;\n    return (cross > 0) - (cross < 0);\n}\n",
+        "python": "def orientation(a, b, c):\n    x1, y1 = b[0] - a[0], b[1] - a[1]\n    x2, y2 = c[0] - a[0], c[1] - a[1]\n    cross = x1 * y2 - y1 * x2\n    return (cross > 0) - (cross < 0)\n",
+        "note": "Positive means counterclockwise with y increasing upward. Integer coordinates of magnitude at most 10^9 are a sufficient C++ bound for differences, products and subtraction.",
+        "topic": "integer-geometry",
+        "time": "O(1) arithmetic operations",
+        "space": "O(1)",
+        "keywords": [
+          "ccw",
+          "turn test",
+          "signed cross"
+        ]
+      },
+      {
+        "id": "geo-segment-intersection",
+        "title": "Closed segment intersection test",
+        "purpose": "Test for a shared point, including touching endpoints and collinear overlap.",
+        "cpp": "#include <algorithm>\n#include <utility>\n\nusing Point = std::pair<long long, long long>;\n\nbool intersects(Point a, Point b, Point c, Point d) {\n    const auto overlap = [](long long p, long long q, long long r, long long s) {\n        return std::max(std::min(p, q), std::min(r, s)) <=\n               std::min(std::max(p, q), std::max(r, s));\n    };\n    if (!overlap(a.first, b.first, c.first, d.first) ||\n        !overlap(a.second, b.second, c.second, d.second)) return false;\n    const auto side = [](Point p, Point q, Point r) {\n        const auto cross = (q.first - p.first) * (r.second - p.second)\n                         - (q.second - p.second) * (r.first - p.first);\n        return (cross > 0) - (cross < 0);\n    };\n    return side(a, b, c) * side(a, b, d) <= 0 &&\n           side(c, d, a) * side(c, d, b) <= 0;\n}\n",
+        "python": "def intersects(a, b, c, d):\n    def overlap(p, q, r, s):\n        return max(min(p, q), min(r, s)) <= min(max(p, q), max(r, s))\n\n    def side(p, q, r):\n        cross = ((q[0] - p[0]) * (r[1] - p[1])\n                 - (q[1] - p[1]) * (r[0] - p[0]))\n        return (cross > 0) - (cross < 0)\n\n    return (overlap(a[0], b[0], c[0], d[0])\n            and overlap(a[1], b[1], c[1], d[1])\n            and side(a, b, c) * side(a, b, d) <= 0\n            and side(c, d, a) * side(c, d, b) <= 0)\n",
+        "note": "C++ coordinates of magnitude at most 10^9 suffice. Check projected interval overlap for collinear segments and multiply only the signs, which lie in {−1, 0, 1}.",
+        "topic": "integer-geometry",
+        "time": "O(1) arithmetic operations",
+        "space": "O(1)",
+        "keywords": [
+          "segments",
+          "collinearity",
+          "bounding box"
+        ]
+      },
+      {
+        "id": "geo-convex-hull",
+        "title": "Convex hull by monotone chain",
+        "purpose": "Return the counterclockwise extreme vertices, omitting redundant collinear boundary points.",
+        "cpp": "#include <algorithm>\n#include <utility>\n#include <vector>\n\nusing Point = std::pair<long long, long long>;\n\nstd::vector<Point> convex_hull(std::vector<Point> points) {\n    std::sort(points.begin(), points.end());\n    points.erase(std::unique(points.begin(), points.end()), points.end());\n    if (points.size() < 2) return points;\n    const auto cross = [](Point a, Point b, Point c) {\n        return (b.first - a.first) * (c.second - a.second)\n             - (b.second - a.second) * (c.first - a.first);\n    };\n    const auto chain = [&](auto it, auto end) {\n        std::vector<Point> hull;\n        for (; it != end; ++it) {\n            while (hull.size() >= 2 && cross(hull[hull.size() - 2], hull.back(), *it) <= 0)\n                hull.pop_back();\n            hull.push_back(*it);\n        }\n        return hull;\n    };\n    auto lo = chain(points.begin(), points.end());\n    auto hi = chain(points.rbegin(), points.rend());\n    lo.pop_back();\n    hi.pop_back();\n    lo.insert(lo.end(), hi.begin(), hi.end());\n    return lo;\n}\n",
+        "python": "def convex_hull(points):\n    points = sorted(set(points))\n    if len(points) < 2:\n        return points\n\n    def cross(a, b, c):\n        return ((b[0] - a[0]) * (c[1] - a[1])\n                - (b[1] - a[1]) * (c[0] - a[0]))\n\n    def chain(order):\n        hull = []\n        for p in order:\n            while len(hull) >= 2 and cross(hull[-2], hull[-1], p) <= 0:\n                hull.pop()\n            hull.append(p)\n        return hull\n\n    lo, hi = chain(points), chain(reversed(points))\n    return lo[:-1] + hi[:-1]\n",
+        "note": "C++ coordinates of magnitude at most 10^9 suffice. Pass Python points as hashable coordinate pairs. All-collinear input gives just the two extremes, and the first vertex is not repeated.",
+        "topic": "convex-polygons",
+        "time": "O(n log n) sorting, then O(n) scan",
+        "space": "O(n)",
+        "keywords": [
+          "Andrew monotone chain",
+          "counterclockwise"
+        ]
+      },
+      {
+        "id": "geo-shoelace",
+        "title": "Signed double area by shoelace",
+        "purpose": "Compute an integer polygon’s signed area times two without rounding.",
+        "cpp": "#include <cstddef>\n#include <utility>\n#include <vector>\n\nusing Point = std::pair<long long, long long>;\n\nlong long signed_area2(const std::vector<Point>& p) {\n    long long total = 0;\n    for (std::size_t i = 0; i < p.size(); ++i) {\n        const auto [x, y] = p[i];\n        const auto [u, v] = p[(i + 1) % p.size()];\n        total += x * v - y * u;\n    }\n    return total;\n}\n",
+        "python": "def signed_area2(points):\n    total = 0\n    for i, (x, y) in enumerate(points):\n        u, v = points[(i + 1) % len(points)]\n        total += x * v - y * u\n    return total\n",
+        "note": "Use cyclic boundary order. For a simple polygon, positive means counterclockwise and the area is half the magnitude. All C++ products, differences and running sums must fit long long. Use a wide enough type for the magnitude.",
+        "topic": "convex-polygons",
+        "time": "O(n)",
+        "space": "O(1)",
+        "keywords": [
+          "polygon area",
+          "orientation",
+          "shoelace formula"
+        ]
+      },
+      {
+        "id": "geo-manhattan-diameter",
+        "title": "Manhattan diameter using two projections",
+        "purpose": "Find the largest L1 distance among points without examining every pair.",
+        "cpp": "#include <algorithm>\n#include <utility>\n#include <vector>\n\nusing Point = std::pair<long long, long long>;\n\nlong long manhattan_diameter(const std::vector<Point>& points) {\n    if (points.empty()) return 0;\n    const auto [x, y] = points.front();\n    auto lo_sum = x + y, hi_sum = lo_sum;\n    auto lo_diff = x - y, hi_diff = lo_diff;\n    for (const auto& [a, b] : points) {\n        lo_sum = std::min(lo_sum, a + b);\n        hi_sum = std::max(hi_sum, a + b);\n        lo_diff = std::min(lo_diff, a - b);\n        hi_diff = std::max(hi_diff, a - b);\n    }\n    return std::max(hi_sum - lo_sum, hi_diff - lo_diff);\n}\n",
+        "python": "def manhattan_diameter(points):\n    if not points:\n        return 0\n    x, y = points[0]\n    lo_sum = hi_sum = x + y\n    lo_diff = hi_diff = x - y\n    for x, y in points:\n        lo_sum, hi_sum = min(lo_sum, x + y), max(hi_sum, x + y)\n        lo_diff, hi_diff = min(lo_diff, x - y), max(hi_diff, x - y)\n    return max(hi_sum - lo_sum, hi_diff - lo_diff)\n",
+        "note": "Track the span of x+y and x−y. Both coordinate transforms and their spans must fit long long in C++. The diameter is zero for an empty or single-point input.",
+        "topic": "geometry-measurements",
+        "time": "O(n)",
+        "space": "O(1)",
+        "keywords": [
+          "L1 distance",
+          "farthest pair"
+        ]
+      }
+    ]
+  }
+]

@@ -108,18 +108,21 @@ if (filter) {
 
   function applyFilter() {
     const terms = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let matches = 0;
+    filter.toggleAttribute("data-searching", terms.length > 0);
+    const matches = new Set();
     for (const { section, items } of groups) {
       let visible = 0;
       for (const { node, text } of items) {
         const matchesAll = terms.every(term => text.includes(term));
         node.hidden = !matchesAll;
-        visible += Number(matchesAll);
+        if (matchesAll) {
+          visible += 1;
+          matches.add(node.dataset.searchKey || node);
+        }
       }
       section.hidden = visible === 0;
-      matches += visible;
     }
-    if (status) status.textContent = terms.length ? matches + (matches === 1 ? " match" : " matches") : "";
+    if (status) status.textContent = terms.length ? matches.size + (matches.size === 1 ? " match" : " matches") : "";
   }
 
   if (input) {
@@ -134,6 +137,12 @@ if (filter) {
     applyFilter();
     filter.hidden = false;
   }
+}
+
+const printSheet = document.querySelector("[data-print-sheet]");
+if (printSheet) {
+  printSheet.hidden = false;
+  printSheet.addEventListener("click", () => window.print());
 }
 
 const codeLanguageKey = "cp-algorithms-code-language";

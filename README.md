@@ -8,6 +8,8 @@ article collection, paired implementations, and a combined language guide.
 | [Algorithm implementations](docs/implementations.html) | C++23 and Python source, input contracts, and complexity |
 | [Topic catalog](docs/catalog.html) | The upstream topic order and full articles with embedded code |
 | [Language guide](docs/guide.html) | C++23 and Python from setup through standard libraries, generic programming, systems, and testing |
+| [Language cheat sheet](docs/cheatsheets/language.html) | Searchable C++23 and Python syntax, containers, and standard-library idioms |
+| [Algorithms cheat sheet](docs/cheatsheets/algorithms.html) | Contest templates, time and space costs, and an index into the local implementations |
 | [C++23 headers](cpp/) and [Python modules](python/) | The reusable source behind the paired pages |
 
 Every reference article includes C++23 and Python tabs below the explanation.

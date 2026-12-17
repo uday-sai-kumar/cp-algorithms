@@ -1,0 +1,647 @@
+[
+  {
+    "id": "program-io",
+    "title": "Program structure and I/O",
+    "cards": [
+      {
+        "id": "program-entry",
+        "title": "Program entry point",
+        "purpose": "Start a runnable program with an explicit entry point.",
+        "cpp": "#include <iostream>\n\nint main() {\n    std::cout << \"ready\\n\";\n}\n",
+        "python": "def main() -> None:\n    print(\"ready\")\n\nif __name__ == \"__main__\":\n    main()\n",
+        "note": "Use a C++23 compiler or run the Python script with Python 3.10 or later.",
+        "lesson": "setup",
+        "keywords": [
+          "main",
+          "compile",
+          "python version",
+          "include"
+        ]
+      },
+      {
+        "id": "fast-token-input",
+        "title": "Fast whitespace input",
+        "purpose": "Read a count followed by that many integers from standard input.",
+        "cpp": "#include <iostream>\n#include <vector>\n// In main:\nstd::ios::sync_with_stdio(false);\nstd::cin.tie(nullptr);\nint n;\nif (!(std::cin >> n) || n < 0) return 1;\nstd::vector<int> values(n);\nfor (int& x : values)\n    if (!(std::cin >> x)) return 1;\n",
+        "python": "import sys\n\ntokens = iter(sys.stdin.buffer.read().split())\nn = int(next(tokens))\nif n < 0:\n    raise ValueError(\"negative count\")\nvalues = [int(next(tokens)) for _ in range(n)]\n",
+        "note": "With complete judge input such as 3 8 2 6, both collect three values, while the Python read buffers the entire input.",
+        "lesson": "io",
+        "keywords": [
+          "stdin",
+          "cin",
+          "scanner",
+          "contest template"
+        ]
+      },
+      {
+        "id": "whole-line-input",
+        "title": "Read a full line",
+        "purpose": "Preserve spaces when a record occupies one input line.",
+        "cpp": "#include <iostream>\n#include <string>\n// In main:\nstd::string line;\nif (!std::getline(std::cin, line)) return 1;\n",
+        "python": "line = input()\n",
+        "note": "C++ formatted extraction can leave a newline for getline, so read the remaining line explicitly when switching modes.",
+        "lesson": "io",
+        "keywords": [
+          "getline",
+          "input",
+          "spaces",
+          "newline"
+        ]
+      },
+      {
+        "id": "batch-output",
+        "title": "Print one result per line",
+        "purpose": "Write a collection of answers with consistent line endings.",
+        "cpp": "#include <iostream>\n#include <vector>\n// In main:\nconst std::vector<int> answers{8, 6, 2};\nfor (int value : answers)\n    std::cout << value << '\\n';\n",
+        "python": "import sys\n\nanswers = [8, 6, 2]\nsys.stdout.write(\"\".join(f\"{x}\\n\" for x in answers))\n",
+        "note": "Use a newline character to avoid flushing every C++ line, and batch Python output when the resulting string fits memory.",
+        "lesson": "io",
+        "keywords": [
+          "stdout",
+          "cout",
+          "join",
+          "flush"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "numeric-types",
+    "title": "Types, arithmetic, and bits",
+    "cards": [
+      {
+        "id": "numeric-conversions",
+        "title": "Parse and convert numbers",
+        "purpose": "Convert a decimal token, then truncate a floating-point value.",
+        "cpp": "#include <charconv>\n#include <string_view>\n#include <system_error>\n// In main:\nconst std::string_view text = \"-19\";\nint parsed{};\nconst char* end = text.data() + text.size();\nconst auto [ptr, error] =\n    std::from_chars(text.data(), end, parsed);\nif (error != std::errc{} || ptr != end) return 1;\nconst int truncated = static_cast<int>(-3.75);\n",
+        "python": "text = \"-19\"\nparsed = int(text, 10)\ntruncated = int(-3.75)\n",
+        "note": "Check the C++ conversion range and end pointer, and keep floating-point inputs within the destination integer range.",
+        "lesson": "values_types",
+        "keywords": [
+          "from_chars",
+          "casting",
+          "parsing",
+          "int",
+          "double"
+        ]
+      },
+      {
+        "id": "integer-width",
+        "title": "Choose integer width early",
+        "purpose": "Square a large value without multiplying in a narrow type first.",
+        "cpp": "#include <cstdint>\n// In main:\nconst std::int64_t n = 1'000'000'000;\nconst std::int64_t square = n * n;\n",
+        "python": "n = 1_000_000_000\nsquare = n * n\n",
+        "note": "Signed overflow has undefined behavior in C++, while Python integers grow to hold the exact result.",
+        "lesson": "numbers",
+        "keywords": [
+          "int64_t",
+          "overflow",
+          "big integers",
+          "promotion"
+        ]
+      },
+      {
+        "id": "floor-division",
+        "title": "Division and positive modulus",
+        "purpose": "Recover a floor quotient and nonnegative remainder for a positive divisor.",
+        "cpp": "constexpr long long floor_div(long long a, long long b) {\n    return a / b - (a % b < 0);  // Requires b > 0.\n}\n\nconstexpr long long positive_mod(long long a, long long b) {\n    const long long r = a % b;\n    return r < 0 ? r + b : r;  // Requires b > 0.\n}\n",
+        "python": "a, b = -7, 3\nquotient, remainder = divmod(a, b)\n# quotient == -3, remainder == 2\n",
+        "note": "With operands -7 and 3, C++ division first gives -2 with remainder -1, and Python divmod directly gives -3 and 2.",
+        "lesson": "operators",
+        "keywords": [
+          "modulo",
+          "divmod",
+          "floor",
+          "negative"
+        ]
+      },
+      {
+        "id": "single-bit-operations",
+        "title": "Set, clear, test, and count bits",
+        "purpose": "Address one bit in a mask and count the original set bits.",
+        "cpp": "#include <bit>\n#include <cstdint>\n// In main:\nconst std::uint64_t mask = 0b10110;\nconst unsigned i = 2;\nconst auto bit = std::uint64_t{1} << i;\nconst auto set = mask | bit;\nconst auto cleared = mask & ~bit;\nconst bool present = (mask & bit) != 0;\nconst int count = std::popcount(mask);\n",
+        "python": "mask, i = 0b10110, 2\nbit = 1 << i\nset_bits = mask | bit\ncleared = mask & ~bit\npresent = bool(mask & bit)\ncount = mask.bit_count()\n",
+        "note": "Use a nonnegative index below 64 for this C++ shift, and use nonnegative masks when you want Python bit_count to count mask bits.",
+        "lesson": "precision_bits",
+        "keywords": [
+          "shift",
+          "popcount",
+          "bit_count",
+          "unsigned",
+          "mask"
+        ]
+      },
+      {
+        "id": "float-closeness",
+        "title": "Compare approximate floating-point values",
+        "purpose": "Compare finite results with both absolute and relative tolerance.",
+        "cpp": "#include <algorithm>\n#include <cmath>\n// In main:\nconst double a = 0.1 + 0.2, b = 0.3;\nconst double scale = std::max(std::abs(a), std::abs(b));\nconst bool close = std::abs(a - b) <=\n    std::max(1e-12, 1e-9 * scale);\n",
+        "python": "import math\n\na, b = 0.1 + 0.2, 0.3\nclose = math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)\n",
+        "note": "Choose tolerances for the input scale and give near-zero comparisons a meaningful absolute tolerance.",
+        "lesson": "precision_bits",
+        "keywords": [
+          "epsilon",
+          "double",
+          "precision",
+          "isclose"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "control-functions",
+    "title": "Control flow and functions",
+    "cards": [
+      {
+        "id": "branch-by-value",
+        "title": "Branch on a known value",
+        "purpose": "Group alternatives and supply a fallback for any remaining status.",
+        "cpp": "const char* status_name(int status) {\n    switch (status) {\n        case 200:\n        case 204: return \"success\";\n        case 404: return \"missing\";\n        default: return \"other\";\n    }\n}\n",
+        "python": "def status_name(status: int) -> str:\n    match status:\n        case 200 | 204:\n            return \"success\"\n        case 404:\n            return \"missing\"\n        case _:\n            return \"other\"\n",
+        "note": "Python match handles structural patterns as well as literals, while C++ switch selects integral or enumeration constant cases.",
+        "lesson": "control_flow",
+        "keywords": [
+          "switch",
+          "match",
+          "case",
+          "branch"
+        ]
+      },
+      {
+        "id": "loop-and-guard",
+        "title": "Skip items and exit a loop early",
+        "purpose": "Accumulate odd numbers until the running total reaches a target.",
+        "cpp": "// In main:\nint total = 0;\nfor (int i = 1; i < 8; ++i) {\n    if (i % 2 == 0) continue;\n    total += i;\n    if (total >= 9) break;\n}\n",
+        "python": "total = 0\nfor i in range(1, 8):\n    if i % 2 == 0:\n        continue\n    total += i\n    if total >= 9:\n        break\n",
+        "note": "Both loops visit 1 through 5 and stop with total 9, with continue skipping the even additions.",
+        "lesson": "control_flow",
+        "keywords": [
+          "for",
+          "range",
+          "continue",
+          "break"
+        ]
+      },
+      {
+        "id": "function-parameters",
+        "title": "Copy or mutate a function argument",
+        "purpose": "Choose whether appending a value should affect the caller's collection.",
+        "cpp": "#include <vector>\n\nstd::vector<int> appended(std::vector<int> xs, int x = 7) {\n    xs.push_back(x);\n    return xs;\n}\n\nvoid append_in_place(std::vector<int>& xs, int x) {\n    xs.push_back(x);\n}\n",
+        "python": "def appended(xs: list[int], x: int = 7) -> list[int]:\n    return [*xs, x]\n\ndef append_in_place(xs: list[int], x: int) -> None:\n    xs.append(x)\n",
+        "note": "Python binds parameters to the existing objects and evaluates defaults once at definition time, so use None for a fresh mutable default.",
+        "lesson": "functions",
+        "keywords": [
+          "reference",
+          "pass by value",
+          "default argument",
+          "mutation"
+        ]
+      },
+      {
+        "id": "return-multiple-values",
+        "title": "Return and unpack a pair",
+        "purpose": "Send related results back together and name them at the call site.",
+        "cpp": "#include <utility>\n#include <vector>\n\nstd::pair<int, int> endpoints(const std::vector<int>& xs) {\n    return {xs.front(), xs.back()};  // Requires nonempty xs.\n}\n// In main:\nconst auto [first, last] = endpoints({2, 5, 7});\n",
+        "python": "def endpoints(xs: list[int]) -> tuple[int, int]:\n    return xs[0], xs[-1]  # Requires nonempty xs.\n\nfirst, last = endpoints([2, 5, 7])\n",
+        "note": "C++ structured binding and Python unpacking both expose the components, and the Python tuple itself is immutable.",
+        "lesson": "functions",
+        "keywords": [
+          "pair",
+          "tuple",
+          "structured binding",
+          "unpacking",
+          "returns"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "iteration-text",
+    "title": "Iteration, strings, and bytes",
+    "cards": [
+      {
+        "id": "lazy-transforms",
+        "title": "Filter and transform lazily",
+        "purpose": "Visit only selected entries and compute each squared result on demand.",
+        "cpp": "#include <ranges>\n#include <vector>\n// In main:\nconst std::vector<int> values{3, 1, 4, 5};\nauto squares = values\n    | std::views::filter([](int x) { return x % 2 != 0; })\n    | std::views::transform([](int x) { return x * x; });\nfor (int square : squares) { (void)square; }\n",
+        "python": "values = [3, 1, 4, 5]\nsquares = (x * x for x in values if x % 2 != 0)\nfor square in squares:\n    pass\n",
+        "note": "A Python generator is exhausted by traversal, while this C++ view can be traversed again as long as its source remains valid.",
+        "lesson": "functional_lazy_iteration",
+        "keywords": [
+          "views",
+          "generator expression",
+          "filter",
+          "transform",
+          "lazy"
+        ]
+      },
+      {
+        "id": "zip-enumerate",
+        "title": "Pair values and keep their index",
+        "purpose": "Traverse two sequences together and track a zero-based position.",
+        "cpp": "#include <array>\n#include <ranges>\n// In main:\nconst std::array left{2, 4, 6};\nconst std::array right{1, 3};\nauto pairs = std::views::zip(left, right);\nfor (auto [i, pair] : std::views::enumerate(pairs)) {\n    const auto [x, y] = pair;\n    (void)(i + x + y);\n}\n",
+        "python": "left = [2, 4, 6]\nright = [1, 3]\nfor i, (x, y) in enumerate(zip(left, right)):\n    pass\n",
+        "note": "Both zip operations stop at the shorter sequence, and Python 3.10 offers zip with strict=True to detect unequal lengths.",
+        "lesson": "functional_itertools",
+        "keywords": [
+          "enumerate",
+          "zip",
+          "views::zip",
+          "views::enumerate",
+          "pairing"
+        ]
+      },
+      {
+        "id": "substring-operations",
+        "title": "Slice, search, and join text",
+        "purpose": "Extract part of a string, check for a substring, and join small pieces.",
+        "cpp": "#include <string>\n#include <string_view>\n// In main:\nconst std::string_view text = \"red blue\";\nconst auto first = text.substr(0, 3);\nconst bool found = text.contains(\"blue\");\nstd::string joined(first);\njoined += '-';\njoined += \"blue\";\n",
+        "python": "text = \"red blue\"\nfirst = text[:3]\nfound = \"blue\" in text\njoined = \"-\".join((first, \"blue\"))\n",
+        "note": "C++ string_view::substr uses a position and count and borrows its source, while Python string slicing uses a half-open interval.",
+        "lesson": "strings",
+        "keywords": [
+          "substring",
+          "contains",
+          "substr",
+          "slice",
+          "join",
+          "find"
+        ]
+      },
+      {
+        "id": "utf8-bytes",
+        "title": "Distinguish bytes and Unicode text",
+        "purpose": "Inspect the UTF-8 bytes for a non-ASCII character.",
+        "cpp": "#include <iostream>\n#include <string_view>\n// In main:\nconst std::u8string_view utf8 = u8\"caf\\u00E9\";\nstd::cout << utf8.size() << '\\n';  // 5 code units.\nfor (char8_t byte : utf8)\n    std::cout << std::hex << static_cast<unsigned>(byte) << ' ';\n",
+        "python": "text = \"caf\\u00E9\"\ndata = text.encode(\"utf-8\")\nassert len(text) == 4 and len(data) == 5\nassert data.decode(\"utf-8\") == text\nprint(data.hex(\" \"))\n",
+        "note": "Python str length counts code points, while the C++ UTF-8 view length counts encoded code units.",
+        "lesson": "text_bytes",
+        "keywords": [
+          "Unicode",
+          "encode",
+          "decode",
+          "char8_t",
+          "UTF-8"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "core-collections",
+    "title": "Sequences, maps, sets, and heaps",
+    "cards": [
+      {
+        "id": "dynamic-sequence",
+        "title": "Grow and index a dynamic sequence",
+        "purpose": "Append, update, and remove values from a resizable sequence.",
+        "cpp": "#include <vector>\n// In main:\nstd::vector<int> xs{8, 3};\nxs.reserve(16);\nxs.push_back(5);\nxs[0] = 2;\nconst int last = xs.back();\nxs.pop_back();\n",
+        "python": "xs = [8, 3]\nxs.append(5)\nxs[0] = 2\nlast = xs.pop()\n",
+        "note": "Appending is amortized O(1) and indexing is O(1), and C++ vector growth can invalidate references, pointers, and iterators.",
+        "lesson": "library_sequences",
+        "keywords": [
+          "vector",
+          "list",
+          "reserve",
+          "append",
+          "array"
+        ]
+      },
+      {
+        "id": "queue-and-deque",
+        "title": "Push and pop at either end",
+        "purpose": "Use a deque as a queue or two-ended worklist.",
+        "cpp": "#include <deque>\n// In main:\nstd::deque<int> work{6, 9};\nwork.push_front(3);\nwork.push_back(12);\nconst int first = work.front();\nwork.pop_front();\n",
+        "python": "from collections import deque\n\nwork = deque([6, 9])\nwork.appendleft(3)\nwork.append(12)\nfirst = work.popleft()\n",
+        "note": "End operations are O(1), and Python deque uses linear-time indexing near its middle.",
+        "lesson": "collections_deque",
+        "keywords": [
+          "deque",
+          "queue",
+          "stack",
+          "popleft",
+          "BFS"
+        ]
+      },
+      {
+        "id": "map-lookup",
+        "title": "Insert, look up, and erase map entries",
+        "purpose": "Read a key with a fallback and avoid inserting a missing entry during lookup.",
+        "cpp": "#include <string>\n#include <unordered_map>\n// In main:\nstd::unordered_map<std::string, int> score{{\"a\", 4}};\nscore[\"b\"] = 7;\nconst auto it = score.find(\"c\");\nconst int found = it == score.end() ? 0 : it->second;\nscore.erase(\"a\");\n",
+        "python": "score = {\"a\": 4}\nscore[\"b\"] = 7\nfound = score.get(\"c\", 0)\nscore.pop(\"a\", None)\n",
+        "note": "Hash lookup is average O(1), and C++ unordered_map has no insertion-order guarantee while Python dict preserves it.",
+        "lesson": "library_maps",
+        "keywords": [
+          "dict",
+          "unordered_map",
+          "hash map",
+          "insertion order",
+          "find"
+        ]
+      },
+      {
+        "id": "set-membership",
+        "title": "Track distinct values",
+        "purpose": "Deduplicate items and test whether a value has already appeared.",
+        "cpp": "#include <unordered_set>\n// In main:\nstd::unordered_set<int> seen{2, 5, 2};\nconst bool is_new = seen.insert(8).second;\nconst bool has_two = seen.contains(2);\nseen.erase(5);\n",
+        "python": "seen = {2, 5, 2}\nis_new = 8 not in seen\nseen.add(8)\nhas_two = 2 in seen\nseen.discard(5)\n",
+        "note": "Hash membership is average O(1), while C++ set offers ordered O(log n) lookup and multiset also preserves duplicate entries.",
+        "lesson": "library_sets",
+        "keywords": [
+          "set",
+          "unordered_set",
+          "multiset",
+          "membership",
+          "deduplicate"
+        ]
+      },
+      {
+        "id": "minimum-heap",
+        "title": "Extract the smallest priority",
+        "purpose": "Maintain a min-heap as priorities arrive.",
+        "cpp": "#include <functional>\n#include <queue>\n#include <vector>\n// In main:\nstd::priority_queue<int, std::vector<int>, std::greater<>> heap;\nfor (int x : {8, 3, 5}) heap.push(x);\nconst int smallest = heap.top();\nheap.pop();\n",
+        "python": "from heapq import heapify, heappop, heappush\n\nheap = [8, 5]\nheapify(heap)\nheappush(heap, 3)\nsmallest = heappop(heap)\n",
+        "note": "Push and pop take O(log n), and std::priority_queue defaults to largest-first unless you supply a comparator such as std::greater<>.",
+        "lesson": "library_queues_heaps",
+        "keywords": [
+          "heapq",
+          "priority_queue",
+          "min heap",
+          "max heap",
+          "Dijkstra"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "collection-recipes",
+    "title": "Collection patterns and adapters",
+    "cards": [
+      {
+        "id": "signed-frequencies",
+        "title": "Count and subtract occurrences",
+        "purpose": "Keep signed counts for a multiset or inventory difference.",
+        "cpp": "#include <string>\n#include <unordered_map>\n// In main:\nstd::unordered_map<std::string, int> freq;\nfor (const char* color : {\"red\", \"blue\", \"red\"})\n    ++freq[color];\nfreq[\"red\"] -= 3;  // Red is now -1.\n",
+        "python": "from collections import Counter\n\nfreq = Counter([\"red\", \"blue\", \"red\"])\nfreq.subtract({\"red\": 3})  # Red is now -1.\nassert freq[\"missing\"] == 0\n",
+        "note": "Counter subtract keeps negative counts, while Counter subtraction with the minus operator drops zero and negative results.",
+        "lesson": "collections_counter",
+        "keywords": [
+          "Counter",
+          "frequency",
+          "histogram",
+          "subtract",
+          "multiset"
+        ]
+      },
+      {
+        "id": "lazy-grouping",
+        "title": "Group values with a default bucket",
+        "purpose": "Create a group at its first insertion and append later members to it.",
+        "cpp": "#include <string>\n#include <unordered_map>\n#include <vector>\n// In main:\nstd::unordered_map<std::string, std::vector<int>> groups;\ngroups[\"odd\"].push_back(7);\ngroups[\"odd\"].push_back(9);\ngroups[\"even\"].push_back(2);\n",
+        "python": "from collections import defaultdict\n\ngroups = defaultdict(list)\ngroups[\"odd\"].append(7)\ngroups[\"odd\"].append(9)\ngroups[\"even\"].append(2)\n",
+        "note": "Missing subscript lookup creates a bucket in both examples, while defaultdict.get and unordered_map.find leave the map unchanged.",
+        "lesson": "collections_defaultdict",
+        "keywords": [
+          "defaultdict",
+          "default factory",
+          "group by",
+          "bucket"
+        ]
+      },
+      {
+        "id": "named-record",
+        "title": "Make a lightweight named record",
+        "purpose": "Use named fields for a small record that moves through a solution.",
+        "cpp": "struct Point {\n    int row;\n    int col;\n};\n// In main:\nconst Point start{2, 5};\nconst int row = start.row;\n",
+        "python": "from typing import NamedTuple\n\nclass Point(NamedTuple):\n    row: int\n    col: int\n\nstart = Point(2, 5)\nrow = start.row\n",
+        "note": "Python NamedTuple instances retain tuple indexing and unpacking, and their field bindings are immutable.",
+        "lesson": "collections_namedtuple",
+        "keywords": [
+          "namedtuple",
+          "NamedTuple",
+          "struct",
+          "aggregate",
+          "record"
+        ]
+      },
+      {
+        "id": "active-order",
+        "title": "Move a known entry to the end",
+        "purpose": "Update recency order without rebuilding the whole sequence.",
+        "cpp": "#include <list>\n#include <string>\n#include <utility>\n// In main:\nstd::list<std::pair<std::string, int>> order{{\"a\", 1}, {\"b\", 2}};\nauto known = order.begin();  // Iterator for key \"a\".\norder.splice(order.end(), order, known);\n",
+        "python": "from collections import OrderedDict\n\norder = OrderedDict([(\"a\", 1), (\"b\", 2)])\norder.move_to_end(\"a\")\noldest = next(iter(order))  # \"b\"\n",
+        "note": "OrderedDict can move by key, while an equivalent C++ cache usually keeps a hash map from keys to list iterators.",
+        "lesson": "collections_ordereddict",
+        "keywords": [
+          "OrderedDict",
+          "LRU",
+          "cache",
+          "list splice",
+          "recency"
+        ]
+      },
+      {
+        "id": "layered-lookup",
+        "title": "Look up configuration in precedence order",
+        "purpose": "Read from overrides first and use the defaults for absent keys.",
+        "cpp": "#include <string>\n#include <unordered_map>\n// In main:\nconst std::unordered_map<std::string, int>\n    overrides{{\"size\", 8}}, defaults{{\"size\", 4}};\nconst auto found = overrides.find(\"size\");\nconst int size = found != overrides.end()\n    ? found->second : defaults.at(\"size\");\n",
+        "python": "from collections import ChainMap\n\noverrides, defaults = {\"size\": 8}, {\"size\": 4}\nconfig = ChainMap(overrides, defaults)\nsize = config[\"size\"]  # 8\n",
+        "note": "ChainMap reads live layers from left to right and directs writes to the first mapping.",
+        "lesson": "collections_chainmap",
+        "keywords": [
+          "ChainMap",
+          "configuration",
+          "defaults",
+          "overrides"
+        ]
+      },
+      {
+        "id": "collection-wrapper",
+        "title": "Customize a collection operation",
+        "purpose": "Expose a domain-specific method while retaining an underlying list.",
+        "cpp": "#include <vector>\n\nstruct Steps {\n    std::vector<int> values;\n    void add_pair(int a, int b) {\n        values.push_back(a);\n        values.push_back(b);\n    }\n};\n",
+        "python": "from collections import UserList\n\nclass Steps(UserList):\n    def add_pair(self, a: int, b: int) -> None:\n        self.extend((a, b))\n",
+        "note": "UserList, UserDict, and UserString wrap their data objects and give Python subclasses a place to customize behavior.",
+        "lesson": "collections_user_wrappers",
+        "keywords": [
+          "UserList",
+          "UserDict",
+          "UserString",
+          "composition",
+          "wrapper"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sorting-search",
+    "title": "Sorting, bounds, and prefix sums",
+    "cards": [
+      {
+        "id": "stable-sort-keys",
+        "title": "Sort records by a key, keeping ties stable",
+        "purpose": "Order records by score and retain their original order among equal scores.",
+        "cpp": "#include <algorithm>\n#include <string>\n#include <vector>\nstruct Result { int score; std::string name; };\n// In main:\nstd::vector<Result> records{{7, \"maya\"}, {5, \"ana\"}, {7, \"dev\"}};\nstd::ranges::stable_sort(records, {}, &Result::score);\n",
+        "python": "from operator import itemgetter\n\nrecords = [(7, \"maya\"), (5, \"ana\"), (7, \"dev\")]\nrecords.sort(key=itemgetter(0))\n",
+        "note": "Python sort is stable, and C++ stable_sort explicitly preserves tie order.",
+        "lesson": "sorting",
+        "keywords": [
+          "stable_sort",
+          "sort",
+          "key",
+          "projection",
+          "tie"
+        ]
+      },
+      {
+        "id": "binary-bounds",
+        "title": "Locate lower and upper bounds",
+        "purpose": "Find the half-open block of entries equal to a target in sorted data.",
+        "cpp": "#include <algorithm>\n#include <vector>\n// In main:\nconst std::vector<int> xs{2, 5, 5, 9};\nconst auto first = std::ranges::lower_bound(xs, 5);\nconst auto last = std::ranges::upper_bound(xs, 5);\nconst auto count = last - first;  // 2\n",
+        "python": "from bisect import bisect_left, bisect_right\n\nxs = [2, 5, 5, 9]\nfirst = bisect_left(xs, 5)\nlast = bisect_right(xs, 5)\ncount = last - first  # 2\n",
+        "note": "Bounds search takes O(log n) on these sequences, while inserting into a Python list or C++ vector can still take O(n).",
+        "lesson": "functional_search",
+        "keywords": [
+          "bisect",
+          "lower_bound",
+          "upper_bound",
+          "binary search",
+          "equal range"
+        ]
+      },
+      {
+        "id": "prefix-sum-query",
+        "title": "Answer a range sum from prefixes",
+        "purpose": "Build running totals once and answer a half-open range sum in O(1).",
+        "cpp": "#include <array>\n#include <numeric>\n// In main:\nconst std::array values{3, 1, 4, 1, 5};\nstd::array<int, values.size() + 1> prefix{};\nstd::partial_sum(values.begin(), values.end(), prefix.begin() + 1);\nconst int total = prefix[4] - prefix[1];  // 6\n",
+        "python": "from itertools import accumulate\n\nvalues = [3, 1, 4, 1, 5]\nprefix = list(accumulate(values, initial=0))\ntotal = prefix[4] - prefix[1]  # 6\n",
+        "note": "Keep the initial zero at index 0 and choose an input element type wide enough for C++ partial_sum accumulations.",
+        "lesson": "ranges",
+        "keywords": [
+          "prefix sums",
+          "partial_sum",
+          "accumulate",
+          "range query"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "program-design",
+    "title": "Classes, lifetimes, and correctness",
+    "cards": [
+      {
+        "id": "class-state",
+        "title": "Initialize and update instance state",
+        "purpose": "Put an object's state behind an operation that updates it predictably.",
+        "cpp": "class Score {\n    int value_;\npublic:\n    explicit Score(int value = 0) : value_{value} {}\n    int add(int delta) {\n        value_ += delta;\n        return value_;\n    }\n};\n",
+        "python": "class Score:\n    def __init__(self, value: int = 0) -> None:\n        self._value = value\n\n    def add(self, delta: int) -> int:\n        self._value += delta\n        return self._value\n",
+        "note": "C++ enforces private member access, while a leading underscore in Python marks a member as internal by convention.",
+        "lesson": "oop_basics",
+        "keywords": [
+          "class",
+          "constructor",
+          "self",
+          "encapsulation",
+          "OOP"
+        ]
+      },
+      {
+        "id": "copy-nested-data",
+        "title": "Copy nested collections deliberately",
+        "purpose": "Separate nested rows before mutating the original.",
+        "cpp": "#include <cassert>\n#include <vector>\n// In main:\nstd::vector<std::vector<int>> grid{{1, 2}, {3, 4}};\nauto independent = grid;\ngrid[0][1] = 9;\nassert(independent[0][1] == 2);\n",
+        "python": "grid = [[1, 2], [3, 4]]\nshallow = grid.copy()\nindependent = [row.copy() for row in grid]\ngrid[0][1] = 9\nassert shallow[0][1] == 9 and independent[0][1] == 2\n",
+        "note": "Copying these C++ vectors copies their stored rows, and copying only the outer Python list leaves the inner lists shared.",
+        "lesson": "copy_mutability",
+        "keywords": [
+          "deep copy",
+          "shallow copy",
+          "aliasing",
+          "mutability",
+          "identity"
+        ]
+      },
+      {
+        "id": "own-and-borrow",
+        "title": "Track ownership and aliases",
+        "purpose": "Keep another way to access an object while changing the binding that created it.",
+        "cpp": "#include <cassert>\n#include <memory>\n#include <utility>\n// In main:\nauto owner = std::make_unique<int>(7);\nint& view = *owner;\nauto new_owner = std::move(owner);\n*new_owner = 9;\nassert(view == 9);\n",
+        "python": "owner = [7]\nalias = owner\ndel owner\nalias[0] = 9\nassert alias == [9]\n",
+        "note": "A C++ reference needs a live owner, while a Python alias keeps the referred-to object reachable.",
+        "lesson": "oop_ownership",
+        "keywords": [
+          "RAII",
+          "unique_ptr",
+          "std::move",
+          "borrow",
+          "lifetime"
+        ]
+      },
+      {
+        "id": "constrained-generic",
+        "title": "Reuse an operation across comparable types",
+        "purpose": "Express the comparison requirements of a reusable function.",
+        "cpp": "#include <concepts>\n\ntemplate <std::totally_ordered T>\nT smaller(T a, T b) {\n    return b < a ? b : a;\n}\n// In main:\nconst auto value = smaller(7, 4);\n",
+        "python": "from typing import TypeVar\n\nT = TypeVar(\"T\", int, str)\n\ndef smaller(a: T, b: T) -> T:\n    return b if b < a else a\n\nvalue = smaller(7, 4)\n",
+        "note": "C++ checks the concept at template instantiation, while Python type checkers use annotations and runtime still evaluates the comparison.",
+        "lesson": "generic_constraints",
+        "keywords": [
+          "concepts",
+          "template",
+          "TypeVar",
+          "generics",
+          "constraints"
+        ]
+      },
+      {
+        "id": "explicit-result",
+        "title": "Represent a recoverable error explicitly",
+        "purpose": "Return either a validated value or a descriptive error for the caller.",
+        "cpp": "#include <expected>\n#include <string_view>\n\nstd::expected<int, std::string_view> check_score(int score) {\n    if (score < 0) return std::unexpected(\"negative score\");\n    return score;\n}\n// In main:\nconst auto result = check_score(-1);\nif (!result) (void)result.error();\n",
+        "python": "from typing import NamedTuple\n\nclass InvalidScore(NamedTuple):\n    message: str\n\ndef check_score(score: int) -> int | InvalidScore:\n    return InvalidScore(\"negative score\") if score < 0 else score\n\nresult = check_score(-1)\nif isinstance(result, InvalidScore):\n    message = result.message\n",
+        "note": "C++23 expected and a tagged Python union let callers inspect errors without raising an exception.",
+        "lesson": "generic_results",
+        "keywords": [
+          "expected",
+          "unexpected",
+          "union",
+          "validation",
+          "result"
+        ]
+      },
+      {
+        "id": "exceptions-and-cleanup",
+        "title": "Open a file with scoped cleanup",
+        "purpose": "Read a line from input.txt and handle a failed open or read.",
+        "cpp": "#include <fstream>\n#include <iostream>\n#include <string>\n// In main:\ntry {\n    std::ifstream source(\"input.txt\");\n    source.exceptions(std::ios::failbit | std::ios::badbit);\n    std::string first;\n    std::getline(source, first);\n} catch (const std::ios_base::failure& error) {\n    std::cerr << error.what() << '\\n';\n}\n",
+        "python": "import sys\n\ntry:\n    with open(\"input.txt\", encoding=\"utf-8\") as source:\n        first = source.readline()\n        if first == \"\":\n            raise EOFError(\"empty input\")\nexcept (OSError, UnicodeError, EOFError) as error:\n    print(error, file=sys.stderr)\n",
+        "note": "C++ destroys the stream when the scope exits, and Python with closes the file even if reading raises.",
+        "lesson": "oop_exceptions",
+        "keywords": [
+          "exceptions",
+          "try",
+          "catch",
+          "with",
+          "fstream",
+          "file I/O"
+        ]
+      },
+      {
+        "id": "debug-invariants",
+        "title": "Assert an invariant while debugging",
+        "purpose": "Check a sorted-order assumption before using a search that relies on it.",
+        "cpp": "#include <algorithm>\n#include <cassert>\n#include <vector>\n// In main:\nstd::vector<int> xs{3, 1, 2};\nstd::ranges::sort(xs);\nassert(std::ranges::is_sorted(xs));\n",
+        "python": "xs = sorted([3, 1, 2])\nassert all(a <= b for a, b in zip(xs, xs[1:]))\n",
+        "note": "Use explicit checks for input validation because C++ NDEBUG and Python -O can disable assertions.",
+        "lesson": "unit_testing",
+        "keywords": [
+          "assert",
+          "unit test",
+          "invariants",
+          "debugging",
+          "NDEBUG"
+        ]
+      }
+    ]
+  }
+]

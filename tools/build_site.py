@@ -97,6 +97,10 @@ GUIDE_GROUPS = (
     ("advanced", "Advanced language and runtime"),
     ("practice", "Practice and debugging"),
 )
+SHEET_PAGES = (
+    ("cheatsheets/language", "Language cheat sheet"),
+    ("cheatsheets/algorithms", "Algorithms cheat sheet"),
+)
 
 
 @cache
@@ -170,7 +174,10 @@ def sidebar(prefix, active_page, active_article, headings, title, implementation
             nav_link(article["title"], prefix + reference_href(path),
                      current=current and not implementation, nested=nested))
     active = articles.get(active_article, {})
+    sheets = "".join(nav_link(label, prefix + key + ".html", current=active_page == key,
+                              nested=outline if active_page == key else "") for key, label in SHEET_PAGES)
     nodes = [nav_branch("Home", home, expanded=active_page in {key for key, _, _ in pages}),
+             nav_branch("Cheat sheets", sheets, expanded=active_page.startswith("cheatsheets/")),
              nav_branch("Language guide", guide,
                         expanded=active_page == "guide" or active_page.startswith("guide/"))]
     for group, sections in groups.items():
@@ -190,10 +197,17 @@ def sidebar(prefix, active_page, active_article, headings, title, implementation
 def site_page(title, content, prefix="", *, reference=False, active_page="",
               active_article=None, headings=(), implementation=None):
     math = ""
-    layout_class = " guide-layout" if active_page.startswith("guide/") else ""
-    guide_search = active_page == "guide" or bool(layout_class)
-    search_target = "guide.html" if guide_search else "catalog.html"
-    search_label = "Search the language guide" if guide_search else "Search topics"
+    sheet = active_page.startswith("cheatsheets/")
+    guide_lesson_page = active_page.startswith("guide/")
+    layout_class = " guide-layout" if sheet or guide_lesson_page else ""
+    if sheet:
+        layout_class += " sheet-layout"
+        search_target, search_label = active_page + ".html", "Search this cheat sheet"
+    elif active_page == "guide" or guide_lesson_page:
+        search_target, search_label = "guide.html", "Search the language guide"
+    else:
+        search_target, search_label = "catalog.html", "Search topics"
+    search_placeholder = "Find" if sheet else "Search"
     policy = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'"
     if reference:
         policy += "; img-src 'self' https:"
@@ -222,7 +236,7 @@ def site_page(title, content, prefix="", *, reference=False, active_page="",
 <form class="global-search" action="{prefix}{search_target}" method="get" data-global-search role="search">
 <label class="visually-hidden" for="global-search">{search_label}</label>
 <span class="search-symbol" aria-hidden="true"></span>
-<input id="global-search" name="q" type="search" autocomplete="off" placeholder="Search">
+<input id="global-search" name="q" type="search" autocomplete="off" placeholder="{search_placeholder}">
 </form>
 <a class="repository" href="{REPO}">uday-sai-kumar/cp-algorithms</a>
 </div></header>
@@ -240,10 +254,10 @@ Study reference by Uday Sai Kumar. Topic references credited to
 """
 
 
-def search_box(label):
+def search_box(label, placeholder="Search by title or topic"):
     return f"""<div class="filter" hidden data-filter>
 <label for="search">{escape(label)}</label>
-<input id="search" type="search" autocomplete="off" placeholder="Search by title or topic">
+<input id="search" type="search" autocomplete="off" placeholder="{escape(placeholder)}">
 <output id="result-count" aria-live="polite"></output>
 </div>"""
 
@@ -261,6 +275,8 @@ and {len(topics)} paired C++23 and Python implementations available within the a
 <li><a href="{prefix}catalog.html">Navigation</a> <span>Browse topics in the CP-Algorithms order.</span></li>
 <li><a href="{prefix}implementations.html">Implementations</a> <span>Read the code, input contracts, and complexity.</span></li>
 <li><a href="{prefix}guide.html">Language guide</a> <span>Learn C++23 and Python from the first program through advanced topics.</span></li>
+<li><a href="{prefix}cheatsheets/language.html">Language cheat sheet</a> <span>Look up C++23 and Python syntax and library operations.</span></li>
+<li><a href="{prefix}cheatsheets/algorithms.html">Algorithms cheat sheet</a> <span>Find a contest template, its complexity, and the full implementation.</span></li>
 </ul>
 </div>"""
     return site_page("Main page", content, prefix, active_page="home")
@@ -283,7 +299,8 @@ def implementation_index(topics, articles):
         sections.append(f"""<section id="{group_id(group)}" data-search-group>
 <h2>{escape(group)}</h2><ul class="plain-list">{''.join(entries_html)}</ul></section>""")
     intro = f"""<div class="intro"><h1>Implementations</h1>
-<p>{len(topics)} paired C++23 and Python examples with input contracts and complexity.</p></div>"""
+<p>{len(topics)} paired C++23 and Python examples with input contracts and complexity.</p>
+<p><a href="cheatsheets/algorithms.html">Open the algorithms cheat sheet</a></p></div>"""
     return site_page("Implementations", intro + search_box("Find an implementation")
                      + "".join(sections), active_page="implementations",
                      headings=group_outline(by_group))
@@ -310,7 +327,8 @@ def topic_catalog(topics, articles):
     sections = "".join(f"""<section id="{group_id(group)}" data-search-group><h2>{escape(group)}</h2>
 <ul class="catalog">{''.join(rows)}</ul></section>""" for group, rows in by_group.items())
     return site_page("Navigation", """<div class="intro"><h1>Navigation</h1>
-<p>Open an article or jump directly to its C++23 and Python implementation.</p></div>"""
+<p>Open an article or jump directly to its C++23 and Python implementation.</p>
+<p><a href="cheatsheets/algorithms.html">Open the algorithms cheat sheet</a></p></div>"""
                      + search_box("Find a topic") + sections, active_page="catalog",
                      headings=group_outline(by_group))
 
@@ -397,6 +415,12 @@ def code_tab_button(panel_id, name):
     return f'<button type="button" role="tab" id="{panel_id}-tab" aria-controls="{panel_id}">{name}</button>'
 
 
+def code_tab_group(label, tabs, panes, *, compare):
+    compare_attr = " data-code-compare" if compare else ""
+    return (f'<div class="code-tabs" data-code-tabs{compare_attr}><div class="code-tab-list" role="tablist" '
+            f'aria-label="{escape(label)} languages" hidden>{"".join(tabs)}</div>{"".join(panes)}</div>')
+
+
 def with_dry_run(source, steps, panel_id, heading_level, language_label):
     if steps is None:
         return source
@@ -415,7 +439,6 @@ def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False,
     if article is not None:
         variants = [item for item in variants if "upstream" not in item or article in item["upstream"]]
     dry_runs = dry_runs or {}
-    label = escape(topic["title"])
     tabs = []
     panes = []
     for language, name in LANGUAGES:
@@ -424,9 +447,7 @@ def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False,
         source = language_examples(topic[language], language, name, panel_id, heading_level, variants)
         source = with_dry_run(source, dry_runs.get(language), panel_id, heading_level, name)
         panes.append(f'<div class="code-language" id="{panel_id}">{source}</div>')
-    compare_attr = ""
     if compare:
-        compare_attr = " data-code-compare"
         panel_id = f"{anchor}-compare" if anchor else "compare"
         tabs.append(code_tab_button(panel_id, "Compare"))
         columns = []
@@ -439,8 +460,7 @@ def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False,
             columns.append(f'<div class="compare-column">{heading}{source}</div>')
         panes.append(f'<div class="code-language" id="{panel_id}" hidden>'
                      f'<div class="code-comparison">{"".join(columns)}</div></div>')
-    return (f'<div class="code-tabs" data-code-tabs{compare_attr}><div class="code-tab-list" role="tablist" '
-            f'aria-label="{label} languages" hidden>{"".join(tabs)}</div>{"".join(panes)}</div>')
+    return code_tab_group(topic["title"], tabs, panes, compare=compare)
 
 
 def implementation_page(topic, articles):
@@ -567,11 +587,161 @@ def guide_files():
                         f'<ul class="plain-list">{"".join(entries)}</ul></section>')
     intro = f"""<div class="intro"><h1>C++23 and Python language guide</h1>
 <p>Study both languages from your first program through generic programming, standard libraries, and concurrency.</p>
-<p><a href="guide/{ordered[0]['id']}.html">Start with {escape(ordered[0]['title'])}</a> or find a chapter below.
+<p><a href="guide/{ordered[0]['id']}.html">Start with {escape(ordered[0]['title'])}</a> or use the <a href="cheatsheets/language.html">language cheat sheet</a> for a quick lookup.
 Each example has a step-by-step dry run. Use Compare to read both languages together.</p></div>"""
     files["guide.html"] = site_page("Language guide", intro + search_box("Find a chapter") + "".join(sections),
                                    active_page="guide",
                                    headings=group_outline(group for group, _ in guide_sections()))
+    return files
+
+
+def validate_sheet(sections, links, link_key):
+    ids = set()
+    for section in sections:
+        if not section["cards"]:
+            raise ValueError(f'Empty cheat sheet section {section["id"]}')
+        for item in (section, *section["cards"]):
+            slug = item["id"]
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or slug in ids:
+                raise ValueError(f"Invalid or duplicate cheat sheet id {slug!r}")
+            ids.add(slug)
+        for card in section["cards"]:
+            if card[link_key] not in links:
+                raise ValueError(f'Unknown cheat sheet reference {card[link_key]!r} in {card["id"]}')
+            for language, _ in LANGUAGES:
+                if not card[language].strip() or not card[language].endswith("\n"):
+                    raise ValueError(f'Expected a {language} snippet with a final newline in {card["id"]}')
+
+
+def sheet_card(card, section, view, link, link_label):
+    slug = card["id"]
+    title = escape(card["title"])
+    columns = []
+    for language, name in LANGUAGES:
+        if view != "compare" and view != language:
+            continue
+        code_id = f"sheet-{slug}-{view}-{language}-code"
+        label = f"{name} for {title}"
+        source = highlight_source(card[language], language)
+        columns.append(f"""<div class="sheet-snippet sheet-snippet-{language}">
+<div class="sheet-snippet-bar"><span>{name}</span><button type="button" data-copy="{code_id}"
+ aria-label="Copy {label}" hidden>Copy</button></div>
+<pre class="highlight" tabindex="0" aria-label="{label}"><code id="{code_id}">{source}</code></pre></div>""")
+    costs = ""
+    if "time" in card:
+        costs = (f'<dl class="sheet-costs"><div><dt>Time</dt><dd>{escape(card["time"])}</dd></div>'
+                 f'<div><dt>Space</dt><dd>{escape(card["space"])}</dd></div></dl>')
+    search = " ".join([section, card["cpp"], card["python"], *card.get("keywords", ())])
+    keywords = escape(" ".join(search.split()))
+    return f"""<article class="sheet-card" id="sheet-{slug}-{view}" data-search-item
+ data-search-key="{slug}" data-keywords="{keywords}">
+<div class="sheet-card-head"><div><h4>{title}</h4><p>{escape(card["purpose"])}</p></div>
+<a href="{escape(link)}" aria-label="{link_label} for {title}">{link_label}</a></div>
+{costs}<div class="sheet-snippets">{"".join(columns)}</div>
+<p class="sheet-note">{escape(card["note"])}</p></article>"""
+
+
+def sheet_tabs(sections, title, links, link_key, link_label):
+    tabs = []
+    panes = []
+    for view, name in (*LANGUAGES, ("compare", "Compare")):
+        panel_id = f"cheatsheet-{view}"
+        tabs.append(code_tab_button(panel_id, name))
+        jumps = []
+        groups = []
+        for section in sections:
+            section_id = f'sheet-{section["id"]}-{view}'
+            label = escape(section["title"])
+            jumps.append(f'<a href="#{section_id}">{label}</a>')
+            cards = "".join(sheet_card(card, section["title"], view, links[card[link_key]], link_label)
+                            for card in section["cards"])
+            groups.append(f'<section class="sheet-group" data-search-group id="{section_id}">'
+                          f'<h3>{label}</h3><div class="sheet-cards">{cards}</div></section>')
+        hidden = " hidden" if view == "compare" else ""
+        panes.append(f'<div class="code-language sheet-pane" id="{panel_id}"{hidden}>'
+                     f'<nav class="sheet-jumps" aria-label="{name} topics">{"".join(jumps)}</nav>'
+                     f'{"".join(groups)}</div>')
+    return code_tab_group(title, tabs, panes, compare=True)
+
+
+def sheet_chooser(links):
+    choices = (
+        ("Static range sums", "Prefix sums", "O(n) build, O(1) query", "../guide/ranges.html"),
+        ("Point updates and range sums", "Fenwick tree", "O(log n) per update or query", links["fenwick"]),
+        ("General associative range query with updates", "Segment tree", "O(log n) per point update or query", links["segment_tree"]),
+        ("Unweighted shortest paths", "BFS", "O(V + E)", links["graph-bfs"]),
+        ("Weights are 0 or 1", "0–1 BFS", "O(V + E)", links["graph-zero-one-bfs"]),
+        ("Nonnegative weighted shortest paths", "Dijkstra with a heap", "O(V + E log(E + 1)) with a lazy heap", links["graph-dijkstra"]),
+        ("Negative edges and one source", "Bellman–Ford", "O(VE), detects reachable negative cycles", links["graph-bellman-ford"]),
+        ("All pairs on a small graph", "Floyd–Warshall", "O(V³) time, O(V²) space", links["graph-floyd-warshall"]),
+        ("Minimum threshold for a monotone predicate", "Binary search on the answer", "O(log R) predicate calls over R candidates", links["search"]),
+        ("Overlapping subproblems with a bounded state", "Dynamic programming", "States × transitions per state", links["knapsack"]),
+    )
+    rows = "".join(f'<tr><th scope="row">{signal}</th><td><a href="{href}">{name}</a></td><td>{cost}</td></tr>'
+                   for signal, name, cost, href in choices)
+    return f"""<section class="sheet-chooser" id="choose-algorithm"><h2>Choose an approach</h2>
+<div class="sheet-table"><table><thead><tr><th scope="col">Problem signal</th><th scope="col">Start with</th>
+<th scope="col">Cost</th></tr></thead><tbody>{rows}</tbody></table></div></section>"""
+
+
+def sheet_algorithm_index(topics, articles, links):
+    groups = defaultdict(list)
+    for topic in topics:
+        groups[topic["group"]].append(topic)
+    sections = []
+    for group, entries in groups.items():
+        items = []
+        for topic in entries:
+            keywords = escape(" ".join(articles[path]["title"] for path in topic["upstream"]))
+            items.append(f"""<li data-search-item data-keywords="{keywords}">
+<a href="{links[topic['id']]}">{escape(topic['title'])}</a>
+<p>{escape(topic['summary'])}</p><span>{escape(topic['complexity'])}</span></li>""")
+        sections.append(f'<section class="sheet-index-group" data-search-group><h3>{escape(group)}</h3>'
+                        f'<ul>{"".join(items)}</ul></section>')
+    return (f'<section class="sheet-index" id="algorithm-index"><h2>Algorithm index</h2>'
+            f'<p>{len(topics)} local implementations with complexity and input assumptions.</p>{"".join(sections)}</section>')
+
+
+def cheat_sheet_files(topics, articles):
+    lesson_links = {lesson["id"]: f'../guide/{lesson["id"]}.html'
+                    for _, lessons in guide_sections() for lesson in lessons}
+    algorithm_links = {topic["id"]: f'../{reference_href(topic["upstream"][0])}#{paired_anchor(topic)}'
+                       for topic in topics}
+    language_sections = read_json(ROOT / "sheets/language.json")
+    algorithm_sections = (read_json(ROOT / "sheets/algorithms-structures.json")
+                          + read_json(ROOT / "sheets/algorithms-toolkit.json"))
+    validate_sheet(language_sections, lesson_links, "lesson")
+    validate_sheet(algorithm_sections, algorithm_links, "topic")
+    files = {}
+    for (page, title), sections in zip(SHEET_PAGES, (language_sections, algorithm_sections), strict=True):
+        algorithms = page.endswith("/algorithms")
+        headings = [("quick-reference", "Quick reference", 2)]
+        if algorithms:
+            summary = "Pick a method from the constraints, then copy a template or check its full implementation."
+            intro = sheet_chooser(algorithm_links)
+            reference = sheet_tabs(sections, title, algorithm_links, "topic", "Read topic")
+            index = sheet_algorithm_index(topics, articles, algorithm_links)
+            headings.insert(0, ("choose-algorithm", "Choose an approach", 2))
+            headings.append(("algorithm-index", "Algorithm index", 2))
+            shortcut = '<a href="#quick-reference">Templates</a><a href="#algorithm-index">Algorithm index</a>'
+            placeholder = "Try BFS, knapsack, or sieve"
+        else:
+            summary = "Find the syntax, container, or library operation you need in C++23 and Python."
+            intro = index = ""
+            reference = sheet_tabs(sections, title, lesson_links, "lesson", "Full lesson")
+            shortcut = '<a href="../guide.html">Language guide</a>'
+            placeholder = "Try Counter, lambda, or sorting"
+        nav = "".join(nav_link(name, key.rsplit("/", 1)[-1] + ".html", current=key == page)
+                      for (key, _), name in zip(SHEET_PAGES, ("Language", "Algorithms"), strict=True))
+        filters = search_box("Find a topic", placeholder)
+        body = f"""<div class="sheet-hero">
+<nav aria-label="Cheat sheets"><ul>{nav}</ul></nav><h1>{title}</h1><p>{summary}</p>
+<div class="sheet-actions">{shortcut}<button type="button" data-print-sheet hidden>Print / Save as PDF</button></div>
+</div>
+<div class="sheet-filter">{filters}</div>{intro}
+<section id="quick-reference"><h2>Quick reference</h2>{reference}</section>{index}
+<p role="status" id="copy-status" class="sheet-copy-status"></p>"""
+        files[page + ".html"] = site_page(title, body, "../", active_page=page, headings=headings)
     return files
 
 
@@ -607,6 +777,7 @@ def site_files():
     for topic in topics:
         files[f'algorithms/{topic["id"]}.html'] = implementation_page(topic, articles)
     files.update(guide_files())
+    files.update(cheat_sheet_files(topics, articles))
     rendered = {name: content.encode("utf-8") for name, content in files.items()}
     for name in ("inter-latin.woff2", "jetbrains-mono-latin.woff2", "inter-OFL.txt", "jetbrains-mono-OFL.txt"):
         relative = f"fonts/{name}"
