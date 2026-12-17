@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Randomized meldable heap · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#data-structures">Data Structures</a></p>
+<h1>Randomized meldable heap</h1><p>Keep the minimum at the root and merge along randomized child paths.</p>
+<dl><dt>Input and behavior</dt><dd>An empty heap rejects minimum or pop. Meld transfers entries and empties the donor; self-meld leaves the heap intact.</dd>
+<dt>Complexity</dt><dd>Expected O(log n) push, pop and meld; O(1) minimum. Worst-case recursion is linear.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/randomized_heap.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstdint&gt;
+#include &lt;memory&gt;
+#include &lt;random&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+
+namespace cp {
+
+class RandomizedHeap {
+    struct Node {
+        explicit Node(std::int64_t value) : value(value) {}
+        std::int64_t value;
+        std::unique_ptr&lt;Node&gt; left, right;
+    };
+
+public:
+    explicit RandomizedHeap(std::uint64_t seed = 1) : random_(seed) {}
+
+    bool empty() const { return !root_; }
+
+    std::int64_t minimum() const {
+        if (empty()) throw std::out_of_range("heap is empty");
+        return root_-&gt;value;
+    }
+
+    void push(std::int64_t value) {
+        auto singleton = std::make_unique&lt;Node&gt;(value);
+        root_ = join(std::move(root_), std::move(singleton));
+    }
+
+    std::int64_t pop() {
+        const auto value = minimum();
+        root_ = join(std::move(root_-&gt;left), std::move(root_-&gt;right));
+        return value;
+    }
+
+    // Move all entries from another heap into this heap.
+    void meld(RandomizedHeap&amp; other) {
+        if (&amp;other != this) root_ = join(std::move(root_), std::move(other.root_));
+    }
+
+private:
+    std::unique_ptr&lt;Node&gt; join(std::unique_ptr&lt;Node&gt; a, std::unique_ptr&lt;Node&gt; b) {
+        if (!a) return b;
+        if (!b) return a;
+        if (a-&gt;value &gt; b-&gt;value) a.swap(b);
+
+        auto&amp; child = (random_() &amp; 1) ? a-&gt;left : a-&gt;right;
+        child = join(std::move(child), std::move(b));
+        return a;
+    }
+
+    std::unique_ptr&lt;Node&gt; root_;
+    std::mt19937_64 random_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/randomized_heap.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""A meldable min-heap using randomized child selection."""
+
+from __future__ import annotations
+
+from random import Random
+
+
+class _Node:
+    def __init__(self, value: int) -&gt; None:
+        self.value = value
+        self.left: _Node | None = None
+        self.right: _Node | None = None
+
+
+class RandomizedHeap:
+    def __init__(self, seed: int = 1) -&gt; None:
+        self._root: _Node | None = None
+        self._random = Random(seed)
+
+    def __bool__(self) -&gt; bool:
+        return self._root is not None
+
+    def minimum(self) -&gt; int:
+        if self._root is None:
+            raise IndexError("heap is empty")
+        return self._root.value
+
+    def push(self, value: int) -&gt; None:
+        self._root = self._join(self._root, _Node(value))
+
+    def pop(self) -&gt; int:
+        root = self._root
+        if root is None:
+            raise IndexError("heap is empty")
+        self._root = self._join(root.left, root.right)
+        return root.value
+
+    def meld(self, other: RandomizedHeap) -&gt; None:
+        """Move the other heap's entries into this heap."""
+        if self is not other:
+            self._root = self._join(self._root, other._root)
+            other._root = None
+
+    def _join(self, a: _Node | None, b: _Node | None) -&gt; _Node | None:
+        if a is None:
+            return b
+        if b is None:
+            return a
+        if a.value &gt; b.value:
+            a, b = b, a
+        if self._random.getrandbits(1):
+            a.left = self._join(a.left, b)
+        else:
+            a.right = self._join(a.right, b)
+        return a
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/data_structures/randomized_heap.html">Randomized Heap</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

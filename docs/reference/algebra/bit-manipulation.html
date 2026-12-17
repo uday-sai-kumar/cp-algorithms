@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Bit manipulation · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/bit-manipulation.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/subsets.html">Bit operations, Gray code and combinations</a></li></ul></div><h1 id="bit-manipulation">Bit manipulation<a class="headerlink" href="#bit-manipulation" title="Permanent link">&para;</a></h1>
+<h2 id="binary-number">Binary number<a class="headerlink" href="#binary-number" title="Permanent link">&para;</a></h2>
+<p>A <strong>binary number</strong> is a number expressed in the base-2 numeral system or binary numeral system, it is a method of mathematical expression which uses only two symbols: typically "0" (zero) and "1" (one).</p>
+<p>We say that a certain bit is <strong>set</strong>, if it is one, and <strong>cleared</strong> if it is zero.</p>
+<p>The binary number <span class="arithmatex">\((a_k a_{k-1} \dots a_1 a_0)_2\)</span> represents the number:</p>
+<div class="arithmatex">\[(a_k a_{k-1} \dots a_1 a_0)_2 = a_k \cdot 2^k + a_{k-1} \cdot 2^{k-1} + \dots + a_1 \cdot 2^1 + a_0 \cdot 2^0.\]</div>
+<p>For instance the binary number <span class="arithmatex">\(1101_2\)</span> represents the number <span class="arithmatex">\(13\)</span>:</p>
+<div class="arithmatex">\[\begin{align}
+1101_2 &amp;= 1 \cdot 2^3 + 1 \cdot 2^2 + 0 \cdot 2^1 + 1 \cdot 2^0 \\
+       &amp;= 1\cdot 8 + 1 \cdot 4 + 0 \cdot 2 + 1 \cdot 1 = 13
+\end{align}\]</div>
+<p>Computers represent integers as binary numbers.
+Positive integers (both signed and unsigned) are just represented with their binary digits, and negative signed numbers (which can be positive and negative) are usually represented with the <a href="https://en.wikipedia.org/wiki/Two%27s_complement">Two's complement</a>.</p>
+<pre class="highlight"><code class="language-cpp">unsigned int unsigned_number = 13;
+assert(unsigned_number == 0b1101);
+
+int positive_signed_number = 13;
+assert(positive_signed_number == 0b1101);
+
+int negative_signed_number = -13;
+assert(negative_signed_number == 0b1111'1111'1111'1111'1111'1111'1111'0011);</code></pre>
+<p>CPUs are very fast manipulating those bits with specific operations.
+For some problems we can take these binary number representations to our advantage, and speed up the execution time.
+And for some problems (typically in combinatorics or dynamic programming) where we want to track which objects we already picked from a given set of objects, we can just use an large enough integer where each digit represents an object and depending on if we pick or drop the object we set or clear the digit.</p>
+<h2 id="bit-operators">Bit operators<a class="headerlink" href="#bit-operators" title="Permanent link">&para;</a></h2>
+<p>All those introduced operators are instant (same speed as an addition) on a CPU for fixed-length integers.</p>
+<h3 id="bitwise-operators">Bitwise operators<a class="headerlink" href="#bitwise-operators" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p><span class="arithmatex">\(\&amp;\)</span> : The bitwise AND operator compares each bit of its first operand with the corresponding bit of its second operand. 
+    If both bits are 1, the corresponding result bit is set to 1. Otherwise, the corresponding result bit is set to 0.</p>
+</li>
+<li>
+<p><span class="arithmatex">\(|\)</span> : The bitwise inclusive OR operator compares each bit of its first operand with the corresponding bit of its second operand.
+    If one of the two bits is 1, the corresponding result bit is set to 1. Otherwise, the corresponding result bit is set to 0.</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\oplus\)</span> : The bitwise exclusive OR (XOR) operator compares each bit of its first operand with the corresponding bit of its second operand.
+    If one bit is 0 and the other bit is 1, the corresponding result bit is set to 1. Otherwise, the corresponding result bit is set to 0.</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\sim\)</span> : The bitwise complement (NOT) operator flips each bit of a number, if a bit is set the operator will clear it, if it is cleared the operator sets it.</p>
+</li>
+</ul>
+<p>Examples:</p>
+<pre class="highlight"><code>n         = 01011000
+n-1       = 01010111
+--------------------
+n &amp; (n-1) = 01010000</code></pre>
+<pre class="highlight"><code>n         = 01011000
+n-1       = 01010111
+--------------------
+n | (n-1) = 01011111</code></pre>
+<pre class="highlight"><code>n         = 01011000
+n-1       = 01010111
+--------------------
+n ^ (n-1) = 00001111</code></pre>
+<pre class="highlight"><code>n         = 01011000
+--------------------
+~n        = 10100111</code></pre>
+<h3 id="shift-operators">Shift operators<a class="headerlink" href="#shift-operators" title="Permanent link">&para;</a></h3>
+<p>There are two operators for shifting bits.</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(\gg\)</span> Shifts a number to the right by removing the last few binary digits of the number.
+    Each shift by one represents an integer division by 2, so a right shift by <span class="arithmatex">\(k\)</span> represents an integer division by <span class="arithmatex">\(2^k\)</span>.</p>
+<p>E.g. <span class="arithmatex">\(5 \gg 2 = 101_2 \gg 2 = 1_2 = 1\)</span> which is the same as <span class="arithmatex">\(\frac{5}{2^2} = \frac{5}{4} = 1\)</span>.
+For a computer though shifting some bits is a lot faster than doing divisions.</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\ll\)</span> Shifts a number to left by appending zero digits.
+    In similar fashion to a right shift by <span class="arithmatex">\(k\)</span>, a left shift by <span class="arithmatex">\(k\)</span> represents a multiplication by <span class="arithmatex">\(2^k\)</span>.</p>
+<p>E.g. <span class="arithmatex">\(5 \ll 3 = 101_2 \ll 3 = 101000_2 = 40\)</span> which is the same as <span class="arithmatex">\(5 \cdot 2^3 = 5 \cdot 8 = 40\)</span>.</p>
+<p>Notice however that for a fixed-length integer that means dropping the most left digits, and if you shift too much you end up with the number <span class="arithmatex">\(0\)</span>.</p>
+</li>
+</ul>
+<h2 id="useful-tricks">Useful tricks<a class="headerlink" href="#useful-tricks" title="Permanent link">&para;</a></h2>
+<h3 id="setflipclear-a-bit">Set/flip/clear a bit<a class="headerlink" href="#setflipclear-a-bit" title="Permanent link">&para;</a></h3>
+<p>Using bitwise shifts and some basic bitwise operations we can easily set, flip or clear a bit.
+<span class="arithmatex">\(1 \ll x\)</span> is a number with only the <span class="arithmatex">\(x\)</span>-th bit set, while <span class="arithmatex">\(\sim(1 \ll x)\)</span> is a number with all bits set except the <span class="arithmatex">\(x\)</span>-th bit.</p>
+<ul>
+<li><span class="arithmatex">\(n ~|~ (1 \ll x)\)</span> sets the <span class="arithmatex">\(x\)</span>-th bit in the number <span class="arithmatex">\(n\)</span></li>
+<li><span class="arithmatex">\(n ~\oplus~ (1 \ll x)\)</span> flips the <span class="arithmatex">\(x\)</span>-th bit in the number <span class="arithmatex">\(n\)</span></li>
+<li><span class="arithmatex">\(n ~\&amp;~ \sim(1 \ll x)\)</span> clears the <span class="arithmatex">\(x\)</span>-th bit in the number <span class="arithmatex">\(n\)</span></li>
+</ul>
+<h3 id="check-if-a-bit-is-set">Check if a bit is set<a class="headerlink" href="#check-if-a-bit-is-set" title="Permanent link">&para;</a></h3>
+<p>The value of the <span class="arithmatex">\(x\)</span>-th bit can be checked by shifting the number <span class="arithmatex">\(x\)</span> positions to the right, so that the <span class="arithmatex">\(x\)</span>-th bit is at the unit place, after which we can extract it by performing a bitwise &amp; with 1.</p>
+<pre class="highlight"><code class="language-cpp">bool is_set(unsigned int number, int x) {
+    return (number &gt;&gt; x) &amp; 1;
+}</code></pre>
+<h3 id="check-if-the-number-is-divisible-by-a-power-of-2">Check if the number is divisible by a power of 2<a class="headerlink" href="#check-if-the-number-is-divisible-by-a-power-of-2" title="Permanent link">&para;</a></h3>
+<p>Using the and operation, we can check if a number <span class="arithmatex">\(n\)</span> is even because <span class="arithmatex">\(n ~\&amp;~ 1 = 0\)</span> if <span class="arithmatex">\(n\)</span> is even, and <span class="arithmatex">\(n ~\&amp;~ 1 = 1\)</span> if <span class="arithmatex">\(n\)</span> is odd.
+More generally, <span class="arithmatex">\(n\)</span> is divisible by <span class="arithmatex">\(2^{k}\)</span> exactly when <span class="arithmatex">\(n ~\&amp;~ (2^{k} − 1) = 0\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">bool isDivisibleByPowerOf2(int n, int k) {
+    int powerOf2 = 1 &lt;&lt; k;
+    return (n &amp; (powerOf2 - 1)) == 0;
+}</code></pre>
+<p>We can calculate <span class="arithmatex">\(2^{k}\)</span> by left shifting 1 by <span class="arithmatex">\(k\)</span> positions.
+The trick works, because <span class="arithmatex">\(2^k - 1\)</span> is a number that consists of exactly <span class="arithmatex">\(k\)</span> ones.
+And a number that is divisible by <span class="arithmatex">\(2^k\)</span> must have zero digits in those places.</p>
+<h3 id="check-if-an-integer-is-a-power-of-2">Check if an integer is a power of 2<a class="headerlink" href="#check-if-an-integer-is-a-power-of-2" title="Permanent link">&para;</a></h3>
+<p>A power of two is a number that has only a single bit in it (e.g. <span class="arithmatex">\(32 = 0010~0000_2\)</span>), while the predecessor of that number has that digit not set and all the digits after it set (<span class="arithmatex">\(31 = 0001~1111_2\)</span>).
+So the bitwise AND of a number with it's predecessor will always be 0, as they don't have any common digits set.
+You can easily check that this only happens for the power of twos and for the number <span class="arithmatex">\(0\)</span> which already has no digit set.</p>
+<pre class="highlight"><code class="language-cpp">bool isPowerOfTwo(unsigned int n) {
+    return n &amp;&amp; !(n &amp; (n - 1));
+}</code></pre>
+<h3 id="clear-the-right-most-set-bit">Clear the right-most set bit<a class="headerlink" href="#clear-the-right-most-set-bit" title="Permanent link">&para;</a></h3>
+<p>The expression <span class="arithmatex">\(n ~\&amp;~ (n-1)\)</span> can be used to turn off the rightmost set bit of a number <span class="arithmatex">\(n\)</span>.
+This works because the expression <span class="arithmatex">\(n-1\)</span> flips all bits after the rightmost set bit of <span class="arithmatex">\(n\)</span>, including the rightmost set bit.
+So all those digits are different from the original number, and by doing a bitwise AND they are all set to 0, giving you the original number <span class="arithmatex">\(n\)</span> with the rightmost set bit flipped.</p>
+<p>For example, consider the number <span class="arithmatex">\(52 = 0011~0100_2\)</span>:</p>
+<pre class="highlight"><code>n         = 00110100
+n-1       = 00110011
+--------------------
+n &amp; (n-1) = 00110000</code></pre>
+<h3 id="brian-kernighans-algorithm">Brian Kernighan's algorithm<a class="headerlink" href="#brian-kernighans-algorithm" title="Permanent link">&para;</a></h3>
+<p>We can count the number of bits set with the above expression.</p>
+<p>The idea is to consider only the set bits of an integer by turning off its rightmost set bit (after counting it), so the next iteration of the loop considers the Next Rightmost bit.</p>
+<pre class="highlight"><code class="language-cpp">int countSetBits(int n)
+{
+    int count = 0;
+    while (n)
+    {
+        n = n &amp; (n - 1);
+        count++;
+    }
+    return count;
+}</code></pre>
+<h3 id="count-set-bits-upto-n">Count set bits upto <span class="arithmatex">\(n\)</span><a class="headerlink" href="#count-set-bits-upto-n" title="Permanent link">&para;</a></h3>
+<p>To count the number of set bits of all numbers upto the number <span class="arithmatex">\(n\)</span> (inclusive), we can run the Brian Kernighan's algorithm on all numbers upto <span class="arithmatex">\(n\)</span>. But this will result in a "Time Limit Exceeded" in contest submissions. </p>
+<p>We can use the fact that for numbers upto <span class="arithmatex">\(2^x\)</span> (i.e. from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(2^x - 1\)</span>) there are <span class="arithmatex">\(x \cdot 2^{x-1}\)</span> set bits. This can be visualised as follows.
+<pre class="highlight"><code>0 -&gt;   0 0 0 0
+1 -&gt;   0 0 0 1
+2 -&gt;   0 0 1 0
+3 -&gt;   0 0 1 1
+4 -&gt;   0 1 0 0
+5 -&gt;   0 1 0 1
+6 -&gt;   0 1 1 0
+7 -&gt;   0 1 1 1
+8 -&gt;   1 0 0 0</code></pre></p>
+<p>We can see that the all the columns except the leftmost have <span class="arithmatex">\(4\)</span> (i.e. <span class="arithmatex">\(2^2\)</span>) set bits each, i.e. upto the number <span class="arithmatex">\(2^3 - 1\)</span>, the number of set bits is <span class="arithmatex">\(3 \cdot 2^{3-1}\)</span>.</p>
+<p>With the new knowledge in hand we can come up with the following algorithm:</p>
+<ul>
+<li>Find the largest exponent <span class="arithmatex">\(x\)</span> such that <span class="arithmatex">\(2^x\)</span> is lesser than or equal to the given number.</li>
+<li>Calculate the number of set bits from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(2^x - 1\)</span> by using the formula <span class="arithmatex">\(x \cdot 2^{x-1}\)</span>.</li>
+<li>Count the no. of set bits in the most significant bit from <span class="arithmatex">\(2^x\)</span> to <span class="arithmatex">\(n\)</span> and add it.</li>
+<li>Subtract <span class="arithmatex">\(2^x\)</span> from <span class="arithmatex">\(n\)</span> and repeat the above steps using the new <span class="arithmatex">\(n\)</span>.</li>
+</ul>
+<pre class="highlight"><code class="language-cpp">long long popcount_sum(unsigned n) {
+    long long count = 0;
+    while (n &gt; 1) {
+        int x = std::bit_width(n) - 1;
+        count += (long long)x &lt;&lt; (x - 1); // set bits below 2^x
+        n -= 1u &lt;&lt; x;
+        count += n + 1;                   // leading bits of 2^x..n
+    }
+    return count + n;
+}</code></pre>
+<h3 id="additional-tricks">Additional tricks<a class="headerlink" href="#additional-tricks" title="Permanent link">&para;</a></h3>
+<ul>
+<li><span class="arithmatex">\(n ~\&amp;~ (n + 1)\)</span> clears all trailing ones: <span class="arithmatex">\(0011~0111_2 \rightarrow 0011~0000_2\)</span>.</li>
+<li><span class="arithmatex">\(n ~|~ (n + 1)\)</span> sets the last cleared bit: <span class="arithmatex">\(0011~0101_2 \rightarrow 0011~0111_2\)</span>.</li>
+<li><span class="arithmatex">\(n ~\&amp;~ -n\)</span> extracts the last set bit: <span class="arithmatex">\(0011~0100_2 \rightarrow 0000~0100_2\)</span>.</li>
+</ul>
+<p>Many more can be found in the book <a href="https://en.wikipedia.org/wiki/Hacker%27s_Delight">Hacker's Delight</a>.</p>
+<h3 id="language-and-compiler-support">Language and compiler support<a class="headerlink" href="#language-and-compiler-support" title="Permanent link">&para;</a></h3>
+<p>C++ supports some of those operations since C++20 via the <a href="https://en.cppreference.com/w/cpp/header/bit">bit</a> standard library:</p>
+<ul>
+<li><code>has_single_bit</code>: checks if the number is a power of two</li>
+<li><code>bit_ceil</code> / <code>bit_floor</code>: round up/down to the next power of two</li>
+<li><code>rotl</code> / <code>rotr</code>: rotate the bits in the number</li>
+<li><code>countl_zero</code> / <code>countr_zero</code> / <code>countl_one</code> / <code>countr_one</code>: count the leading/trailing zeros/ones</li>
+<li><code>popcount</code>: count the number of set bits</li>
+</ul>
+<p>Additionally, there are also predefined functions in some compilers that help working with bits.
+E.g. GCC defines a list at <a href="https://gcc.gnu.org/onlinedocs/gcc/Other-Builtins.html">Built-in Functions Provided by GCC</a> that also work in older versions of C++:</p>
+<ul>
+<li><code>__builtin_popcount(unsigned int)</code> returns the number of set bits (<code>__builtin_popcount(0b0001'0010'1100) == 4</code>)</li>
+<li><code>__builtin_ffs(int)</code> finds the index of the first (most right) set bit (<code>__builtin_ffs(0b0001'0010'1100) == 3</code>)</li>
+<li><code>__builtin_clz(unsigned int)</code> the count of leading zeros (<code>__builtin_clz(0b0001'0010'1100) == 23</code>)</li>
+<li><code>__builtin_ctz(unsigned int)</code> the count of trailing zeros (<code>__builtin_ctz(0b0001'0010'1100) == 2</code>)</li>
+<li><code>__builtin_parity(x)</code> the parity (even or odd) of the number of ones in the bit representation</li>
+</ul>
+<p><em>Note that some of the operations (both the C++20 functions and the Compiler Built-in ones) might be quite slow in GCC if you don't enable a specific compiler target with <code>#pragma GCC target("popcnt")</code>.</em></p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/579/A">Codeforces - Raising Bacteria</a></li>
+<li><a href="https://codeforces.com/problemset/problem/467/B">Codeforces - Fedor and New Game</a></li>
+<li><a href="https://codeforces.com/problemset/problem/1527/A">Codeforces - And Then There Were K</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/bit-manipulation.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

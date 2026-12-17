@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Knuth&#x27;s Optimization · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/dynamic_programming/knuth-optimization.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/knuth_dp.html">Knuth-optimized interval merging</a></li></ul></div><h1 id="knuths-optimization">Knuth's Optimization<a class="headerlink" href="#knuths-optimization" title="Permanent link">&para;</a></h1>
+<p>Knuth's optimization, also known as the Knuth-Yao Speedup, is a special case of dynamic programming on ranges, that can optimize the time complexity of solutions by a linear factor, from <span class="arithmatex">\(O(n^3)\)</span> for standard range DP to <span class="arithmatex">\(O(n^2)\)</span>.</p>
+<h2 id="conditions">Conditions<a class="headerlink" href="#conditions" title="Permanent link">&para;</a></h2>
+<p>The Speedup is applied for transitions of the form</p>
+<div class="arithmatex">\[dp(i, j) = \min_{i \leq k &lt; j} [ dp(i, k) + dp(k+1, j) + C(i, j) ].\]</div>
+<p>Similar to <a href="divide-and-conquer-dp.html">divide and conquer DP</a>, let <span class="arithmatex">\(opt(i, j)\)</span> be the maximum value of <span class="arithmatex">\(k\)</span> that minimizes the expression in the transition (<span class="arithmatex">\(opt\)</span> is referred to as the "optimal splitting point" further in this article). The optimization requires that the following holds:</p>
+<div class="arithmatex">\[opt(i, j-1) \leq opt(i, j) \leq opt(i+1, j).\]</div>
+<p>We can show that it is true when the cost function <span class="arithmatex">\(C\)</span> satisfies the following conditions for <span class="arithmatex">\(a \leq b \leq c \leq d\)</span>:</p>
+<ol>
+<li>
+<p><span class="arithmatex">\(C(b, c) \leq C(a, d)\)</span>;</p>
+</li>
+<li>
+<p><span class="arithmatex">\(C(a, c) + C(b, d) \leq C(a, d) + C(b, c)\)</span> (the quadrangle inequality [QI]).</p>
+</li>
+</ol>
+<p>This result is proved further below.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Let's process the dp states in such a way that we calculate <span class="arithmatex">\(dp(i, j-1)\)</span> and <span class="arithmatex">\(dp(i+1, j)\)</span> before <span class="arithmatex">\(dp(i, j)\)</span>, and in doing so we also calculate <span class="arithmatex">\(opt(i, j-1)\)</span> and <span class="arithmatex">\(opt(i+1, j)\)</span>. Then for calculating <span class="arithmatex">\(opt(i, j)\)</span>, instead of testing values of <span class="arithmatex">\(k\)</span> from <span class="arithmatex">\(i\)</span> to <span class="arithmatex">\(j-1\)</span>, we only need to test from <span class="arithmatex">\(opt(i, j-1)\)</span> to <span class="arithmatex">\(opt(i+1, j)\)</span>. To process <span class="arithmatex">\((i,j)\)</span> pairs in this order it is sufficient to use nested for loops in which <span class="arithmatex">\(i\)</span> goes from the maximum value to the minimum one and <span class="arithmatex">\(j\)</span> goes from <span class="arithmatex">\(i+1\)</span> to the maximum value.</p>
+<h3 id="generic-implementation">Generic implementation<a class="headerlink" href="#generic-implementation" title="Permanent link">&para;</a></h3>
+<p>Though implementation varies, here's a fairly generic
+example. The structure of the code is almost identical to that of Range DP.</p>
+<pre class="highlight"><code class="language-cpp">
+int solve() {
+    int N;
+    ... // read N and input
+    int dp[N][N], opt[N][N];
+
+    auto C = [&amp;](int i, int j) {
+        ... // Implement cost function C.
+    };
+
+    for (int i = 0; i &lt; N; i++) {
+        opt[i][i] = i;
+        ... // Initialize dp[i][i] according to the problem
+    }
+
+    for (int i = N-2; i &gt;= 0; i--) {
+        for (int j = i+1; j &lt; N; j++) {
+            int mn = INT_MAX;
+            int cost = C(i, j);
+            for (int k = opt[i][j-1]; k &lt;= min(j-1, opt[i+1][j]); k++) {
+                if (mn &gt;= dp[i][k] + dp[k+1][j] + cost) {
+                    opt[i][j] = k; 
+                    mn = dp[i][k] + dp[k+1][j] + cost; 
+                }
+            }
+            dp[i][j] = mn; 
+        }
+    }
+
+    return dp[0][N-1];
+}</code></pre>
+<h3 id="complexity">Complexity<a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h3>
+<p>A complexity of the algorithm can be estimated as the following sum:</p>
+<div class="arithmatex">\[
+\sum\limits_{i=1}^N \sum\limits_{j=i+1}^N [opt(i+1,j)-opt(i,j-1)] =
+\sum\limits_{i=1}^N \sum\limits_{j=i}^{N-1} [opt(i+1,j+1)-opt(i,j)].
+\]</div>
+<p>As you see, most of the terms in this expression cancel each other out, except for positive terms with <span class="arithmatex">\(j=N-1\)</span> and negative terms with <span class="arithmatex">\(i=1\)</span>. Thus, the whole sum can be estimated as</p>
+<div class="arithmatex">\[
+\sum\limits_{k=1}^N[opt(k,N)-opt(1,k)] = O(n^2),
+\]</div>
+<p>rather than <span class="arithmatex">\(O(n^3)\)</span> as it would be if we were using a regular range DP.</p>
+<h3 id="on-practice">On practice<a class="headerlink" href="#on-practice" title="Permanent link">&para;</a></h3>
+<p>The most common application of Knuth's optimization is in Range DP, with the given transition. The only difficulty is in proving that the cost function satisfies the given conditions. The simplest case is when the cost function <span class="arithmatex">\(C(i, j)\)</span> is simply the sum of the elements of the subarray <span class="arithmatex">\(S[i, i+1, ..., j]\)</span> for some array (depending on the question). However, they can be more complicated at times. </p>
+<p>Note that more than the conditions on the dp transition and the cost function, the key to this optimization is the inequality on the optimum splitting point. In some problems, such as the optimal binary search tree problem (which is, incidentally, the original problem for which this optimization was developed), the transitions and cost functions will be less obvious, however, one can still prove that <span class="arithmatex">\(opt(i, j-1) \leq opt(i, j) \leq opt(i+1, j)\)</span>, and thus, use this optimization.</p>
+<h3 id="proof-of-correctness">Proof of correctness<a class="headerlink" href="#proof-of-correctness" title="Permanent link">&para;</a></h3>
+<p>To prove the correctness of this algorithm in terms of <span class="arithmatex">\(C(i,j)\)</span> conditions, it suffices to prove that</p>
+<div class="arithmatex">\[
+opt(i, j-1) \leq opt(i, j) \leq opt(i+1, j)
+\]</div>
+<p>assuming the given conditions are satisfied. </p>
+<div class="admonition lemma">
+<p class="admonition-title">Lemma</p>
+<p><span class="arithmatex">\(dp(i, j)\)</span> also satisfies the quadrangle inequality, given the conditions of the problem are satisfied.</p>
+</div>
+<details class="hint">
+<summary>Proof</summary>
+<p>The proof for this lemma uses strong induction. It has been taken from the paper <a href="https://dl.acm.org/doi/pdf/10.1145/800141.804691">Efficient Dynamic Programming Using Quadrangle Inequalities</a>, authored by F. Frances Yao, which introduced the Knuth-Yao Speedup (this particular statement is Lemma 2.1 in the paper). The idea is to induct on the length <span class="arithmatex">\(l = d - a\)</span>. The case where <span class="arithmatex">\(l = 1\)</span> is trivial. For <span class="arithmatex">\(l &gt; 1\)</span> consider 2 cases:  </p>
+<ol>
+<li>
+<p><span class="arithmatex">\(b = c\)</span><br>
+The inequality reduces to <span class="arithmatex">\(dp(a, b) + dp(b, d) \leq dp(a, d)\)</span> (This assumes that <span class="arithmatex">\(dp(i, i) = 0\)</span> for all <span class="arithmatex">\(i\)</span>, which is the case for all problems using this optimization). Let <span class="arithmatex">\(opt(a,d) = z\)</span>. </p>
+<ul>
+<li>
+<p>If <span class="arithmatex">\(z &lt; b\)</span>,<br>
+Note that</p>
+<div class="arithmatex">\[
+dp(a, b) \leq dp_{z}(a, b) = dp(a, z) + dp(z+1, b) + C(a, b).
+\]</div>
+<p>Therefore,  </p>
+<div class="arithmatex">\[
+dp(a, b) + dp(b, d) \leq dp(a, z) + dp(z+1, b) + dp(b, d) + C(a, b)
+\]</div>
+<p>From the induction hypothesis, <span class="arithmatex">\(dp(z+1, b) + dp(b, d) \leq dp(z+1, d)\)</span>. Also, it is given that <span class="arithmatex">\(C(a, b) \leq C(a, d)\)</span>. Combining these 2 facts with above inequality yields the desired result.</p>
+</li>
+<li>
+<p>If <span class="arithmatex">\(z \geq b\)</span>, the proof of this case is symmetric to the previous case.</p>
+</li>
+</ul>
+</li>
+<li>
+<p><span class="arithmatex">\(b &lt; c\)</span><br>
+Let <span class="arithmatex">\(opt(b, c) = z\)</span> and <span class="arithmatex">\(opt(a, d) = y\)</span>. </p>
+<ul>
+<li>
+<p>If <span class="arithmatex">\(z \leq y\)</span>,  </p>
+<div class="arithmatex">\[
+dp(a, c) + dp(b, d) \leq dp_{z}(a, c) + dp_{y}(b, d)
+\]</div>
+<p>where</p>
+<div class="arithmatex">\[
+dp_{z}(a, c) + dp_{y}(b, d) = C(a, c) + C(b, d) + dp(a, z) + dp(z+1, c) + dp(b, y) + dp(y+1, d).
+\]</div>
+<p>Using the QI on <span class="arithmatex">\(C\)</span> and on the dp state for the indices <span class="arithmatex">\(z+1 \leq y+1 \leq c \leq d\)</span> (from the induction hypothesis) yields the desired result.</p>
+</li>
+<li>
+<p>If <span class="arithmatex">\(z &gt; y\)</span>, the proof of this case is symmetric to the previous case.</p>
+</li>
+</ul>
+</li>
+</ol>
+<p>This completes the proof of the lemma.</p>
+</details>
+<p>Now, consider the following setup. We have 2 indices <span class="arithmatex">\(i \leq p \leq q &lt; j\)</span>. Set <span class="arithmatex">\(dp_{k} = C(i, j) + dp(i, k) + dp(k+1, j)\)</span>.</p>
+<p>Suppose we show that</p>
+<div class="arithmatex">\[
+dp_{p}(i, j-1) \geq dp_{q}(i, j-1) \implies dp_{p}(i, j) \geq dp_{q}(i, j).
+\]</div>
+<p>Setting <span class="arithmatex">\(q = opt(i, j-1)\)</span>, by definition, <span class="arithmatex">\(dp_{p}(i, j-1) \geq dp_{q}(i, j-1)\)</span>. Therefore, applying the inequality to all <span class="arithmatex">\(i \leq p \leq q\)</span>, we can infer that <span class="arithmatex">\(opt(i, j)\)</span> is at least as much as <span class="arithmatex">\(opt(i, j-1)\)</span>, proving the first half of the inequality.</p>
+<p>Now, using the QI on some indices <span class="arithmatex">\(p+1 \leq q+1 \leq j-1 \leq j\)</span>, we get</p>
+<div class="arithmatex">\[\begin{align}
+&amp;dp(p+1, j-1) + dp(q+1, j) ≤ dp(q+1, j-1) + dp(p+1, j) \\
+\implies&amp; (dp(i, p) + dp(p+1, j-1) + C(i, j-1)) + (dp(i, q) + dp(q+1, j) + C(i, j)) \\  
+\leq&amp; (dp(i, q) + dp(q+1, j-1) + C(i, j-1)) + (dp(i, p) + dp(p+1, j) + C(i, j)) \\  
+\implies&amp; dp_{p}(i, j-1) + dp_{q}(i, j) ≤ dp_{p}(i, j) + dp_{q}(i, j-1) \\
+\implies&amp; dp_{p}(i, j-1) - dp_{q}(i, j-1) ≤ dp_{p}(i, j) - dp_{q}(i, j) \\
+\end{align}\]</div>
+<p>Finally,</p>
+<div class="arithmatex">\[\begin{align}
+&amp;dp_{p}(i, j-1) \geq dp_{q}(i, j-1) \\
+&amp;\implies 0 \leq dp_{p}(i, j-1) - dp_{q}(i, j-1) \leq dp_{p}(i, j) - dp_{q}(i, j) \\
+&amp;\implies dp_{p}(i, j) \geq dp_{q}(i, j)
+\end{align}\]</div>
+<p>This proves the first part of the inequality, i.e., <span class="arithmatex">\(opt(i, j-1) \leq opt(i, j)\)</span>. The second part <span class="arithmatex">\(opt(i, j) \leq opt(i+1, j)\)</span> can be shown with the same idea, starting with the inequality 
+<span class="arithmatex">\(dp(i, p) + dp(i+1, q) ≤ dp(i+1, p) + dp(i, q)\)</span>.</p>
+<p>This completes the proof.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://onlinejudge.org/external/100/10003.pdf">UVA - Cutting Sticks</a></li>
+<li><a href="https://onlinejudge.org/external/120/12057.pdf">UVA - Prefix Codes</a></li>
+<li><a href="https://www.spoj.com/problems/BRKSTRNG/">SPOJ - Breaking String</a></li>
+<li><a href="https://onlinejudge.org/external/103/10304.pdf">UVA - Optimal Binary Search Tree</a></li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.geeksforgeeks.org/knuths-optimization-in-dynamic-programming/">Geeksforgeeks Article</a></li>
+<li><a href="https://home.cse.ust.hk/~golin/COMP572/Notes/DP_speedup.pdf">Doc on DP Speedups</a></li>
+<li><a href="https://dl.acm.org/doi/pdf/10.1145/800141.804691">Efficient Dynamic Programming Using Quadrangle Inequalities</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/dynamic_programming/knuth-optimization.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Functions, iteration, and recursion · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
+<h1>Functions, iteration, and recursion</h1><p>Compute the same result with a loop and a divide-and-conquer recurrence.</p></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/recursion.cpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#include &lt;array&gt;
+#include &lt;iostream&gt;
+#include &lt;span&gt;
+
+int sum_iterative(std::span&lt;const int&gt; values) {
+    int total = 0;
+    for (int value : values) total += value;
+    return total;
+}
+
+int sum_divide_and_conquer(std::span&lt;const int&gt; values) {
+    if (values.empty()) return 0;
+    if (values.size() == 1) return values.front();
+    auto middle = values.size() / 2;
+    return sum_divide_and_conquer(values.first(middle))
+         + sum_divide_and_conquer(values.subspan(middle));
+}
+
+int main() {
+    const std::array values{4, -3, 7, 1};
+    std::cout &lt;&lt; sum_iterative(values) &lt;&lt; '\n';
+    std::cout &lt;&lt; sum_divide_and_conquer(values) &lt;&lt; '\n';
+}
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/recursion.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">from collections.abc import Sequence
+
+
+def sum_iterative(values: Sequence[int]) -&gt; int:
+    total = 0
+    for value in values:
+        total += value
+    return total
+
+
+def sum_divide_and_conquer(values: Sequence[int]) -&gt; int:
+    def total(start: int, stop: int) -&gt; int:
+        if start == stop:
+            return 0
+        if stop == start + 1:
+            return values[start]
+        middle = (start + stop) // 2
+        return total(start, middle) + total(middle, stop)
+
+    return total(0, len(values))
+
+
+if __name__ == "__main__":
+    values = [4, -3, 7, 1]
+    print(sum_iterative(values))
+    print(sum_divide_and_conquer(values))
+</code></pre></section></div><p role="status" id="copy-status"></p>
+<section class="prose"><h2>Expected output in both languages</h2><pre><code>9
+9
+</code></pre><h2>What to know</h2><ul><li>The loop uses O(1) auxiliary space. The recursive version splits intervals in half and uses O(log n) call frames. Both visit O(n) elements.</li><li>The C++ example passes a span, a view of contiguous elements. The Python closure passes indices and avoids slicing the list at each call.</li><li>For a recursion depth proportional to input length, consider an explicit stack. Python has a recursion guard and C++ uses the process stack.</li><li>Array indices and half-open ranges start at zero in the examples. Establish your base cases before writing the recursive step.</li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

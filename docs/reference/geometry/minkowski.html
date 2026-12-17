@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Minkowski sum of convex polygons · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/minkowski.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/minkowski-sum.html">Minkowski sum of convex polygons</a></li></ul></div><h1 id="minkowski-sum-of-convex-polygons">Minkowski sum of convex polygons<a class="headerlink" href="#minkowski-sum-of-convex-polygons" title="Permanent link">&para;</a></h1>
+<h2 id="definition">Definition<a class="headerlink" href="#definition" title="Permanent link">&para;</a></h2>
+<p>Consider two sets <span class="arithmatex">\(A\)</span> and <span class="arithmatex">\(B\)</span> of points on a plane. Minkowski sum <span class="arithmatex">\(A + B\)</span> is defined as <span class="arithmatex">\(\{a + b| a \in A, b \in B\}\)</span>.
+Here we will consider the case when <span class="arithmatex">\(A\)</span> and <span class="arithmatex">\(B\)</span> consist of convex polygons <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> with their interiors.
+Throughout this article we will identify polygons with ordered sequences of their vertices, so that notation like <span class="arithmatex">\(|P|\)</span> or
+<span class="arithmatex">\(P_i\)</span> makes sense.
+It turns out that the sum of convex polygons <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> is a convex polygon with at most <span class="arithmatex">\(|P| + |Q|\)</span> vertices.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Here we consider the polygons to be cyclically enumerated, i. e. <span class="arithmatex">\(P_{|P|} = P_0,\ Q_{|Q|} = Q_0\)</span> and so on.</p>
+<p>Since the size of the sum is linear in terms of the sizes of initial polygons, we should aim at finding a linear-time algorithm.
+Suppose that both polygons are ordered counter-clockwise. Consider sequences of edges <span class="arithmatex">\(\{\overrightarrow{P_iP_{i+1}}\}\)</span>
+and <span class="arithmatex">\(\{\overrightarrow{Q_jQ_{j+1}}\}\)</span> ordered by polar angle. We claim that the sequence of edges of <span class="arithmatex">\(P + Q\)</span> can be obtained by merging
+these two sequences preserving polar angle order and replacing consecutive co-directed vectors with their sum. Straightforward usage of this idea results
+in a linear-time algorithm, however, restoring the vertices of <span class="arithmatex">\(P + Q\)</span> from the sequence of sides requires repeated addition of vectors,
+which may introduce unwanted precision issues if we're working with floating-point coordinates, so we will describe a slight
+modification of this idea.</p>
+<p>Firstly we should reorder the vertices in such a way that the first vertex
+of each polygon has the lowest y-coordinate (in case of several such vertices pick the one with the smallest x-coordinate). After that the sides of both polygons
+will become sorted by polar angle, so there is no need to sort them manually.
+Now we create two pointers <span class="arithmatex">\(i\)</span> (pointing to a vertex of <span class="arithmatex">\(P\)</span>) and <span class="arithmatex">\(j\)</span> (pointing to a vertex of <span class="arithmatex">\(Q\)</span>), both initially set to 0.
+We repeat the following steps while <span class="arithmatex">\(i &lt; |P|\)</span> or <span class="arithmatex">\(j &lt; |Q|\)</span>.</p>
+<ol>
+<li>
+<p>Append <span class="arithmatex">\(P_i + Q_j\)</span> to <span class="arithmatex">\(P + Q\)</span>.</p>
+</li>
+<li>
+<p>Compare polar angles of <span class="arithmatex">\(\overrightarrow{P_iP_{i + 1}}\)</span> and <span class="arithmatex">\(\overrightarrow{Q_jQ_{j+1}}\)</span>.</p>
+</li>
+<li>
+<p>Increment the pointer which corresponds to the smallest angle (if the angles are equal, increment both).</p>
+</li>
+</ol>
+<h2 id="visualization">Visualization<a class="headerlink" href="#visualization" title="Permanent link">&para;</a></h2>
+<p>Here is a nice visualization, which may help you understand what is going on.</p>
+<div>
+  <img src="minkowski.gif" alt="Visual">
+</div>
+
+<h2 id="distance-between-two-polygons">Distance between two polygons<a class="headerlink" href="#distance-between-two-polygons" title="Permanent link">&para;</a></h2>
+<p>One of the most common applications of Minkowski sum is computing the distance between two convex polygons (or simply checking whether they intersect).
+The distance between two convex polygons <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> is defined as <span class="arithmatex">\(\min\limits_{a \in P, b \in Q} ||a - b||\)</span>. If the polygons intersect, this distance is <span class="arithmatex">\(0\)</span>.
+Otherwise, the minimum distance is attained between two vertices or between a vertex and an edge, so a straightforward pairwise check takes <span class="arithmatex">\(O(|P||Q|)\)</span> time. However,
+with clever usage of Minkowski sum we can reduce the complexity to <span class="arithmatex">\(O(|P| + |Q|)\)</span>.</p>
+<p>If we reflect <span class="arithmatex">\(Q\)</span> through the point <span class="arithmatex">\((0, 0)\)</span> obtaining polygon <span class="arithmatex">\(-Q\)</span>, the problem boils down to finding the smallest distance between a point in
+<span class="arithmatex">\(P + (-Q)\)</span> and <span class="arithmatex">\((0, 0)\)</span>. We can find that distance in linear time using the following idea.
+If <span class="arithmatex">\((0, 0)\)</span> is inside or on the boundary of polygon, the distance is <span class="arithmatex">\(0\)</span>, otherwise the distance is attained between <span class="arithmatex">\((0, 0)\)</span> and some vertex or edge of the polygon.
+Since Minkowski sum can be computed
+in linear time, we obtain a linear-time algorithm for finding the distance between two convex polygons.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Below is the implementation of Minkowski sum for polygons with integer points. Note that in this case all computations can be done in integers since
+instead of computing polar angles and directly comparing them we can look at the sign of cross product of two vectors.</p>
+<pre class="highlight"><code class="language-cpp">struct pt{
+    long long x, y;
+    pt operator + (const pt &amp; p) const {
+        return pt{x + p.x, y + p.y};
+    }
+    pt operator - (const pt &amp; p) const {
+        return pt{x - p.x, y - p.y};
+    }
+    long long cross(const pt &amp; p) const {
+        return x * p.y - y * p.x;
+    }
+};
+
+void reorder_polygon(vector&lt;pt&gt; &amp; P){
+    size_t pos = 0;
+    for(size_t i = 1; i &lt; P.size(); i++){
+        if(P[i].y &lt; P[pos].y || (P[i].y == P[pos].y &amp;&amp; P[i].x &lt; P[pos].x))
+            pos = i;
+    }
+    rotate(P.begin(), P.begin() + pos, P.end());
+}
+
+vector&lt;pt&gt; minkowski(vector&lt;pt&gt; P, vector&lt;pt&gt; Q){
+    // the first vertex must be the lowest
+    reorder_polygon(P);
+    reorder_polygon(Q);
+    // we must ensure cyclic indexing
+    P.push_back(P[0]);
+    P.push_back(P[1]);
+    Q.push_back(Q[0]);
+    Q.push_back(Q[1]);
+    // main part
+    vector&lt;pt&gt; result;
+    size_t i = 0, j = 0;
+    while(i &lt; P.size() - 2 || j &lt; Q.size() - 2){
+        result.push_back(P[i] + Q[j]);
+        auto cross = (P[i + 1] - P[i]).cross(Q[j + 1] - Q[j]);
+        if(cross &gt;= 0 &amp;&amp; i &lt; P.size() - 2)
+            ++i;
+        if(cross &lt;= 0 &amp;&amp; j &lt; Q.size() - 2)
+            ++j;
+    }
+    return result;
+}
+</code></pre>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/87/E">Codeforces 87E Mogohu-Rea Idol</a></li>
+<li><a href="https://codeforces.com/contest/1195/problem/F">Codeforces 1195F Geometers Anonymous Club</a></li>
+<li><a href="https://acm.timus.ru/problem.aspx?space=1&amp;num=1894">TIMUS 1894 Non-Flying Weather</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/minkowski.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

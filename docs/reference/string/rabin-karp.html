@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Rabin-Karp for String Matching · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/string/rabin-karp.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/rolling_hash.html">Double rolling hashes and Rabin–Karp</a></li></ul></div><h1 id="rabin-karp-algorithm-for-string-matching">Rabin-Karp Algorithm for string matching<a class="headerlink" href="#rabin-karp-algorithm-for-string-matching" title="Permanent link">&para;</a></h1>
+<p>This algorithm is based on the concept of hashing, so if you are not familiar with string hashing, refer to the <a href="string-hashing.html">string hashing</a> article.</p>
+<p>This algorithm was authored by Rabin and Karp in 1987.</p>
+<p>Problem: Given two strings - a pattern <span class="arithmatex">\(s\)</span> and a text <span class="arithmatex">\(t\)</span>, determine if the pattern appears in the text and if it does, enumerate all its occurrences in <span class="arithmatex">\(O(|s| + |t|)\)</span> time.</p>
+<p>Algorithm: Calculate the hash for the pattern <span class="arithmatex">\(s\)</span>.
+Calculate hash values for all the prefixes of the text <span class="arithmatex">\(t\)</span>.
+Now, we can compare a substring of length <span class="arithmatex">\(|s|\)</span> with <span class="arithmatex">\(s\)</span> in constant time using the calculated hashes.
+So, compare each substring of length <span class="arithmatex">\(|s|\)</span> with the pattern. This will take a total of <span class="arithmatex">\(O(|t|)\)</span> time.
+Hence the final complexity of the algorithm is <span class="arithmatex">\(O(|t| + |s|)\)</span>: <span class="arithmatex">\(O(|s|)\)</span> is required for calculating the hash of the pattern and <span class="arithmatex">\(O(|t|)\)</span> for comparing each substring of length <span class="arithmatex">\(|s|\)</span> with the pattern.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; rabin_karp(string const&amp; s, string const&amp; t) {
+    const int p = 31; 
+    const int m = 1e9 + 9;
+    int S = s.size(), T = t.size();
+
+    vector&lt;long long&gt; p_pow(max(S, T)); 
+    p_pow[0] = 1; 
+    for (int i = 1; i &lt; (int)p_pow.size(); i++) 
+        p_pow[i] = (p_pow[i-1] * p) % m;
+
+    vector&lt;long long&gt; h(T + 1, 0); 
+    for (int i = 0; i &lt; T; i++)
+        h[i+1] = (h[i] + (t[i] - 'a' + 1) * p_pow[i]) % m; 
+    long long h_s = 0; 
+    for (int i = 0; i &lt; S; i++) 
+        h_s = (h_s + (s[i] - 'a' + 1) * p_pow[i]) % m; 
+
+    vector&lt;int&gt; occurrences;
+    for (int i = 0; i + S - 1 &lt; T; i++) {
+        long long cur_h = (h[i+S] + m - h[i]) % m;
+        if (cur_h == h_s * p_pow[i] % m)
+            occurrences.push_back(i);
+    }
+    return occurrences;
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/NAJPF/">SPOJ - Pattern Find</a></li>
+<li><a href="http://codeforces.com/problemset/problem/271/D">Codeforces - Good Substrings</a></li>
+<li><a href="https://codeforces.com/problemset/problem/835/D">Codeforces - Palindromic characteristics</a></li>
+<li><a href="https://leetcode.com/problems/longest-duplicate-substring/">Leetcode - Longest Duplicate Substring</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/string/rabin-karp.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

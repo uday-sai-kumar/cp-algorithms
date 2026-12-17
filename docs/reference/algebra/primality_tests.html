@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Primality tests · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/primality_tests.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/primality.html">Deterministic 64-bit Miller–Rabin</a></li></ul></div><h1 id="primality-tests">Primality tests<a class="headerlink" href="#primality-tests" title="Permanent link">&para;</a></h1>
+<p>This article describes multiple algorithms to determine if a number is prime or not.</p>
+<h2 id="trial-division">Trial division<a class="headerlink" href="#trial-division" title="Permanent link">&para;</a></h2>
+<p>By definition a prime number doesn't have any divisors other than <span class="arithmatex">\(1\)</span> and itself.
+A composite number has at least one additional divisor, let's call it <span class="arithmatex">\(d\)</span>.
+Naturally <span class="arithmatex">\(\frac{n}{d}\)</span> is also a divisor of <span class="arithmatex">\(n\)</span>.
+It's easy to see, that either <span class="arithmatex">\(d \le \sqrt{n}\)</span> or <span class="arithmatex">\(\frac{n}{d} \le \sqrt{n}\)</span>, therefore one of the divisors <span class="arithmatex">\(d\)</span> and <span class="arithmatex">\(\frac{n}{d}\)</span> is <span class="arithmatex">\(\le \sqrt{n}\)</span>.
+We can use this information to check for primality.</p>
+<p>We try to find a non-trivial divisor, by checking if any of the numbers between <span class="arithmatex">\(2\)</span> and <span class="arithmatex">\(\sqrt{n}\)</span> is a divisor of <span class="arithmatex">\(n\)</span>.
+If it is a divisor, then <span class="arithmatex">\(n\)</span> is definitely not prime, otherwise it is.</p>
+<pre class="highlight"><code class="language-cpp">bool isPrime(int x) {
+    for (int d = 2; d * d &lt;= x; d++) {
+        if (x % d == 0)
+            return false;
+    }
+    return x &gt;= 2;
+}</code></pre>
+<p>This is the simplest form of a prime check.
+You can optimize this function quite a bit, for instance by only checking all odd numbers in the loop, since the only even prime number is 2.
+Multiple such optimizations are described in the article about <a href="factorization.html">integer factorization</a>.</p>
+<h2 id="fermat-primality-test">Fermat primality test<a class="headerlink" href="#fermat-primality-test" title="Permanent link">&para;</a></h2>
+<p>This is a probabilistic test.</p>
+<p>Fermat's little theorem (see also <a href="phi-function.html">Euler's totient function</a>) states, that for a prime number <span class="arithmatex">\(p\)</span> and a coprime integer <span class="arithmatex">\(a\)</span> the following equation holds:</p>
+<div class="arithmatex">\[a^{p-1} \equiv 1 \bmod p\]</div>
+<p>In general this theorem doesn't hold for composite numbers.</p>
+<p>This can be used to create a primality test.
+We pick an integer <span class="arithmatex">\(2 \le a \le p - 2\)</span>, and check if the equation holds or not.
+If it doesn't hold, e.g. <span class="arithmatex">\(a^{p-1} \not\equiv 1 \bmod p\)</span>, we know that <span class="arithmatex">\(p\)</span> cannot be a prime number.
+In this case we call the base <span class="arithmatex">\(a\)</span> a <em>Fermat witness</em> for the compositeness of <span class="arithmatex">\(p\)</span>.</p>
+<p>However it is also possible, that the equation holds for a composite number.
+So if the equation holds, we don't have a proof for primality.
+We only can say that <span class="arithmatex">\(p\)</span> is <em>probably prime</em>.
+If it turns out that the number is actually composite, we call the base <span class="arithmatex">\(a\)</span> a <em>Fermat liar</em>.</p>
+<p>By running the test for all possible bases <span class="arithmatex">\(a\)</span>, we can actually prove that a number is prime.
+However this is not done in practice, since this is a lot more effort that just doing <em>trial division</em>.
+Instead the test will be repeated multiple times with random choices for <span class="arithmatex">\(a\)</span>.
+If we find no witness for the compositeness, it is very likely that the number is in fact prime.</p>
+<pre class="highlight"><code class="language-cpp">bool probablyPrimeFermat(int n, int iter=5) {
+    if (n &lt; 4)
+        return n == 2 || n == 3;
+
+    for (int i = 0; i &lt; iter; i++) {
+        int a = 2 + rand() % (n - 3);
+        if (binpower(a, n - 1, n) != 1)
+            return false;
+    }
+    return true;
+}</code></pre>
+<p>We use <a href="binary-exp.html">Binary Exponentiation</a> to efficiently compute the power <span class="arithmatex">\(a^{p-1}\)</span>.</p>
+<p>There is one bad news though:
+there exist some composite numbers where <span class="arithmatex">\(a^{n-1} \equiv 1 \bmod n\)</span> holds for all <span class="arithmatex">\(a\)</span> coprime to <span class="arithmatex">\(n\)</span>, for instance for the number <span class="arithmatex">\(561 = 3 \cdot 11 \cdot 17\)</span>.
+Such numbers are called <em>Carmichael numbers</em>.
+The Fermat primality test can identify these numbers only, if we have immense luck and choose a base <span class="arithmatex">\(a\)</span> with <span class="arithmatex">\(\gcd(a, n) \ne 1\)</span>.</p>
+<p>The Fermat test is still being used in practice, as it is very fast and Carmichael numbers are very rare.
+E.g. there only exist 646 such numbers below <span class="arithmatex">\(10^9\)</span>.</p>
+<h2 id="miller-rabin-primality-test">Miller-Rabin primality test<a class="headerlink" href="#miller-rabin-primality-test" title="Permanent link">&para;</a></h2>
+<p>The Miller-Rabin test extends the ideas from the Fermat test.</p>
+<p>For an odd number <span class="arithmatex">\(n\)</span>, <span class="arithmatex">\(n-1\)</span> is even and we can factor out all powers of 2.
+We can write:</p>
+<div class="arithmatex">\[n - 1 = 2^s \cdot d,~\text{with}~d~\text{odd}.\]</div>
+<p>This allows us to factorize the equation of Fermat's little theorem:</p>
+<div class="arithmatex">\[\begin{array}{rl}
+a^{n-1} \equiv 1 \bmod n &amp;\Longleftrightarrow a^{2^s d} - 1 \equiv 0 \bmod n \\\\
+&amp;\Longleftrightarrow (a^{2^{s-1} d} + 1) (a^{2^{s-1} d} - 1) \equiv 0 \bmod n \\\\
+&amp;\Longleftrightarrow (a^{2^{s-1} d} + 1) (a^{2^{s-2} d} + 1) (a^{2^{s-2} d} - 1) \equiv 0 \bmod n \\\\
+&amp;\quad\vdots \\\\
+&amp;\Longleftrightarrow (a^{2^{s-1} d} + 1) (a^{2^{s-2} d} + 1) \cdots (a^{d} + 1) (a^{d} - 1) \equiv 0 \bmod n \\\\
+\end{array}\]</div>
+<p>If <span class="arithmatex">\(n\)</span> is prime, then <span class="arithmatex">\(n\)</span> has to divide one of these factors.
+And in the Miller-Rabin primality test we check exactly that statement, which is a more stricter version of the statement of the Fermat test.
+For a base <span class="arithmatex">\(2 \le a \le n-2\)</span> we check if either</p>
+<div class="arithmatex">\[a^d \equiv 1 \bmod n\]</div>
+<p>holds or</p>
+<div class="arithmatex">\[a^{2^r d} \equiv -1 \bmod n\]</div>
+<p>holds for some <span class="arithmatex">\(0 \le r \le s - 1\)</span>.</p>
+<p>If we found a base <span class="arithmatex">\(a\)</span> which doesn't satisfy any of the above equalities, then we found a <em>witness</em> for the compositeness of <span class="arithmatex">\(n\)</span>.
+In this case we have proven that <span class="arithmatex">\(n\)</span> is not a prime number.</p>
+<p>Similar to the Fermat test, it is also possible that the set of equations is satisfied for a composite number.
+In that case the base <span class="arithmatex">\(a\)</span> is called a <em>strong liar</em>.
+If a base <span class="arithmatex">\(a\)</span> satisfies the equations (one of them), <span class="arithmatex">\(n\)</span> is only <em>strong probable prime</em>.
+However, there are no numbers like the Carmichael numbers, where all non-trivial bases lie.
+In fact it is possible to show, that at most <span class="arithmatex">\(\frac{1}{4}\)</span> of the bases can be strong liars.
+If <span class="arithmatex">\(n\)</span> is composite, we have a probability of <span class="arithmatex">\(\ge 75\%\)</span> that a random base will tell us that it is composite, so repeating the test with random bases makes the error probability as small as we like.</p>
+<p>Over a bounded range we can avoid randomness altogether: a small set of fixed bases, found by exhaustive search, decides every number in that range outright.
+Miller showed that checking every base <span class="arithmatex">\(\le O((\ln n)^2)\)</span> makes the test deterministic, and Bach gave the concrete bound <span class="arithmatex">\(a \le 2\ln(n)^2\)</span>.
+That is still a lot of bases, so considerable computation has gone into finding smaller sets.
+For 64 bit integers seven bases suffice: 2, 325, 9375, 28178, 450775, 9780504 and 1795265022.</p>
+<p>Here is an implementation for 64 bit integers.</p>
+<pre class="highlight"><code class="language-cpp">using u64 = uint64_t;
+using u128 = __uint128_t;
+
+u64 binpower(u64 base, u64 e, u64 mod) {
+    u64 result = 1;
+    base %= mod;
+    while (e) {
+        if (e &amp; 1)
+            result = (u128)result * base % mod;
+        base = (u128)base * base % mod;
+        e &gt;&gt;= 1;
+    }
+    return result;
+}
+
+bool check_composite(u64 n, u64 a, u64 d, int s) {
+    a %= n;
+    if (a == 0) // n divides the base, so this base can say nothing about n
+        return false;
+    u64 x = binpower(a, d, n);
+    if (x == 1 || x == n - 1)
+        return false;
+    for (int r = 1; r &lt; s; r++) {
+        x = (u128)x * x % n;
+        if (x == n - 1)
+            return false;
+    }
+    return true;
+};
+
+bool MillerRabin(u64 n) { // returns true if n is prime, else returns false.
+    if (n &lt; 2)
+        return false;
+
+    int s = 0;
+    u64 d = n - 1;
+    while ((d &amp; 1) == 0) {
+        d &gt;&gt;= 1;
+        s++;
+    }
+
+    for (u64 a : {2, 325, 9375, 28178, 450775, 9780504, 1795265022})
+        if (check_composite(n, a, d, s))
+            return false;
+    return true;
+}</code></pre>
+<p>Apart from <span class="arithmatex">\(2\)</span>, none of the seven bases is prime, so a base can be a multiple of the very <span class="arithmatex">\(n\)</span> we are testing, for instance <span class="arithmatex">\(5\)</span> divides <span class="arithmatex">\(9375\)</span> and <span class="arithmatex">\(13\)</span> divides <span class="arithmatex">\(325\)</span>.
+Such a base reduces to <span class="arithmatex">\(0\)</span> and cannot say anything about <span class="arithmatex">\(n\)</span>, so <code>check_composite</code> skips it and lets the remaining bases decide.</p>
+<p>This is narrower than skipping every zero residue, and deliberately so.
+If <span class="arithmatex">\(n\)</span> does not divide <span class="arithmatex">\(a\)</span> but does divide <span class="arithmatex">\(a^d\)</span>, then <span class="arithmatex">\(n\)</span> cannot be prime, since a prime dividing <span class="arithmatex">\(a^d\)</span> must divide <span class="arithmatex">\(a\)</span>.
+In that case the zero is a proof of compositeness rather than a missing answer, and the function reports it as such.
+Only the first branch discards information, which is also why the same <code>check_composite</code> stays correct if you feed it random bases instead of this fixed set.</p>
+<p>Using the first 12 prime numbers as bases, 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31 and 37, also works for 64 bit integers, at the cost of five extra rounds.
+For 32 bit integers the first four prime bases 2, 3, 5 and 7 suffice; the smallest composite number that passes them is <span class="arithmatex">\(3\,215\,031\,751 = 151 \cdot 751 \cdot 28351\)</span>.</p>
+<p>The number of rounds can be brought down further by picking the bases from a small table indexed by a hash of <span class="arithmatex">\(n\)</span>, which brings any 64 bit number down to three tests.
+See <a href="https://lib.cp-algorithms.com/cp-algo/number_theory/primality.hpp.html"><code>cp-algo/number_theory/primality.hpp</code></a>, which uses the seven bases above by default and switches to the hashed tables when they are available, falling back to the classic 2, 7 and 61 below <span class="arithmatex">\(2^{32}\)</span>.
+The tables themselves come from <a href="https://www.techneon.com/">Bradley Berg</a>, extending an earlier 32 bit test by Steve Worley.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.spoj.com/problems/PON/">SPOJ - Prime or Not</a></li>
+<li><a href="https://projecteuler.net/problem=146">Project euler - Investigating a Prime Pattern</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/primality_tests.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

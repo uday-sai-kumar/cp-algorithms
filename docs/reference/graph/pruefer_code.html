@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Prüfer code · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/pruefer_code.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-prufer.html">Prüfer code</a></li></ul></div><h1 id="prufer-code">Prüfer code<a class="headerlink" href="#prufer-code" title="Permanent link">&para;</a></h1>
+<p>In this article we will look at the so-called <strong>Prüfer code</strong> (or Prüfer sequence), which is a way of encoding a labeled tree into a sequence of numbers in a unique way.</p>
+<p>With the help of the Prüfer code we will prove <strong>Cayley's formula</strong> (which specified the number of spanning trees in a complete graph).
+Also we show the solution to the problem of counting the number of ways of adding edges to a graph to make it connected.</p>
+<p><strong>Note</strong>, we will not consider trees consisting of a single vertex - this is a special case in which multiple statements clash.</p>
+<h2 id="prufer-code_1">Prüfer code<a class="headerlink" href="#prufer-code_1" title="Permanent link">&para;</a></h2>
+<p>The Prüfer code is a way of encoding a labeled tree with <span class="arithmatex">\(n\)</span> vertices using a sequence of <span class="arithmatex">\(n - 2\)</span> integers in the interval <span class="arithmatex">\([0; n-1]\)</span>.
+This encoding also acts as a <strong>bijection</strong> between all spanning trees of a complete graph and the numerical sequences.</p>
+<p>Although using the Prüfer code for storing and operating on tree is impractical due the specification of the representation, the Prüfer codes are used frequently: mostly in solving combinatorial problems.</p>
+<p>The inventor - Heinz Prüfer - proposed this code in 1918 as a proof for Cayley's formula.</p>
+<h3 id="building-the-prufer-code-for-a-given-tree">Building the Prüfer code for a given tree<a class="headerlink" href="#building-the-prufer-code-for-a-given-tree" title="Permanent link">&para;</a></h3>
+<p>The Prüfer code is constructed as follows.
+We will repeat the following procedure <span class="arithmatex">\(n - 2\)</span> times:
+we select the leaf of the tree with the smallest number, remove it from the tree, and write down the number of the vertex that was connected to it.
+After <span class="arithmatex">\(n - 2\)</span> iterations there will only remain <span class="arithmatex">\(2\)</span> vertices, and the algorithm ends.</p>
+<p>Thus the Prüfer code for a given tree is a sequence of <span class="arithmatex">\(n - 2\)</span> numbers, where each number is the number of the connected vertex, i.e. this number is in the interval <span class="arithmatex">\([0, n-1]\)</span>.</p>
+<p>The algorithm for computing the Prüfer code can be implemented easily with <span class="arithmatex">\(O(n \log n)\)</span> time complexity, simply by using a data structure to extract the minimum (for instance <code>set</code> or <code>priority_queue</code> in C++), which contains a list of all the current leafs.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;vector&lt;int&gt;&gt; adj;
+
+vector&lt;int&gt; pruefer_code() {
+    int n = adj.size();
+    set&lt;int&gt; leafs;
+    vector&lt;int&gt; degree(n);
+    vector&lt;bool&gt; killed(n, false);
+    for (int i = 0; i &lt; n; i++) {
+        degree[i] = adj[i].size();
+        if (degree[i] == 1)
+            leafs.insert(i);
+    }
+
+    vector&lt;int&gt; code(n - 2);
+    for (int i = 0; i &lt; n - 2; i++) {
+        int leaf = *leafs.begin();
+        leafs.erase(leafs.begin());
+        killed[leaf] = true;
+
+        int v;
+        for (int u : adj[leaf]) {
+            if (!killed[u])
+                v = u;
+        }
+
+        code[i] = v;
+        if (--degree[v] == 1)
+            leafs.insert(v);
+    }
+
+    return code;
+}</code></pre>
+<p>However the construction can also be implemented in linear time.
+Such an approach is described in the next section.</p>
+<h3 id="building-the-prufer-code-for-a-given-tree-in-linear-time">Building the Prüfer code for a given tree in linear time<a class="headerlink" href="#building-the-prufer-code-for-a-given-tree-in-linear-time" title="Permanent link">&para;</a></h3>
+<p>The essence of the algorithm is to use a <strong>moving pointer</strong>, which will always point to the current leaf vertex that we want to remove.</p>
+<p>At first glance this seems impossible, because during the process of constructing the Prüfer code the leaf number can increase and decrease.
+However after a closer look, this is actually not true.
+The number of leafs will not increase. Either the number decreases by one (we remove one leaf vertex and don't gain a new one), or it stay the same (we remove one leaf vertex and gain another one).
+In the first case there is no other way than searching for the next smallest leaf vertex.
+In the second case, however, we can decide in <span class="arithmatex">\(O(1)\)</span> time, if we can continue using the vertex that became a new leaf vertex, or if we have to search for the next smallest leaf vertex.
+And in quite a lot of times we can continue with the new leaf vertex.</p>
+<p>To do this we will use a variable <span class="arithmatex">\(\text{ptr}\)</span>, which will indicate that in the set of vertices between <span class="arithmatex">\(0\)</span> and <span class="arithmatex">\(\text{ptr}\)</span> is at most one leaf vertex, namely the current one.
+All other vertices in that range are either already removed from the tree, or have still more than one adjacent vertices.
+At the same time we say, that we haven't removed any leaf vertices bigger than <span class="arithmatex">\(\text{ptr}\)</span> yet.</p>
+<p>This variable is already very helpful in the first case.
+After removing the current leaf node, we know that there cannot be a leaf node between <span class="arithmatex">\(0\)</span> and <span class="arithmatex">\(\text{ptr}\)</span>, therefore we can start the search for the next one directly at <span class="arithmatex">\(\text{ptr} + 1\)</span>, and we don't have to start the search back at vertex <span class="arithmatex">\(0\)</span>.
+And in the second case, we can further distinguish two cases:
+Either the newly gained leaf vertex is smaller than <span class="arithmatex">\(\text{ptr}\)</span>, then this must be the next leaf vertex, since we know that there are no other vertices smaller than <span class="arithmatex">\(\text{ptr}\)</span>.
+Or the newly gained leaf vertex is bigger.
+But then we also know that it has to be bigger than <span class="arithmatex">\(\text{ptr}\)</span>, and can start the search again at <span class="arithmatex">\(\text{ptr} + 1\)</span>.</p>
+<p>Even though we might have to perform multiple linear searches for the next leaf vertex, the pointer <span class="arithmatex">\(\text{ptr}\)</span> only increases and therefore the time complexity in total is <span class="arithmatex">\(O(n)\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;vector&lt;int&gt;&gt; adj;
+vector&lt;int&gt; parent;
+
+void dfs(int v) {
+    for (int u : adj[v]) {
+        if (u != parent[v]) {
+            parent[u] = v;
+            dfs(u);
+        }
+    }
+}
+
+vector&lt;int&gt; pruefer_code() {
+    int n = adj.size();
+    parent.resize(n);
+    parent[n-1] = -1;
+    dfs(n-1);
+
+    int ptr = -1;
+    vector&lt;int&gt; degree(n);
+    for (int i = 0; i &lt; n; i++) {
+        degree[i] = adj[i].size();
+        if (degree[i] == 1 &amp;&amp; ptr == -1)
+            ptr = i;
+    }
+
+    vector&lt;int&gt; code(n - 2);
+    int leaf = ptr;
+    for (int i = 0; i &lt; n - 2; i++) {
+        int next = parent[leaf];
+        code[i] = next;
+        if (--degree[next] == 1 &amp;&amp; next &lt; ptr) {
+            leaf = next;
+        } else {
+            ptr++;
+            while (degree[ptr] != 1)
+                ptr++;
+            leaf = ptr;
+        }
+    }
+
+    return code;
+}</code></pre>
+<p>In the code we first find for each its ancestor <code>parent[i]</code>, i.e. the ancestor that this vertex will have once we remove it from the tree.
+We can find this ancestor by rooting the tree at the vertex <span class="arithmatex">\(n-1\)</span>.
+This is possible because the vertex <span class="arithmatex">\(n-1\)</span> will never be removed from the tree.
+We also compute the degree for each vertex.
+<code>ptr</code> is the pointer that indicates the minimum size of the remaining leaf vertices (except the current one <code>leaf</code>).
+We will either assign the current leaf vertex with <code>next</code>, if this one is also a leaf vertex and it is smaller than <code>ptr</code>, or we start a linear search for the smallest leaf vertex by increasing the pointer.</p>
+<p>It can be easily seen, that this code has the complexity <span class="arithmatex">\(O(n)\)</span>.</p>
+<h3 id="some-properties-of-the-prufer-code">Some properties of the Prüfer code<a class="headerlink" href="#some-properties-of-the-prufer-code" title="Permanent link">&para;</a></h3>
+<ul>
+<li>After constructing the Prüfer code two vertices will remain.
+  One of them is the highest vertex <span class="arithmatex">\(n-1\)</span>, but nothing else can be said about the other one.</li>
+<li>Each vertex appears in the Prüfer code exactly a fixed number of times - its degree minus one.
+  This can be easily checked, since the degree will get smaller every time we record its label in the code, and we remove it once the degree is <span class="arithmatex">\(1\)</span>.
+  For the two remaining vertices this fact is also true.</li>
+</ul>
+<h3 id="restoring-the-tree-using-the-prufer-code">Restoring the tree using the Prüfer code<a class="headerlink" href="#restoring-the-tree-using-the-prufer-code" title="Permanent link">&para;</a></h3>
+<p>To restore the tree it suffice to only focus on the property discussed in the last section.
+We already know the degree of all the vertices in the desired tree.
+Therefore we can find all leaf vertices, and also the first leaf that was removed in the first step (it has to be the smallest leaf).
+This leaf vertex was connected to the vertex corresponding to the number in the first cell of the Prüfer code.</p>
+<p>Thus we found the first edge removed by when then the Prüfer code was generated.
+We can add this edge to the answer and reduce the degrees at both ends of the edge.</p>
+<p>We will repeat this operation until we have used all numbers of the Prüfer code:
+we look for the minimum vertex with degree equal to <span class="arithmatex">\(1\)</span>, connect it with the next vertex from the Prüfer code, and reduce the degree.</p>
+<p>In the end we only have two vertices left with degree equal to <span class="arithmatex">\(1\)</span>.
+These are the vertices that didn't got removed by the Prüfer code process.
+We connect them to get the last edge of the tree.
+One of them will always be the vertex <span class="arithmatex">\(n-1\)</span>.</p>
+<p>This algorithm can be <strong>implemented</strong> easily in <span class="arithmatex">\(O(n \log n)\)</span>: we use a data structure that supports extracting the minimum (for example <code>set&lt;&gt;</code> or <code>priority_queue&lt;&gt;</code> in C++) to store all the leaf vertices.</p>
+<p>The following implementation returns the list of edges corresponding to the tree.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;pair&lt;int, int&gt;&gt; pruefer_decode(vector&lt;int&gt; const&amp; code) {
+    int n = code.size() + 2;
+    vector&lt;int&gt; degree(n, 1);
+    for (int i : code)
+        degree[i]++;
+
+    set&lt;int&gt; leaves;
+    for (int i = 0; i &lt; n; i++) {
+        if (degree[i] == 1)
+            leaves.insert(i);
+    }
+
+    vector&lt;pair&lt;int, int&gt;&gt; edges;
+    for (int v : code) {
+        int leaf = *leaves.begin();
+        leaves.erase(leaves.begin());
+
+        edges.emplace_back(leaf, v);
+        if (--degree[v] == 1)
+            leaves.insert(v);
+    }
+    edges.emplace_back(*leaves.begin(), n-1);
+    return edges;
+}</code></pre>
+<h3 id="restoring-the-tree-using-the-prufer-code-in-linear-time">Restoring the tree using the Prüfer code in linear time<a class="headerlink" href="#restoring-the-tree-using-the-prufer-code-in-linear-time" title="Permanent link">&para;</a></h3>
+<p>To obtain the tree in linear time we can apply the same technique used to obtain the Prüfer code in linear time.</p>
+<p>We don't need a data structure to extract the minimum.
+Instead we can notice that, after processing the current edge, only one vertex becomes a leaf.
+Therefore we can either continue with this vertex, or we find a smaller one with a linear search by moving a pointer.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;pair&lt;int, int&gt;&gt; pruefer_decode(vector&lt;int&gt; const&amp; code) {
+    int n = code.size() + 2;
+    vector&lt;int&gt; degree(n, 1);
+    for (int i : code)
+        degree[i]++;
+
+    int ptr = 0;
+    while (degree[ptr] != 1)
+        ptr++;
+    int leaf = ptr;
+
+    vector&lt;pair&lt;int, int&gt;&gt; edges;
+    for (int v : code) {
+        edges.emplace_back(leaf, v);
+        if (--degree[v] == 1 &amp;&amp; v &lt; ptr) {
+            leaf = v;
+        } else {
+            ptr++;
+            while (degree[ptr] != 1)
+                ptr++;
+            leaf = ptr;
+        }
+    }
+    edges.emplace_back(leaf, n-1);
+    return edges;
+}</code></pre>
+<h3 id="bijection-between-trees-and-prufer-codes">Bijection between trees and Prüfer codes<a class="headerlink" href="#bijection-between-trees-and-prufer-codes" title="Permanent link">&para;</a></h3>
+<p>For each tree there exists a Prüfer code corresponding to it.
+And for each Prüfer code we can restore the original tree.</p>
+<p>It follows that also every Prüfer code (i.e. a sequence of <span class="arithmatex">\(n-2\)</span> numbers in the range <span class="arithmatex">\([0; n - 1]\)</span>) corresponds to a tree.</p>
+<p>Therefore all trees and all Prüfer codes form a bijection (a <strong>one-to-one correspondence</strong>).</p>
+<h2 id="cayleys-formula">Cayley's formula<a class="headerlink" href="#cayleys-formula" title="Permanent link">&para;</a></h2>
+<p>Cayley's formula states that the <strong>number of spanning trees in a complete labeled graph</strong> with <span class="arithmatex">\(n\)</span> vertices is equal to:</p>
+<div class="arithmatex">\[n^{n-2}\]</div>
+<p>There are multiple proofs for this formula.
+Using the Prüfer code concept this statement comes without any surprise.</p>
+<p>In fact any Prüfer code with <span class="arithmatex">\(n-2\)</span> numbers from the interval <span class="arithmatex">\([0; n-1]\)</span> corresponds to some tree with <span class="arithmatex">\(n\)</span> vertices.
+So we have <span class="arithmatex">\(n^{n-2}\)</span> different such Prüfer codes.
+Since each such tree is a spanning tree of a complete graph with <span class="arithmatex">\(n\)</span> vertices, the number of such spanning trees is also <span class="arithmatex">\(n^{n-2}\)</span>.</p>
+<h2 id="number-of-ways-to-make-a-graph-connected">Number of ways to make a graph connected<a class="headerlink" href="#number-of-ways-to-make-a-graph-connected" title="Permanent link">&para;</a></h2>
+<p>The concept of Prüfer codes are even more powerful.
+It allows to create a lot more general formulas than Cayley's formula.</p>
+<p>In this problem we are given a graph with <span class="arithmatex">\(n\)</span> vertices and <span class="arithmatex">\(m\)</span> edges.
+The graph currently has <span class="arithmatex">\(k\)</span> components.
+We want to compute the number of ways of adding <span class="arithmatex">\(k-1\)</span> edges so that the graph becomes connected (obviously <span class="arithmatex">\(k-1\)</span> is the minimum number necessary to make the graph connected).</p>
+<p>Let us derive a formula for solving this problem.</p>
+<p>We use <span class="arithmatex">\(s_1, \dots, s_k\)</span> for the sizes of the connected components in the graph.
+We cannot add edges within a connected component.
+Therefore it turns out that this problem is very similar to the search for the number of spanning trees of a complete graph with <span class="arithmatex">\(k\)</span> vertices.
+The only difference is that each vertex has actually the size <span class="arithmatex">\(s_i\)</span>: each edge connecting the vertex <span class="arithmatex">\(i\)</span>, actually multiplies the answer by <span class="arithmatex">\(s_i\)</span>.</p>
+<p>Thus in order to calculate the number of possible ways it is important to count how often each of the <span class="arithmatex">\(k\)</span> vertices is used in the connecting tree.
+To obtain a formula for the problem it is necessary to sum the answer over all possible degrees.</p>
+<p>Let <span class="arithmatex">\(d_1, \dots, d_k\)</span> be the degrees of the vertices in the tree after connecting the vertices.
+The sum of the degrees is twice the number of edges:</p>
+<div class="arithmatex">\[\sum_{i=1}^k d_i = 2k - 2\]</div>
+<p>If the vertex <span class="arithmatex">\(i\)</span> has degree <span class="arithmatex">\(d_i\)</span>, then it appears <span class="arithmatex">\(d_i - 1\)</span> times in the Prüfer code.
+The Prüfer code for a tree with <span class="arithmatex">\(k\)</span> vertices has length <span class="arithmatex">\(k-2\)</span>.
+So the number of ways to choose a code with <span class="arithmatex">\(k-2\)</span> numbers where the number <span class="arithmatex">\(i\)</span> appears exactly <span class="arithmatex">\(d_i - 1\)</span> times is equal to the <strong>multinomial coefficient</strong></p>
+<div class="arithmatex">\[\binom{k-2}{d_1-1, d_2-1, \dots, d_k-1} = \frac{(k-2)!}{(d_1-1)! (d_2-1)! \cdots (d_k-1)!}.\]</div>
+<p>The fact that each edge adjacent to the vertex <span class="arithmatex">\(i\)</span> multiplies the answer by <span class="arithmatex">\(s_i\)</span> we receive the answer, assuming that the degrees of the vertices are <span class="arithmatex">\(d_1, \dots, d_k\)</span>:</p>
+<div class="arithmatex">\[s_1^{d_1} \cdot s_2^{d_2} \cdots s_k^{d_k} \cdot \binom{k-2}{d_1-1, d_2-1, \dots, d_k-1}\]</div>
+<p>To get the final answer we need to sum this for all possible ways to choose the degrees:</p>
+<div class="arithmatex">\[\sum_{\substack{d_i \ge 1 \\\\ \sum_{i=1}^k d_i = 2k -2}} s_1^{d_1} \cdot s_2^{d_2} \cdots s_k^{d_k} \cdot \binom{k-2}{d_1-1, d_2-1, \dots, d_k-1}\]</div>
+<p>Currently this looks like a really horrible answer, however we can use the <strong>multinomial theorem</strong>, which says:</p>
+<div class="arithmatex">\[(x_1 + \dots + x_m)^p = \sum_{\substack{c_i \ge 0 \\\\ \sum_{i=1}^m c_i = p}} x_1^{c_1} \cdot x_2^{c_2} \cdots x_m^{c_m} \cdot \binom{p}{c_1, c_2, \dots c_m}\]</div>
+<p>This look already pretty similar.
+To use it we only need to substitute with <span class="arithmatex">\(e_i = d_i - 1\)</span>:</p>
+<div class="arithmatex">\[\sum_{\substack{e_i \ge 0 \\\\ \sum_{i=1}^k e_i = k - 2}} s_1^{e_1+1} \cdot s_2^{e_2+1} \cdots s_k^{e_k+1} \cdot \binom{k-2}{e_1, e_2, \dots, e_k}\]</div>
+<p>After applying the multinomial theorem we get the <strong>answer to the problem</strong>:</p>
+<div class="arithmatex">\[s_1 \cdot s_2 \cdots s_k \cdot (s_1 + s_2 + \dots + s_k)^{k-2} = s_1 \cdot s_2 \cdots s_k \cdot n^{k-2}\]</div>
+<p>By accident this formula also holds for <span class="arithmatex">\(k = 1\)</span>.</p>
+<h2 id="practice-problems">Practice problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=20&amp;page=show_problem&amp;problem=1784">UVA #10843 - Anne's game</a></li>
+<li><a href="http://acm.timus.ru/problem.aspx?space=1&amp;num=1069">Timus #1069 - Prufer Code</a></li>
+<li><a href="http://codeforces.com/contest/156/problem/D">Codeforces - Clues</a></li>
+<li><a href="https://community.topcoder.com/stat?c=problem_statement&amp;pm=10774&amp;rd=14146">Topcoder - TheCitiesAndRoadsDivTwo</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/pruefer_code.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

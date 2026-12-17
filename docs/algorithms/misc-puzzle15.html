@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>15-puzzle parity test · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#miscellaneous">Miscellaneous</a></p>
+<h1>15-puzzle parity test</h1><p>Use inversion parity and the blank row to decide reachability of the conventional goal.</p>
+<dl><dt>Input and behavior</dt><dd>The board is a row-major permutation of tiles 0 through 15 with zero as the blank.</dd>
+<dt>Complexity</dt><dd>O(16²) time and O(16) extra space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/misc/puzzle15.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;array&gt;
+#include &lt;cstddef&gt;
+#include &lt;stdexcept&gt;
+
+namespace cp {
+
+// Tiles 1..15 are followed by blank 0 in the row-major goal.
+inline bool is_15_puzzle_solvable(const std::array&lt;int, 16&gt;&amp; board) {
+    std::array&lt;bool, 16&gt; seen{};
+    std::size_t blank = 0;
+    for (std::size_t i = 0; i &lt; board.size(); ++i) {
+        const auto tile = board[i];
+        if (tile &lt; 0 || tile &gt; 15 || seen[tile]) {
+            throw std::invalid_argument("expected each tile 0 through 15 once");
+        }
+        seen[tile] = true;
+        if (tile == 0) blank = i;
+    }
+    int parity = 0;
+    for (std::size_t i = 0; i &lt; board.size(); ++i) {
+        for (std::size_t j = i + 1; j &lt; board.size(); ++j) {
+            if (board[j] != 0 &amp;&amp; board[i] &gt; board[j]) parity ^= 1;
+        }
+    }
+    const auto row_from_bottom = 4 - blank / 4;
+    return (parity + row_from_bottom) % 2 == 1;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/misc_algorithms/puzzle15.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Check 15-puzzle solvability for the goal 1 through 15 followed by blank 0."""
+
+from collections.abc import Sequence
+
+
+def is_15_puzzle_solvable(board: Sequence[int]) -&gt; bool:
+    if len(board) != 16 or set(board) != set(range(16)):
+        raise ValueError("expected each tile 0 through 15 once")
+    blank = board.index(0)
+    inversions = sum(
+        1 for i, tile in enumerate(board)
+        for j in range(i + 1, 16) if 0 &lt; board[j] &lt; tile
+    )
+    row_from_bottom = 4 - blank // 4
+    return (inversions + row_from_bottom) % 2 == 1
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/others/15-puzzle.html">15 Puzzle Game: Existence Of The Solution</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

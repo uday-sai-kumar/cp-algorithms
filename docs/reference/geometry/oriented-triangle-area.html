@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Oriented area of a triangle · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/oriented-triangle-area.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/integer-geometry.html">Points, lines, and segment intersection</a></li></ul></div><h1 id="oriented-area-of-a-triangle">Oriented area of a triangle<a class="headerlink" href="#oriented-area-of-a-triangle" title="Permanent link">&para;</a></h1>
+<p>Given three points <span class="arithmatex">\(p_1\)</span>, <span class="arithmatex">\(p_2\)</span> and <span class="arithmatex">\(p_3\)</span>, calculate an oriented (signed) area of a triangle formed by them. The sign of the area is determined in the following way: imagine you are standing in the plane at point <span class="arithmatex">\(p_1\)</span> and are facing <span class="arithmatex">\(p_2\)</span>. You go to <span class="arithmatex">\(p_2\)</span> and if <span class="arithmatex">\(p_3\)</span> is to your right (then we say the three vectors turn "clockwise"), the sign of the area is negative, otherwise it is positive. If the three points are collinear, the area is zero.</p>
+<p>Using this signed area, we can both get the regular unsigned area (as the absolute value of the signed area) and determine if the points lie clockwise or counterclockwise in their specified order (which is useful, for example, in convex hull algorithms).</p>
+<h2 id="calculation">Calculation<a class="headerlink" href="#calculation" title="Permanent link">&para;</a></h2>
+<p>We can use the fact that a determinant of a <span class="arithmatex">\(2\times 2\)</span> matrix is equal to the signed area of a parallelogram spanned by column (or row) vectors of the matrix.
+This is analog to the definition of the cross product in 2D (see <a href="basic-geometry.html">Basic Geometry</a>).
+By dividing this area by two we get the area of a triangle that we are interested in.
+We will use <span class="arithmatex">\(\vec{p_1p_2}\)</span> and <span class="arithmatex">\(\vec{p_2p_3}\)</span> as the column vectors and calculate a <span class="arithmatex">\(2\times 2\)</span> determinant:</p>
+<div class="arithmatex">\[2S=\left|\begin{matrix}x_2-x_1 &amp; x_3-x_2\\y_2-y_1 &amp; y_3-y_2\end{matrix}\right|=(x_2-x_1)(y_3-y_2)-(x_3-x_2)(y_2-y_1)\]</div>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">int signed_area_parallelogram(point2d p1, point2d p2, point2d p3) {
+    return cross(p2 - p1, p3 - p2);
+}
+
+double triangle_area(point2d p1, point2d p2, point2d p3) {
+    return abs(signed_area_parallelogram(p1, p2, p3)) / 2.0;
+}
+
+bool clockwise(point2d p1, point2d p2, point2d p3) {
+    return signed_area_parallelogram(p1, p2, p3) &lt; 0;
+}
+
+bool counter_clockwise(point2d p1, point2d p2, point2d p3) {
+    return signed_area_parallelogram(p1, p2, p3) &gt; 0;
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.codechef.com/problems/CHEFPOLY">Codechef - Chef and Polygons</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/oriented-triangle-area.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

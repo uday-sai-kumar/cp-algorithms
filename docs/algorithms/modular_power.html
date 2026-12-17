@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Binary modular exponentiation · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Binary modular exponentiation</h1><p>Square a residue and consume exponent bits, iteratively or by recursion.</p>
+<dl><dt>Input and behavior</dt><dd>Positive modulus and nonnegative exponent. C++ uses unsigned 64-bit inputs. Recursive Python calls need an exponent within the recursion limit.</dd>
+<dt>Complexity</dt><dd>O(log exponent) modular products. A wide C++ product can require O(log modulus) additions.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/modular_power.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+
+namespace cp {
+namespace math_detail {
+inline std::uint64_t add_reduced(std::uint64_t a, std::uint64_t b,
+                                  std::uint64_t modulus) {
+    return a &gt;= modulus - b ? a - (modulus - b) : a + b;
+}
+
+inline std::uint64_t subtract_reduced(std::uint64_t a, std::uint64_t b,
+                                       std::uint64_t modulus) {
+    return a &gt;= b ? a - b : modulus - (b - a);
+}
+}  // namespace math_detail
+
+// Computes a*b mod modulus across the full unsigned 64-bit range.
+inline std::uint64_t mul_mod(std::uint64_t a, std::uint64_t b,
+                              std::uint64_t modulus) {
+    if (modulus == 0) throw std::invalid_argument("zero modulus");
+    a %= modulus;
+    b %= modulus;
+    if (b != 0 &amp;&amp; a &lt;= std::numeric_limits&lt;std::uint64_t&gt;::max() / b) {
+        return a * b % modulus;
+    }
+    std::uint64_t result = 0;
+    while (b != 0) {
+        if (b &amp; 1) result = math_detail::add_reduced(result, a, modulus);
+        a = math_detail::add_reduced(a, a, modulus);
+        b &gt;&gt;= 1;
+    }
+    return result;
+}
+
+inline std::uint64_t pow_mod(std::uint64_t base, std::uint64_t exponent,
+                              std::uint64_t modulus) {
+    if (modulus == 0) throw std::invalid_argument("zero modulus");
+    std::uint64_t answer = 1 % modulus;
+    while (exponent != 0) {
+        if (exponent &amp; 1) answer = mul_mod(answer, base, modulus);
+        exponent &gt;&gt;= 1;
+        if (exponent != 0) base = mul_mod(base, base, modulus);
+    }
+    return answer;
+}
+
+inline std::uint64_t pow_mod_recursive(std::uint64_t base,
+                                        std::uint64_t exponent,
+                                        std::uint64_t modulus) {
+    if (modulus == 0) throw std::invalid_argument("zero modulus");
+    if (exponent == 0) return 1 % modulus;
+    const auto half = pow_mod_recursive(base, exponent / 2, modulus);
+    const auto square = mul_mod(half, half, modulus);
+    return exponent &amp; 1 ? mul_mod(square, base, modulus) : square;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/modular_power.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Modular products and iterative or recursive binary exponentiation."""
+
+
+def mul_mod(a: int, b: int, modulus: int) -&gt; int:
+    if modulus &lt;= 0:
+        raise ValueError("modulus must be positive")
+    return a * b % modulus
+
+
+def pow_mod(base: int, exponent: int, modulus: int) -&gt; int:
+    if modulus &lt;= 0 or exponent &lt; 0:
+        raise ValueError("need positive modulus and nonnegative exponent")
+    result = 1 % modulus
+    base %= modulus
+    while exponent:
+        if exponent &amp; 1:
+            result = result * base % modulus
+        exponent &gt;&gt;= 1
+        if exponent:
+            base = base * base % modulus
+    return result
+
+
+def pow_mod_recursive(base: int, exponent: int, modulus: int) -&gt; int:
+    """Recursive variant for exponents small enough for Python's stack."""
+    if modulus &lt;= 0 or exponent &lt; 0:
+        raise ValueError("need positive modulus and nonnegative exponent")
+
+    def power(n: int) -&gt; int:
+        if n == 0:
+            return 1 % modulus
+        half = power(n // 2)
+        square = half * half % modulus
+        return square * base % modulus if n &amp; 1 else square
+
+    base %= modulus
+    return power(exponent)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/binary-exp.html">Binary Exponentiation</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

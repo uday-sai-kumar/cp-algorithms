@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Hungarian minimum-cost assignment · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Hungarian minimum-cost assignment</h1><p>Find a minimum-cost injection from rows to columns using alternating paths and dual prices.</p>
+<dl><dt>Input and behavior</dt><dd>Rectangular complete matrix with at least as many columns as rows. Costs may be negative. Returns a zero-based column per row and total cost. C++ price intermediates and totals fit long long.</dd>
+<dt>Complexity</dt><dd>O(R²C) time and O(R + C) auxiliary space for R rows and C columns.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/optimization.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;limits&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;tuple&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+namespace graph_cost_detail {
+
+using Limit = std::numeric_limits&lt;long long&gt;;
+
+inline long long add(long long a, long long b) {
+    if ((b &gt; 0 &amp;&amp; a &gt; Limit::max() - b) || (b &lt; 0 &amp;&amp; a &lt; Limit::min() - b)) {
+        throw std::overflow_error("graph cost exceeds long long");
+    }
+    return a + b;
+}
+
+inline long long subtract(long long a, long long b) {
+    if ((b &gt; 0 &amp;&amp; a &lt; Limit::min() + b) || (b &lt; 0 &amp;&amp; a &gt; Limit::max() + b)) {
+        throw std::overflow_error("graph cost exceeds long long");
+    }
+    return a - b;
+}
+
+// The second operand is a positive amount of flow.
+inline long long multiply(long long cost, long long amount) {
+    if (cost &gt; Limit::max() / amount || cost &lt; Limit::min() / amount) {
+        throw std::overflow_error("graph cost exceeds long long");
+    }
+    return cost * amount;
+}
+
+}  // namespace graph_cost_detail
+
+struct MinCostFlowResult {
+    long long flow = 0;
+    long long cost = 0;
+};
+
+// Edges are (from, to, capacity, unit_cost). Initial negative cycles are excluded.
+inline MinCostFlowResult minimum_cost_flow(
+        int n, const std::vector&lt;std::tuple&lt;int, int, long long, long long&gt;&gt;&amp; edges,
+        int source, int sink, long long limit) {
+    if (n &lt;= 0 || source &lt; 0 || sink &lt; 0 || source &gt;= n || sink &gt;= n
+            || source == sink || limit &lt; 0) {
+        throw std::invalid_argument("invalid flow request");
+    }
+    struct Arc {
+        int from;
+        int to;
+        long long remaining;
+        long long cost;
+    };
+    std::vector&lt;Arc&gt; arcs;
+    for (auto [a, b, capacity, cost] : edges) {
+        if (a &lt; 0 || b &lt; 0 || a &gt;= n || b &gt;= n) throw std::out_of_range("invalid endpoint");
+        if (capacity &lt; 0) throw std::invalid_argument("negative capacity");
+        if (capacity == 0) continue;
+        arcs.push_back({a, b, capacity, cost});
+        arcs.push_back({b, a, 0, graph_cost_detail::subtract(0, cost)});
+    }
+
+    MinCostFlowResult result;
+    while (result.flow &lt; limit) {
+        std::vector&lt;std::optional&lt;long long&gt;&gt; distance(n);
+        std::vector&lt;std::size_t&gt; predecessor(n);
+        distance[source] = 0;
+        for (int pass = 0; pass &lt; n; ++pass) {
+            bool changed = false;
+            for (std::size_t edge = 0; edge &lt; arcs.size(); ++edge) {
+                auto [a, b, remaining, cost] = arcs[edge];
+                if (remaining == 0 || !distance[a]) continue;
+                long long candidate = graph_cost_detail::add(*distance[a], cost);
+                if (!distance[b] || candidate &lt; *distance[b]) {
+                    distance[b] = candidate;
+                    predecessor[b] = edge;
+                    changed = true;
+                }
+            }
+            if (!changed) break;
+            if (pass == n - 1) {
+                throw std::invalid_argument("reachable negative-cost residual cycle");
+            }
+        }
+        if (!distance[sink]) break;
+
+        long long amount = limit - result.flow;
+        for (int vertex = sink; vertex != source;) {
+            const auto&amp; arc = arcs[predecessor[vertex]];
+            amount = std::min(amount, arc.remaining);
+            vertex = arc.from;
+        }
+        result.cost = graph_cost_detail::add(
+            result.cost, graph_cost_detail::multiply(*distance[sink], amount));
+        result.flow += amount;
+        for (int vertex = sink; vertex != source;) {
+            std::size_t edge = predecessor[vertex];
+            arcs[edge].remaining -= amount;
+            arcs[edge ^ 1].remaining += amount;
+            vertex = arcs[edge].from;
+        }
+    }
+    return result;
+}
+
+struct AssignmentResult {
+    long long cost = 0;
+    std::vector&lt;int&gt; column_for_row;
+};
+
+// Find a minimum-cost injection from matrix rows to columns.
+inline AssignmentResult hungarian_assignment(const std::vector&lt;std::vector&lt;long long&gt;&gt;&amp; cost) {
+    if (cost.empty()) return {};
+    const std::size_t rows = cost.size();
+    const std::size_t columns = cost.front().size();
+    if (rows &gt; columns || columns &gt; static_cast&lt;std::size_t&gt;(std::numeric_limits&lt;int&gt;::max())) {
+        throw std::invalid_argument("assignment needs at least as many columns as rows");
+    }
+    for (const auto&amp; row : cost) {
+        if (row.size() != columns) throw std::invalid_argument("ragged cost matrix");
+    }
+
+    std::vector&lt;long long&gt; row_price(rows + 1), column_price(columns + 1);
+    std::vector&lt;std::size_t&gt; matched(columns + 1), parent_column(columns + 1);
+    for (std::size_t row = 1; row &lt;= rows; ++row) {
+        matched[0] = row;
+        std::size_t current = 0;
+        std::vector&lt;std::optional&lt;long long&gt;&gt; slack(columns + 1);
+        std::vector&lt;bool&gt; used(columns + 1);
+        do {
+            used[current] = true;
+            std::size_t active_row = matched[current], next = 0;
+            std::optional&lt;long long&gt; delta;
+            for (std::size_t column = 1; column &lt;= columns; ++column) {
+                if (used[column]) continue;
+                long long reduced = graph_cost_detail::subtract(
+                    graph_cost_detail::subtract(cost[active_row - 1][column - 1],
+                                                row_price[active_row]),
+                    column_price[column]);
+                if (!slack[column] || reduced &lt; *slack[column]) {
+                    slack[column] = reduced;
+                    parent_column[column] = current;
+                }
+                if (!delta || *slack[column] &lt; *delta) {
+                    delta = slack[column];
+                    next = column;
+                }
+            }
+            for (std::size_t column = 0; column &lt;= columns; ++column) {
+                if (used[column]) {
+                    row_price[matched[column]] =
+                        graph_cost_detail::add(row_price[matched[column]], *delta);
+                    if (column != 0) {
+                        column_price[column] =
+                            graph_cost_detail::subtract(column_price[column], *delta);
+                    }
+                } else if (slack[column]) {
+                    slack[column] = graph_cost_detail::subtract(*slack[column], *delta);
+                }
+            }
+            current = next;
+        } while (matched[current] != 0);
+
+        while (current != 0) {
+            std::size_t previous = parent_column[current];
+            matched[current] = matched[previous];
+            current = previous;
+        }
+    }
+    AssignmentResult result{0, std::vector&lt;int&gt;(rows)};
+    for (std::size_t column = 1; column &lt;= columns; ++column) {
+        if (matched[column] != 0) {
+            std::size_t row = matched[column] - 1;
+            result.column_for_row[row] = static_cast&lt;int&gt;(column - 1);
+            result.cost = graph_cost_detail::add(result.cost, cost[row][column - 1]);
+        }
+    }
+    return result;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/optimization.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Successive shortest paths and Hungarian assignment."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import NamedTuple
+
+
+@dataclass
+class _Arc:
+    source: int
+    target: int
+    remaining: int
+    cost: int
+
+
+class MinCostFlowResult(NamedTuple):
+    flow: int
+    cost: int
+
+
+def minimum_cost_flow(n: int, edges: Sequence[tuple[int, int, int, int]],
+                      source: int, sink: int, limit: int) -&gt; MinCostFlowResult:
+    """Send up to limit units at minimum cost. Initial negative cycles are excluded."""
+    if not (0 &lt;= source &lt; n and 0 &lt;= sink &lt; n) or source == sink or limit &lt; 0:
+        raise ValueError("invalid flow request")
+    arcs = []
+    for a, b, capacity, cost in edges:
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("edge endpoint is outside the network")
+        if capacity &lt; 0:
+            raise ValueError("negative capacity")
+        if capacity:
+            arcs.extend((_Arc(a, b, capacity, cost), _Arc(b, a, 0, -cost)))
+
+    flow = total_cost = 0
+    while flow &lt; limit:
+        distance: list[int | None] = [None] * n
+        distance[source] = 0
+        predecessor = [-1] * n
+        for step in range(n):
+            changed = False
+            for edge, arc in enumerate(arcs):
+                start = distance[arc.source]
+                if not arc.remaining or start is None:
+                    continue
+                candidate = start + arc.cost
+                old = distance[arc.target]
+                if old is None or candidate &lt; old:
+                    distance[arc.target] = candidate
+                    predecessor[arc.target] = edge
+                    changed = True
+            if not changed:
+                break
+            if step == n - 1:
+                raise ValueError("reachable negative-cost residual cycle")
+        cost = distance[sink]
+        if cost is None:
+            break
+
+        amount = limit - flow
+        vertex = sink
+        path = []
+        while vertex != source:
+            edge = predecessor[vertex]
+            path.append(edge)
+            arc = arcs[edge]
+            amount = min(amount, arc.remaining)
+            vertex = arc.source
+        for edge in path:
+            arcs[edge].remaining -= amount
+            arcs[edge ^ 1].remaining += amount
+        flow += amount
+        total_cost += amount * cost
+    return MinCostFlowResult(flow, total_cost)
+
+
+class AssignmentResult(NamedTuple):
+    cost: int
+    column_for_row: list[int]
+
+
+def hungarian_assignment(cost: Sequence[Sequence[int]]) -&gt; AssignmentResult:
+    """Assign each row to a distinct column at minimum total cost."""
+    if not cost:
+        return AssignmentResult(0, [])
+    rows, columns = len(cost), len(cost[0])
+    if rows &gt; columns or any(len(entries) != columns for entries in cost):
+        raise ValueError("expected a rectangle with at least as many columns as rows")
+
+    row_price = [0] * (rows + 1)
+    column_price = [0] * (columns + 1)
+    matched = [0] * (columns + 1)
+    parent_column = [0] * (columns + 1)
+    for row in range(1, rows + 1):
+        matched[0] = row
+        current = 0
+        slack: list[int | None] = [None] * (columns + 1)
+        used = [False] * (columns + 1)
+        while matched[current]:
+            used[current] = True
+            active_row = matched[current]
+            delta = None
+            next_column = 0
+            for column in range(1, columns + 1):
+                if used[column]:
+                    continue
+                reduced = cost[active_row - 1][column - 1] - row_price[active_row] - column_price[column]
+                if slack[column] is None or reduced &lt; slack[column]:
+                    slack[column] = reduced
+                    parent_column[column] = current
+                if delta is None or slack[column] &lt; delta:
+                    delta, next_column = slack[column], column
+            for column in range(columns + 1):
+                if used[column]:
+                    row_price[matched[column]] += delta
+                    if column:
+                        column_price[column] -= delta
+                elif slack[column] is not None:
+                    slack[column] -= delta
+            current = next_column
+        while current:
+            previous = parent_column[current]
+            matched[current] = matched[previous]
+            current = previous
+
+    column_for_row = [0] * rows
+    for column, row in enumerate(matched[1:]):
+        if row:
+            column_for_row[row - 1] = column
+    total = sum(cost[row][column] for row, column in enumerate(column_for_row))
+    return AssignmentResult(total, column_for_row)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/hungarian-algorithm.html">Hungarian Algorithm</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

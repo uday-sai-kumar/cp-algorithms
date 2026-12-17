@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Convex hull construction · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/convex-hull.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/convex-polygons.html">Convex hull, containment, and area</a></li></ul></div><h1 id="convex-hull-construction">Convex Hull construction<a class="headerlink" href="#convex-hull-construction" title="Permanent link">&para;</a></h1>
+<p>In this article we will discuss the problem of constructing a convex hull from a set of points.</p>
+<p>Consider <span class="arithmatex">\(N\)</span> points given on a plane, and the objective is to generate a convex hull, i.e. the smallest
+convex polygon that contains all the given points.</p>
+<p>We will see the <strong>Graham's scan</strong> algorithm published in 1972 by Graham, and
+also the <strong>Monotone chain</strong> algorithm published in 1979 by Andrew. Both
+are <span class="arithmatex">\(\mathcal{O}(N \log N)\)</span>, and are asymptotically optimal (as it is proven that there
+is no algorithm asymptotically better), with the exception of a few problems where
+parallel or online processing is involved.</p>
+<h2 id="grahams-scan-algorithm">Graham's scan Algorithm<a class="headerlink" href="#grahams-scan-algorithm" title="Permanent link">&para;</a></h2>
+<p>The algorithm first finds the bottom-most point <span class="arithmatex">\(P_0\)</span>. If there are multiple points
+with the same Y coordinate, the one with the smaller X coordinate is considered. This
+step takes <span class="arithmatex">\(\mathcal{O}(N)\)</span> time.</p>
+<p>Next, all the other points are sorted by polar angle in clockwise order.
+If the polar angle between two or more points is the same, the tie should be broken by distance from <span class="arithmatex">\(P_0\)</span>, in increasing order.</p>
+<p>Then we iterate through each point one by one, and make sure that the current
+point and the two before it make a clockwise turn, otherwise the previous
+point is discarded, since it would make a non-convex shape. Checking for clockwise or anticlockwise
+nature can be done by checking the <a href="oriented-triangle-area.html">orientation</a>.</p>
+<p>We use a stack to store the points, and once we reach the original point <span class="arithmatex">\(P_0\)</span>,
+the algorithm is done and we return the stack containing all the points of the
+convex hull in clockwise order.</p>
+<p>If you need to include the collinear points while doing a Graham scan, you need
+another step after sorting. You need to get the last group of the sorted vector, that is the points collinear with <span class="arithmatex">\(P_0\)</span> and the final point.
+The points on this ray should be reversed so that we can output all the
+collinear points, otherwise the algorithm would get the nearest point in this
+line and bail. This step shouldn't be included in the non-collinear version
+of the algorithm, otherwise you wouldn't get the smallest convex hull.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">struct pt {
+    double x, y;
+    bool operator == (pt const&amp; t) const {
+        return x == t.x &amp;&amp; y == t.y;
+    }
+};
+
+int orientation(pt a, pt b, pt c) {
+    double v = a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y);
+    if (v &lt; 0) return -1; // clockwise
+    if (v &gt; 0) return +1; // counter-clockwise
+    return 0;
+}
+
+bool cw(pt a, pt b, pt c, bool include_collinear) {
+    int o = orientation(a, b, c);
+    return o &lt; 0 || (include_collinear &amp;&amp; o == 0);
+}
+bool collinear(pt a, pt b, pt c) { return orientation(a, b, c) == 0; }
+
+void convex_hull(vector&lt;pt&gt;&amp; a, bool include_collinear = false) {
+    pt p0 = *min_element(a.begin(), a.end(), [](pt a, pt b) {
+        return make_pair(a.y, a.x) &lt; make_pair(b.y, b.x);
+    });
+    sort(a.begin(), a.end(), [&amp;p0](const pt&amp; a, const pt&amp; b) {
+        int o = orientation(p0, a, b);
+        if (o == 0)
+            return (p0.x-a.x)*(p0.x-a.x) + (p0.y-a.y)*(p0.y-a.y)
+                &lt; (p0.x-b.x)*(p0.x-b.x) + (p0.y-b.y)*(p0.y-b.y);
+        return o &lt; 0;
+    });
+    if (include_collinear) {
+        int i = (int)a.size()-1;
+        while (i &gt;= 0 &amp;&amp; collinear(p0, a[i], a.back())) i--;
+        reverse(a.begin()+i+1, a.end());
+    }
+
+    vector&lt;pt&gt; st;
+    for (int i = 0; i &lt; (int)a.size(); i++) {
+        while (st.size() &gt; 1 &amp;&amp; !cw(st[st.size()-2], st.back(), a[i], include_collinear))
+            st.pop_back();
+        st.push_back(a[i]);
+    }
+
+    if (include_collinear == false &amp;&amp; st.size() == 2 &amp;&amp; st[0] == st[1])
+        st.pop_back();
+
+    a = st;
+}</code></pre>
+<h2 id="monotone-chain-algorithm">Monotone chain Algorithm<a class="headerlink" href="#monotone-chain-algorithm" title="Permanent link">&para;</a></h2>
+<p>The algorithm first finds the leftmost and rightmost points A and B. In the event multiple such points exist,
+the lowest among the left (lowest Y-coordinate) is taken as A, and the highest among the right (highest Y-coordinate)
+is taken as B. Clearly, A and B must both belong to the convex hull because no point lies farther left than A or farther right than B.</p>
+<p>Now, draw a line through AB. This divides all the other points into two sets, S1 and S2, where S1 contains all the points
+above the line connecting A and B, and S2 contains all the points below the line joining A and B. The points that lie on
+the line joining A and B may belong to either set. The points A and B belong to both sets. Now the algorithm
+constructs the upper set S1 and the lower set S2 and then combines them to obtain the answer. </p>
+<p>To get the upper set, we sort all points by the x-coordinate. For each point we check if either - the current point is the last point,
+(which we defined as B), or if the orientation between the line between A and the current point and the line between the current point and B is clockwise. In those cases the 
+current point belongs to the upper set S1. Checking for clockwise or anticlockwise nature can be done by checking the <a href="oriented-triangle-area.html">orientation</a>.</p>
+<p>If the given point belongs to the upper set, we check the angle made by the line connecting the second last point and the last point in the upper convex hull,
+with the line connecting the last point in the upper convex hull and the current point. If the angle is not clockwise, we remove the most recent point added
+to the upper convex hull as the current point will be able to contain the previous point once it is added to the convex
+hull.</p>
+<p>The same logic applies for the lower set S2. If either - the current point is B, or the orientation of the lines, formed by A and the 
+current point and the current point and B, is counterclockwise - then it belongs to S2.</p>
+<p>If the given point belongs to the lower set, we act similarly as for a point on the upper set except we check for a counterclockwise
+orientation instead of a clockwise orientation. Thus, if the angle made by the line connecting the second last point and the last point in the lower convex hull,
+with the line connecting the last point in the lower convex hull and the current point is not counterclockwise, we remove the most recent point added to the lower convex hull as the current point will be able to contain
+the previous point once added to the hull.</p>
+<p>The final convex hull is obtained from the union of the upper and lower convex hull, forming a clockwise hull, and the implementation is as follows.</p>
+<p>If you need collinear points, you just need to check for them in the clockwise/counterclockwise routines.
+However, this allows for a degenerate case where all the input points are collinear in a single line, and the algorithm would output repeated points.
+To solve this, we check whether the upper hull contains all the points, and if it does, we just return the points in reverse, as that
+is what Graham's implementation would return in this case.</p>
+<h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">struct pt {
+    double x, y;
+};
+
+int orientation(pt a, pt b, pt c) {
+    double v = a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y);
+    if (v &lt; 0) return -1; // clockwise
+    if (v &gt; 0) return +1; // counter-clockwise
+    return 0;
+}
+
+bool cw(pt a, pt b, pt c, bool include_collinear) {
+    int o = orientation(a, b, c);
+    return o &lt; 0 || (include_collinear &amp;&amp; o == 0);
+}
+bool ccw(pt a, pt b, pt c, bool include_collinear) {
+    int o = orientation(a, b, c);
+    return o &gt; 0 || (include_collinear &amp;&amp; o == 0);
+}
+
+void convex_hull(vector&lt;pt&gt;&amp; a, bool include_collinear = false) {
+    if (a.size() == 1)
+        return;
+
+    sort(a.begin(), a.end(), [](pt a, pt b) {
+        return make_pair(a.x, a.y) &lt; make_pair(b.x, b.y);
+    });
+    pt p1 = a[0], p2 = a.back();
+    vector&lt;pt&gt; up, down;
+    up.push_back(p1);
+    down.push_back(p1);
+    for (int i = 1; i &lt; (int)a.size(); i++) {
+        if (i == a.size() - 1 || cw(p1, a[i], p2, include_collinear)) {
+            while (up.size() &gt;= 2 &amp;&amp; !cw(up[up.size()-2], up[up.size()-1], a[i], include_collinear))
+                up.pop_back();
+            up.push_back(a[i]);
+        }
+        if (i == a.size() - 1 || ccw(p1, a[i], p2, include_collinear)) {
+            while (down.size() &gt;= 2 &amp;&amp; !ccw(down[down.size()-2], down[down.size()-1], a[i], include_collinear))
+                down.pop_back();
+            down.push_back(a[i]);
+        }
+    }
+
+    if (include_collinear &amp;&amp; up.size() == a.size()) {
+        reverse(a.begin(), a.end());
+        return;
+    }
+    a.clear();
+    for (int i = 0; i &lt; (int)up.size(); i++)
+        a.push_back(up[i]);
+    for (int i = down.size() - 2; i &gt; 0; i--)
+        a.push_back(down[i]);
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://open.kattis.com/problems/convexhull">Kattis - Convex Hull</a></li>
+<li><a href="https://open.kattis.com/problems/parade">Kattis - Keep the Parade Safe</a></li>
+<li><a href="https://codeforces.com/contest/2172/problem/I">Codeforces - I. Birthday</a></li>
+<li><a href="https://matcomgrader.com/problem/9413/onion-layers/">Latin American Regionals 2006 - Onion Layers</a></li>
+<li><a href="http://acm.timus.ru/problem.aspx?space=1&amp;num=1185">Timus 1185: Wall</a></li>
+<li><a href="http://usaco.org/index.php?page=viewproblem2&amp;cpid=382">Usaco 2014 January Contest, Gold - Cow Curling</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/convex-hull.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

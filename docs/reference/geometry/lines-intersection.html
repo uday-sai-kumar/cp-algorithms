@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Intersection Point of Lines · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/lines-intersection.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/integer-geometry.html">Points, lines, and segment intersection</a></li></ul></div><h1 id="intersection-point-of-lines">Intersection Point of Lines<a class="headerlink" href="#intersection-point-of-lines" title="Permanent link">&para;</a></h1>
+<p>You are given two lines, described via the equations <span class="arithmatex">\(a_1 x + b_1 y + c_1 = 0\)</span> and  <span class="arithmatex">\(a_2 x + b_2 y + c_2 = 0\)</span>.
+We have to find the intersection point of the lines, or determine that the lines are parallel.</p>
+<h2 id="solution">Solution<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
+<p>If two lines are not parallel, they intersect.
+To find their intersection point, we need to solve the following system of linear equations:</p>
+<div class="arithmatex">\[\begin{cases} a_1 x + b_1 y + c_1 = 0 \\
+a_2 x + b_2 y + c_2 = 0
+\end{cases}\]</div>
+<p>Using Cramer's rule, we can immediately write down the solution for the system, which will give us the required intersection point of the lines:</p>
+<div class="arithmatex">\[x = - \frac{\begin{vmatrix}c_1 &amp; b_1 \cr c_2 &amp; b_2\end{vmatrix}}{\begin{vmatrix}a_1 &amp; b_1 \cr a_2 &amp; b_2\end{vmatrix} } = - \frac{c_1 b_2 - c_2 b_1}{a_1 b_2 - a_2 b_1},\]</div>
+<div class="arithmatex">\[y = - \frac{\begin{vmatrix}a_1 &amp; c_1 \cr a_2 &amp; c_2\end{vmatrix}}{\begin{vmatrix}a_1 &amp; b_1 \cr a_2 &amp; b_2\end{vmatrix}} = - \frac{a_1 c_2 - a_2 c_1}{a_1 b_2 - a_2 b_1}.\]</div>
+<p>If the denominator equals <span class="arithmatex">\(0\)</span>, i.e.</p>
+<div class="arithmatex">\[\begin{vmatrix}a_1 &amp; b_1 \cr a_2 &amp; b_2\end{vmatrix} = a_1 b_2 - a_2 b_1 = 0 \]</div>
+<p>then either the system has no solutions (the lines are parallel and distinct) or there are infinitely many solutions (the lines overlap).
+If we need to distinguish these two cases, we have to check if coefficients <span class="arithmatex">\(c\)</span> are proportional with the same ratio as the coefficients <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>.
+To do that we only have to calculate the following determinants, and if they both equal <span class="arithmatex">\(0\)</span>, the lines overlap:</p>
+<div class="arithmatex">\[\begin{vmatrix}a_1 &amp; c_1 \cr a_2 &amp; c_2\end{vmatrix}, \begin{vmatrix}b_1 &amp; c_1 \cr b_2 &amp; c_2\end{vmatrix} \]</div>
+<p>Notice, a different approach for computing the intersection point is explained in the article <a href="basic-geometry.html">Basic Geometry</a>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">struct pt {
+    double x, y;
+};
+
+struct line {
+    double a, b, c;
+};
+
+const double EPS = 1e-9;
+
+double det(double a, double b, double c, double d) {
+    return a*d - b*c;
+}
+
+bool intersect(line m, line n, pt &amp; res) {
+    double zn = det(m.a, m.b, n.a, n.b);
+    if (abs(zn) &lt; EPS)
+        return false;
+    res.x = -det(m.c, m.b, n.c, n.b) / zn;
+    res.y = -det(m.a, m.c, n.a, n.c) / zn;
+    return true;
+}
+
+bool parallel(line m, line n) {
+    return abs(det(m.a, m.b, n.a, n.b)) &lt; EPS;
+}
+
+bool equivalent(line m, line n) {
+    return abs(det(m.a, m.b, n.a, n.b)) &lt; EPS
+        &amp;&amp; abs(det(m.a, m.c, n.a, n.c)) &lt; EPS
+        &amp;&amp; abs(det(m.b, m.c, n.b, n.c)) &lt; EPS;
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/lines-intersection.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

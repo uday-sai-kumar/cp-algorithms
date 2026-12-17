@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Gray code · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/gray-code.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/subsets.html">Bit operations, Gray code and combinations</a></li></ul></div><h1 id="gray-code">Gray code<a class="headerlink" href="#gray-code" title="Permanent link">&para;</a></h1>
+<p>Gray code is a binary numeral system where two successive values differ in only one bit. </p>
+<p>Denote by <span class="arithmatex">\(G(n)\)</span> the representation of the number <span class="arithmatex">\(n\)</span> using the Gray code. The sequence of Gray codes for 3-bit numbers is: 000, 001, 011, 010, 110, 111, 101, 100, so <span class="arithmatex">\(G(4) = (110)_2 = 6\)</span>. 
+For example, <span class="arithmatex">\(G(3) = (010)_2\)</span> and <span class="arithmatex">\(G(4) = (110)_2\)</span> differ at exactly one bit, the leftmost bit. Similarly, <span class="arithmatex">\(G(4) = (110)_2\)</span> and <span class="arithmatex">\(G(5) = (111)_2\)</span> differ at exactly one bit, the rightmost one. This is true for all successive numbers. </p>
+<p>This code was invented by Frank Gray in 1953.</p>
+<h2 id="finding-gray-code">Finding Gray code<a class="headerlink" href="#finding-gray-code" title="Permanent link">&para;</a></h2>
+<p>Let's look at the bits of number <span class="arithmatex">\(n\)</span> and the bits of number <span class="arithmatex">\(G(n)\)</span>. Notice that <span class="arithmatex">\(i\)</span>-th bit of <span class="arithmatex">\(G(n)\)</span> equals 1 only when <span class="arithmatex">\(i\)</span>-th bit of <span class="arithmatex">\(n\)</span> equals 1 and <span class="arithmatex">\(i + 1\)</span>-th bit equals 0 or the other way around (<span class="arithmatex">\(i\)</span>-th bit equals 0 and <span class="arithmatex">\(i + 1\)</span>-th bit equals 1). Thus, <span class="arithmatex">\(G(n) = n \oplus (n &gt;&gt; 1)\)</span>:  </p>
+<pre class="highlight"><code class="language-cpp">int g (int n) {
+    return n ^ (n &gt;&gt; 1);
+}</code></pre>
+<h2 id="finding-inverse-gray-code">Finding inverse Gray code<a class="headerlink" href="#finding-inverse-gray-code" title="Permanent link">&para;</a></h2>
+<p>Given Gray code <span class="arithmatex">\(g\)</span>, restore the original number <span class="arithmatex">\(n\)</span>.</p>
+<p>We will move from the most significant bits to the least significant ones (the least significant bit has index 1 and the most significant bit has index <span class="arithmatex">\(k\)</span>). The relation between the bits <span class="arithmatex">\(n_i\)</span> of number <span class="arithmatex">\(n\)</span> and the bits <span class="arithmatex">\(g_i\)</span> of number <span class="arithmatex">\(g\)</span>:</p>
+<div class="arithmatex">\[\begin{align}
+  n_k &amp;= g_k, \\
+  n_{k-1} &amp;= g_{k-1} \oplus n_k = g_k \oplus g_{k-1}, \\
+  n_{k-2} &amp;= g_{k-2} \oplus n_{k-1} = g_k \oplus g_{k-1} \oplus g_{k-2}, \\
+  n_{k-3} &amp;= g_{k-3} \oplus n_{k-2} = g_k \oplus g_{k-1} \oplus g_{k-2} \oplus g_{k-3},
+  \vdots
+\end{align}\]</div>
+<p>The easiest way to write it in code is:</p>
+<pre class="highlight"><code class="language-cpp">int rev_g (int g) {
+  int n = 0;
+  for (; g; g &gt;&gt;= 1)
+    n ^= g;
+  return n;
+}</code></pre>
+<h2 id="practical-applications">Practical applications<a class="headerlink" href="#practical-applications" title="Permanent link">&para;</a></h2>
+<p>Gray codes have some useful applications, sometimes quite unexpected:</p>
+<ul>
+<li>
+<p>Gray code of <span class="arithmatex">\(n\)</span> bits forms a Hamiltonian cycle on a hypercube, where each bit corresponds to one dimension. </p>
+</li>
+<li>
+<p>Gray codes are used to minimize the errors in digital-to-analog signals conversion (for example, in sensors). </p>
+</li>
+<li>
+<p>Gray code can be used to solve the Towers of Hanoi problem.
+    Let <span class="arithmatex">\(n\)</span> denote number of disks. Start with Gray code of length <span class="arithmatex">\(n\)</span> which
+    consists of all zeroes (<span class="arithmatex">\(G(0)\)</span>) and move between consecutive Gray codes (from <span class="arithmatex">\(G(i)\)</span> to <span class="arithmatex">\(G(i+1)\)</span>).
+    Let <span class="arithmatex">\(i\)</span>-th bit of current Gray code represent <span class="arithmatex">\(i\)</span>-th disk 
+    (the least significant bit corresponds to the smallest disk and the most significant bit to the biggest disk). 
+    Since exactly one bit changes on each step, we can treat changing <span class="arithmatex">\(i\)</span>-th bit as moving <span class="arithmatex">\(i\)</span>-th disk.
+    Notice that there is exactly one move option for each disk (except the smallest one) on each step (except start and finish positions).
+    There are always two move options for the smallest disk but there is a strategy which will always lead to answer:
+    if <span class="arithmatex">\(n\)</span> is odd then sequence of the smallest disk moves looks like <span class="arithmatex">\(f \to t \to r \to f \to t \to r \to ...\)</span>
+    where <span class="arithmatex">\(f\)</span> is the initial rod, <span class="arithmatex">\(t\)</span> is the terminal rod and <span class="arithmatex">\(r\)</span> is the remaining rod, and 
+    if <span class="arithmatex">\(n\)</span> is even: <span class="arithmatex">\(f \to r \to t \to f \to r \to t \to ...\)</span>.</p>
+</li>
+<li>
+<p>Gray codes are also used in genetic algorithms theory.</p>
+</li>
+</ul>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://cses.fi/problemset/task/2205">Gray Code &nbsp;&nbsp;&nbsp;&nbsp; [Difficulty: easy]</a></li>
+<li><a href="http://codeforces.com/problemsets/acmsguru/problem/99999/249">SGU #249 <b>"Matrix"</b> &nbsp;&nbsp;&nbsp;&nbsp; [Difficulty: medium]</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/gray-code.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

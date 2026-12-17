@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Lowest Common Ancestor - Binary Lifting · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/lca_binary_lifting.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-lca.html">Lowest common ancestor by binary lifting</a></li></ul></div><h1 id="lowest-common-ancestor-binary-lifting">Lowest Common Ancestor - Binary Lifting<a class="headerlink" href="#lowest-common-ancestor-binary-lifting" title="Permanent link">&para;</a></h1>
+<p>Let <span class="arithmatex">\(G\)</span> be a tree.
+For every query of the form <code>(u, v)</code> we want to find the lowest common ancestor of the nodes <code>u</code> and <code>v</code>, i.e. we want to find a node <code>w</code> that lies on the path from <code>u</code> to the root node, that lies on the path from <code>v</code> to the root node, and if there are multiple nodes we pick the one that is farthest away from the root node.
+In other words the desired node <code>w</code> is the lowest ancestor of <code>u</code> and <code>v</code>.
+In particular if <code>u</code> is an ancestor of <code>v</code>, then <code>u</code> is their lowest common ancestor.</p>
+<p>The algorithm described in this article will need <span class="arithmatex">\(O(N \log N)\)</span> for preprocessing the tree, and then <span class="arithmatex">\(O(\log N)\)</span> for each LCA query.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>For each node we will precompute its ancestor above it, its ancestor two nodes above, its ancestor four above, etc.
+Let's store them in the array <code>up</code>, i.e. <code>up[i][j]</code> is the <code>2^j</code>-th ancestor above the node <code>i</code> with <code>i=1...N</code>, <code>j=0...ceil(log(N))</code>.
+This information allows us to jump from any node to any ancestor above it in <span class="arithmatex">\(O(\log N)\)</span> time.
+We can compute this array using a <a href="depth-first-search.html">DFS</a> traversal of the tree.</p>
+<p>For each node we will also remember the time of the first visit of this node (i.e. the time when the DFS discovers the node), and the time when we left it (i.e. after we visited all children and exit the DFS function).
+We can use this information to determine in constant time if a node is an ancestor of another node.</p>
+<p>Suppose now we received a query <code>(u, v)</code>.
+We can immediately check whether one node is the ancestor of the other.
+In this case this node is already the LCA.
+If <code>u</code> is not the ancestor of <code>v</code>, and <code>v</code> not the ancestor of <code>u</code>, we climb the ancestors of <code>u</code> until we find the highest (i.e. closest to the root) node, which is not an ancestor of <code>v</code> (i.e. a node <code>x</code>, such that <code>x</code> is not an ancestor of <code>v</code>, but <code>up[x][0]</code> is).
+We can find this node <code>x</code> in <span class="arithmatex">\(O(\log N)\)</span> time using the array <code>up</code>.</p>
+<p>We will describe this process in more detail.
+Let <code>L = ceil(log(N))</code>.
+Suppose first that <code>i = L</code>.
+If <code>up[u][i]</code> is not an ancestor of <code>v</code>, then we can assign <code>u = up[u][i]</code> and decrement <code>i</code>.
+If <code>up[u][i]</code> is an ancestor, then we just decrement <code>i</code>.
+Clearly after doing this for all non-negative <code>i</code> the node <code>u</code> will be the desired node - i.e. <code>u</code> is still not an ancestor of <code>v</code>, but <code>up[u][0]</code> is.</p>
+<p>Now, obviously, the answer to LCA will be <code>up[u][0]</code> - i.e., the smallest node among the ancestors of the node <code>u</code>, which is also an ancestor of <code>v</code>.</p>
+<p>So answering a LCA query will iterate <code>i</code> from <code>ceil(log(N))</code> to <code>0</code> and check in each iteration if one node is the ancestor of the other.
+Consequently each query can be answered in <span class="arithmatex">\(O(\log N)\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">int n, l;
+vector&lt;vector&lt;int&gt;&gt; adj;
+
+int timer;
+vector&lt;int&gt; tin, tout;
+vector&lt;vector&lt;int&gt;&gt; up;
+
+void dfs(int v, int p)
+{
+    tin[v] = ++timer;
+    up[v][0] = p;
+    for (int i = 1; i &lt;= l; ++i)
+        up[v][i] = up[up[v][i-1]][i-1];
+
+    for (int u : adj[v]) {
+        if (u != p)
+            dfs(u, v);
+    }
+
+    tout[v] = ++timer;
+}
+
+bool is_ancestor(int u, int v)
+{
+    return tin[u] &lt;= tin[v] &amp;&amp; tout[u] &gt;= tout[v];
+}
+
+int lca(int u, int v)
+{
+    if (is_ancestor(u, v))
+        return u;
+    if (is_ancestor(v, u))
+        return v;
+    for (int i = l; i &gt;= 0; --i) {
+        if (!is_ancestor(up[u][i], v))
+            u = up[u][i];
+    }
+    return up[u][0];
+}
+
+void preprocess(int root) {
+    tin.resize(n);
+    tout.resize(n);
+    timer = 0;
+    l = ceil(log2(n));
+    up.assign(n, vector&lt;int&gt;(l + 1));
+    dfs(root, root);
+}</code></pre>
+<h2 id="binary-lifting-on-a-dynamic-tree">Binary Lifting on a dynamic tree<a class="headerlink" href="#binary-lifting-on-a-dynamic-tree" title="Permanent link">&para;</a></h2>
+<p>This is another method of doing LCA, that also accepts adding a leaf node to node <code>v</code>.</p>
+<p>The earlier method struggles with these updates, since adding a leaf will potentially modify the time of entry and exit for the entire graph.</p>
+<p>Let's create an array <code>depth[u]</code>, containing the distance of node <code>u</code> from the root. This can be done with a DFS-traversal of the tree. Similarly to the earlier approach we precompute an array <code>up[u][j]</code>.</p>
+<p>We handle LCA queries as follows: Let <code>(u, v)</code> be the pair that we want to find the answer to. From now on let <code>depth[u] ≥ depth[v]</code> (if <code>depth[v] &gt; depth[u]</code>, we can just swap <code>u</code> and <code>v</code>). Now let's try and make <code>depth[u] = depth[v]</code>, by moving <code>u</code> up to an ancestor.
+The ancestor of <code>u</code> that satisfies this requirement is exactly <code>depth[u]-depth[v]</code> nodes higher. So using our <code>up[u][j]</code> table and the binary representation of <code>depth[u]-depth[v]</code>, let's change the value of <code>u</code> to the specified ancestor.</p>
+<p>Now we have another problem: Find the LCA of two vertices <code>(u, v)</code>, that have the same depth. First, let's check the trivial case if <code>u = v</code>, where the LCA of the two values is <code>u</code>. If not, then we find the highest vertex, that isn't a common ancestor of <code>(u, v)</code>.</p>
+<p>Suppose that <code>L=ceil(log(N))</code>, where <code>N</code> is the maximum number of vertices the graph will have. Let <code>i = L</code>. If <code>up[u][i]=up[v][i]</code>, we just decrement <code>i</code>. If that is not the case, then we set <code>u = up[u][i]</code> and <code>v = up[v][i]</code>, then we decrement <code>i</code>.
+After all these operations, we have two vertices <code>u</code> and <code>v</code>, that aren't the LCA of the original pair, but <code>up[u][0]</code> and <code>up[v][0]</code> are. We again are using <span class="arithmatex">\(O(N \log N)\)</span> preprocessing complexity and a <span class="arithmatex">\(O( \log N)\)</span> query one.</p>
+<p>Why does this work well in this dynamic environment? During the algorithm we only need to know the <code>up[u][j]</code> array for all vertices and the distance of each node from the root, both of which can be trivially obtained from the add leaf query in <span class="arithmatex">\(O(\log n)\)</span> time.</p>
+<p>The trade-off is query speed. The earlier method settles a query in a single descending loop, because its ancestor test covers the depth difference and the split at the same time. This one needs two loops, and the second climbs both vertices, so it reads <code>up</code> roughly three times as often: on a tree of <span class="arithmatex">\(10^6\)</span> vertices, 64 reads per query against 22.</p>
+<h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">int n, l;
+vector&lt;vector&lt;int&gt;&gt; adj;
+
+vector&lt;int&gt; depth;
+vector&lt;vector&lt;int&gt;&gt; up;
+
+void dfs(int v, int p, int dist)
+{
+    depth[v]=dist;
+    up[v][0] = p;
+    for (int i = 1; i &lt;= l; ++i)
+        up[v][i] = up[up[v][i-1]][i-1];
+
+    for (int u : adj[v]) {
+        if (u != p)
+            dfs(u, v, dist+1);
+    }
+}
+
+int lca(int u, int v)
+{
+    if (depth[u] &lt; depth[v]) swap(u,v);
+    for (int j = l; j &gt;= 0; --j) {
+        if (depth[up[u][j]] &gt;= depth[v]) {
+            u = up[u][j];
+        }
+    }
+
+    if(u == v) return u;
+
+    for (int i = l; i &gt;= 0; --i) {
+        if (up[u][i] != up[v][i]) {
+            u = up[u][i];
+            v = up[v][i];
+        }
+    }
+    return up[u][0];
+}
+
+void add_leaf(int to)
+{
+    int v = adj.size();
+    adj[to].push_back(v);
+    adj.push_back({to});
+    depth.push_back(depth[to]+1);
+    up.push_back(vector&lt;int&gt;(l + 1));
+    up[v][0] = to;
+    for (int i = 1; i &lt;= l; ++i)
+        up[v][i] = up[up[v][i-1]][i-1];
+}
+
+//Set max_nodes to the maximum size of the graph
+void preprocess(int root, int max_nodes)
+{
+    depth.resize(n);
+    l = ceil(log2(max_nodes));
+    up.assign(n, vector&lt;int&gt;(l + 1));
+    dfs(root, root, 0);
+}</code></pre>
+<h2 id="lca-with-on-space-and-preprocessing-time">LCA with <span class="arithmatex">\(O(n)\)</span> space and preprocessing time<a class="headerlink" href="#lca-with-on-space-and-preprocessing-time" title="Permanent link">&para;</a></h2>
+<p>This method allows us to calculate the LCA while only using <span class="arithmatex">\(O(n)\)</span> space. It is also possible to extend it so it will work for a dynamic tree. It was first proposed by Harel and Tarjan in 1984.</p>
+<p>Create an array <code>depth[]</code> which will store the depth of each node in the tree.
+For each node we will define only <strong>small</strong> and <strong>big</strong> jumps. Small jumps will always point to the immediate ancestor (except for the root, which will point to itself). The big jumps have a more complicated definition. Denote <code>big[v]</code> as the node that we will be in after we do a big jump from node <code>v</code>. Let <code>big[root] = root</code>. </p>
+<p>After that we create a recursive definition. Write <span class="arithmatex">\(\ell(v) = \mathtt{depth}[v] - \mathtt{depth}[\mathtt{big}[v]]\)</span> for the size of the big jump from <span class="arithmatex">\(v\)</span>, and let <span class="arithmatex">\(p\)</span> be the parent of <span class="arithmatex">\(u\)</span>.</p>
+<div class="arithmatex">\[\mathtt{big}[u] = \begin{cases} \mathtt{big}[\mathtt{big}[p]] &amp; \text{if } \ell(p) = \ell(\mathtt{big}[p]) \\
+p &amp; \text{otherwise}\end{cases}\]</div>
+
+
+Two equal jumps merge, so every jump skips one less than a power of two.
+
+
+<p>We have to evaluate this array in an order, such that for every node, we have computed the values for all of its ancestors. We can use the preorder ordering here, since it satisfies this property.</p>
+<p>Now after all of that preprocessing, answering queries is easy. We first balance the nodes to an equal depth and then we try to find the lowest node that isn't a common ancestor. This is very similar to what has been done in the Dynamic LCA algorithm, but now we just check if we can perform a big jump and if not, then we do a small one. The time complexity is logarithmic, as Harel and Tarjan proved in their paper that we will use at most <span class="arithmatex">\(6\lfloor{\log(d+1)}\rfloor-4\)</span> jumps. The space complexity is linear.</p>
+
+
+Every big jump on a path. The sizes nest, so a few jumps reach the root from anywhere.
+
+
+<p>Adding a leaf is cheaper here than in the previous section. Both pointers of a new vertex are determined by its parent alone, and no existing vertex changes, so an insertion is <span class="arithmatex">\(O(1)\)</span> and there is no table to extend.</p>
+<h3 id="implementation_2">Implementation<a class="headerlink" href="#implementation_2" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">int n, l;
+vector&lt;vector&lt;int&gt;&gt; adj;
+
+vector&lt;int&gt; depth;
+vector&lt;int&gt; small, big;
+
+void dfs(int v, int p, int dist)
+{
+    depth[v] = dist;
+    small[v] = p;
+
+    if(depth[p] - depth[big[p]] == depth[big[p]] - depth[big[big[p]]]){
+        big[v]= big[big[p]];
+    }
+    else{
+        big[v]=p;
+    }
+
+    for (int u : adj[v]) {
+        if (u != p)
+            dfs(u, v, dist+1);
+    }
+}
+
+int lca(int u, int v)
+{
+    if (depth[u] &lt; depth[v]) swap(u,v);
+    while(depth[u] != depth[v]) {
+        if (depth[big[u]] &gt;= depth[v]) {
+            u = big[u];
+        }
+        else{
+            u = small[u];
+        }
+    }
+
+    while(u != v) {
+        if (big[u] != big[v]) {
+            u = big[u];
+            v = big[v];
+        }
+        else{
+            u = small[u];
+            v = small[v];
+        }
+    }
+    return u;
+}
+
+void add_leaf(int to)
+{
+    int v = adj.size();
+    adj[to].push_back(v);
+    adj.push_back({to});
+    depth.push_back(depth[to] + 1);
+    small.push_back(to);
+
+    if(depth[to] - depth[big[to]] == depth[big[to]] - depth[big[big[to]]]){
+        big.push_back(big[big[to]]);
+    }
+    else{
+        big.push_back(to);
+    }
+}
+
+void preprocess(int root)
+{
+    depth.resize(n);
+    small.resize(n);
+    big.resize(n);
+    big[root] = root;
+    dfs(root, root, 0);
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://leetcode.com/problems/kth-ancestor-of-a-tree-node">LeetCode -  Kth Ancestor of a Tree Node</a></li>
+<li><a href="https://www.codechef.com/problems/LGSEG">Codechef - Longest Good Segment</a></li>
+<li><a href="https://www.hackerearth.com/practice/algorithms/graphs/graph-representation/practice-problems/algorithm/optimal-connectivity-c6ae79ca/">HackerEarth - Optimal Connectivity</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/lca_binary_lifting.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

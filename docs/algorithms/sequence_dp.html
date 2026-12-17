@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Edit distance and common subsequences · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#dynamic-programming">Dynamic Programming</a></p>
+<h1>Edit distance and common subsequences</h1><p>Use a rolling row for unit-cost Levenshtein distance and longest common subsequence length.</p>
+<dl><dt>Input and behavior</dt><dd>C++ processes bytes; Python processes str characters. Empty sequences are supported.</dd>
+<dt>Complexity</dt><dd>O(nm) time for nonempty inputs; O(min(n, m)) auxiliary space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/sequence_dp.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;numeric&gt;
+#include &lt;string_view&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+inline std::size_t edit_distance(std::string_view a, std::string_view b) {
+    if (a.size() &lt; b.size()) std::swap(a, b);
+    std::vector&lt;std::size_t&gt; row(b.size() + 1);
+    std::iota(row.begin(), row.end(), std::size_t{0});
+    for (char x : a) {
+        auto diagonal = row[0]++;
+        for (std::size_t j = 1; j &lt; row.size(); ++j) {
+            const auto above = row[j];
+            row[j] = std::min({row[j - 1] + 1, above + 1,
+                               diagonal + (x != b[j - 1])});
+            diagonal = above;
+        }
+    }
+    return row.back();
+}
+
+inline std::size_t lcs_length(std::string_view a, std::string_view b) {
+    if (a.size() &lt; b.size()) std::swap(a, b);
+    std::vector&lt;std::size_t&gt; row(b.size() + 1);
+    for (char x : a) {
+        std::size_t diagonal = 0;
+        for (std::size_t j = 1; j &lt; row.size(); ++j) {
+            const auto above = row[j];
+            row[j] = x == b[j - 1] ? diagonal + 1 : std::max(above, row[j - 1]);
+            diagonal = above;
+        }
+    }
+    return row.back();
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/sequence_dp.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Rolling-row edit distance and longest common subsequence length."""
+
+
+def edit_distance(a: str, b: str) -&gt; int:
+    if len(a) &lt; len(b):
+        a, b = b, a
+    row = list(range(len(b) + 1))
+    for x in a:
+        diagonal = row[0]
+        row[0] += 1
+        for j, y in enumerate(b, 1):
+            above = row[j]
+            row[j] = min(row[j - 1] + 1, above + 1, diagonal + (x != y))
+            diagonal = above
+    return row[-1]
+
+
+def lcs_length(a: str, b: str) -&gt; int:
+    if len(a) &lt; len(b):
+        a, b = b, a
+    row = [0] * (len(b) + 1)
+    for x in a:
+        diagonal = 0
+        for j, y in enumerate(b, 1):
+            above = row[j]
+            row[j] = diagonal + 1 if x == y else max(above, row[j - 1])
+            diagonal = above
+    return row[-1]
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/dynamic_programming/intro-to-dp.html">Introduction to Dynamic Programming</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

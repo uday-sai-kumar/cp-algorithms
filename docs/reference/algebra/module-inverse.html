@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Modular Inverse · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/module-inverse.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/congruences.html">Modular inverse, linear congruences and CRT</a></li></ul></div><h1 id="modular-multiplicative-inverse">Modular Multiplicative Inverse<a class="headerlink" href="#modular-multiplicative-inverse" title="Permanent link">&para;</a></h1>
+<h2 id="definition">Definition<a class="headerlink" href="#definition" title="Permanent link">&para;</a></h2>
+<p>A <a href="http://en.wikipedia.org/wiki/Modular_multiplicative_inverse">modular multiplicative inverse</a> of an integer <span class="arithmatex">\(a\)</span> is an integer <span class="arithmatex">\(x\)</span> such that <span class="arithmatex">\(a \cdot x\)</span> is congruent to <span class="arithmatex">\(1\)</span> modular some modulus <span class="arithmatex">\(m\)</span>.
+To write it in a formal way: we want to find an integer <span class="arithmatex">\(x\)</span> so that </p>
+<div class="arithmatex">\[a \cdot x \equiv 1 \mod m.\]</div>
+<p>We will also denote <span class="arithmatex">\(x\)</span> simply with <span class="arithmatex">\(a^{-1}\)</span>.</p>
+<p>We should note that the modular inverse does not always exist. For example, let <span class="arithmatex">\(m = 4\)</span>, <span class="arithmatex">\(a = 2\)</span>. 
+By checking all possible values modulo <span class="arithmatex">\(m\)</span>, it should become clear that we cannot find <span class="arithmatex">\(a^{-1}\)</span> satisfying the above equation. 
+It can be proven that the modular inverse exists if and only if <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(m\)</span> are relatively prime (i.e. <span class="arithmatex">\(\gcd(a, m) = 1\)</span>).</p>
+<p>In this article, we present two methods for finding the modular inverse in case it exists, and one method for finding the modular inverse for all numbers in linear time.</p>
+<h2 id="finding-the-modular-inverse-using-extended-euclidean-algorithm">Finding the Modular Inverse using Extended Euclidean algorithm<a class="headerlink" href="#finding-the-modular-inverse-using-extended-euclidean-algorithm" title="Permanent link">&para;</a></h2>
+<p>Consider the following equation (with unknown <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span>):</p>
+<div class="arithmatex">\[a \cdot x + m \cdot y = 1\]</div>
+<p>This is a <a href="linear-diophantine-equation.html">Linear Diophantine equation in two variables</a>.
+As shown in the linked article, when <span class="arithmatex">\(\gcd(a, m) = 1\)</span>, the equation has a solution which can be found using the <a href="extended-euclid-algorithm.html">extended Euclidean algorithm</a>.
+Note that <span class="arithmatex">\(\gcd(a, m) = 1\)</span> is also the condition for the modular inverse to exist.</p>
+<p>Now, if we take modulo <span class="arithmatex">\(m\)</span> of both sides, we can get rid of <span class="arithmatex">\(m \cdot y\)</span>, and the equation becomes:</p>
+<div class="arithmatex">\[a \cdot x \equiv 1 \mod m\]</div>
+<p>Thus, the modular inverse of <span class="arithmatex">\(a\)</span> is <span class="arithmatex">\(x\)</span>.</p>
+<p>The implementation is as follows:</p>
+<pre class="highlight"><code class="language-cpp">int x, y;
+int g = extended_euclidean(a, m, x, y);
+if (g != 1) {
+    cout &lt;&lt; "No solution!";
+}
+else {
+    x = (x % m + m) % m;
+    cout &lt;&lt; x &lt;&lt; endl;
+}</code></pre>
+<p>Notice that the way we modify <code>x</code>.
+The resulting <code>x</code> from the extended Euclidean algorithm may be negative, so <code>x % m</code> might also be negative, and we first have to add <code>m</code> to make it positive.</p>
+<div id="fermat-euler"></div>
+<h2 id="finding-the-modular-inverse-using-binary-exponentiation">Finding the Modular Inverse using Binary Exponentiation<a class="headerlink" href="#finding-the-modular-inverse-using-binary-exponentiation" title="Permanent link">&para;</a></h2>
+<p>Another method for finding modular inverse is to use Euler's theorem, which states that the following congruence is true if <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(m\)</span> are relatively prime:</p>
+<div class="arithmatex">\[a^{\phi (m)} \equiv 1 \mod m\]</div>
+<p><span class="arithmatex">\(\phi\)</span> is <a href="phi-function.html">Euler's Totient function</a>.
+Again, note that <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(m\)</span> being relative prime was also the condition for the modular inverse to exist.</p>
+<p>If <span class="arithmatex">\(m\)</span> is a prime number, this simplifies to <a href="http://en.wikipedia.org/wiki/Fermat&#x27;s_little_theorem">Fermat's little theorem</a>:</p>
+<div class="arithmatex">\[a^{m - 1} \equiv 1 \mod m\]</div>
+<p>Multiply both sides of the above equations by <span class="arithmatex">\(a^{-1}\)</span>, and we get:</p>
+<ul>
+<li>For an arbitrary (but coprime) modulus <span class="arithmatex">\(m\)</span>: <span class="arithmatex">\(a ^ {\phi (m) - 1} \equiv a ^{-1} \mod m\)</span></li>
+<li>For a prime modulus <span class="arithmatex">\(m\)</span>: <span class="arithmatex">\(a ^ {m - 2} \equiv a ^ {-1} \mod m\)</span></li>
+</ul>
+<p>From these results, we can easily find the modular inverse using the <a href="binary-exp.html">binary exponentiation algorithm</a>, which works in <span class="arithmatex">\(O(\log m)\)</span> time.</p>
+<p>Even though this method is easier to understand than the method described in previous paragraph, in the case when <span class="arithmatex">\(m\)</span> is not a prime number, we need to calculate Euler phi function, which involves factorization of <span class="arithmatex">\(m\)</span>, which might be very hard. If the prime factorization of <span class="arithmatex">\(m\)</span> is known, then the complexity of this method is <span class="arithmatex">\(O(\log m)\)</span>.</p>
+<div id="finding-the-modular-inverse-using-euclidean-division"></div>
+<h2 id="finding-the-modular-inverse-for-prime-moduli-using-euclidean-division">Finding the modular inverse for prime moduli using Euclidean Division<a class="headerlink" href="#finding-the-modular-inverse-for-prime-moduli-using-euclidean-division" title="Permanent link">&para;</a></h2>
+<p>Given a prime modulus <span class="arithmatex">\(m &gt; a\)</span> (or we can apply modulo to make it smaller in 1 step), according to <a href="https://en.wikipedia.org/wiki/Euclidean_division">Euclidean Division</a></p>
+<div class="arithmatex">\[m = k \cdot a + r\]</div>
+<p>where <span class="arithmatex">\(k = \left\lfloor \frac{m}{a} \right\rfloor\)</span> and <span class="arithmatex">\(r = m \bmod a\)</span>, then</p>
+<div class="arithmatex">\[
+\begin{align*}
+&amp; \implies &amp; 0          &amp; \equiv k \cdot a + r   &amp; \mod m \\
+&amp; \iff &amp; r              &amp; \equiv -k \cdot a      &amp; \mod m \\
+&amp; \iff &amp; r \cdot a^{-1} &amp; \equiv -k              &amp; \mod m \\
+&amp; \iff &amp; a^{-1}         &amp; \equiv -k \cdot r^{-1} &amp; \mod m
+\end{align*}
+\]</div>
+<p>Note that this reasoning does not hold if <span class="arithmatex">\(m\)</span> is not prime, since the existence of <span class="arithmatex">\(a^{-1}\)</span> does not imply the existence of <span class="arithmatex">\(r^{-1}\)</span>
+in the general case. To see this, lets try to calculate <span class="arithmatex">\(5^{-1}\)</span> modulo <span class="arithmatex">\(12\)</span> with the above formula. We would like to arrive at <span class="arithmatex">\(5\)</span>,
+since <span class="arithmatex">\(5 \cdot 5 \equiv 1 \bmod 12\)</span>. However, <span class="arithmatex">\(12 = 2 \cdot 5 + 2\)</span>, and we have <span class="arithmatex">\(k=2\)</span> and <span class="arithmatex">\(r=2\)</span>, with <span class="arithmatex">\(2\)</span> being not invertible modulo <span class="arithmatex">\(12\)</span>.</p>
+<p>If the modulus is prime however, all <span class="arithmatex">\(a\)</span> with <span class="arithmatex">\(0 &lt; a &lt; m\)</span> are invertible modulo <span class="arithmatex">\(m\)</span>, and we can have the following recursive function (in C++) for computing the modular inverse for number <span class="arithmatex">\(a\)</span> with respect to <span class="arithmatex">\(m\)</span></p>
+<pre class="highlight"><code class="language-cpp">int inv(int a) {
+  return a &lt;= 1 ? a : m - (long long)(m/a) * inv(m % a) % m;
+}</code></pre>
+<p>The exact time complexity of the this recursion is not known. It's is somewhere between <span class="arithmatex">\(O(\frac{\log m}{\log\log m})\)</span> and <span class="arithmatex">\(O(m^{\frac{1}{3} - \frac{2}{177} + \epsilon})\)</span>.
+See <a href="https://arxiv.org/abs/2211.08374">On the length of Pierce expansions</a>.
+In practice this implementation is fast, e.g. for the modulus <span class="arithmatex">\(10^9 + 7\)</span> it will always finish in less than 50 iterations.</p>
+<div id="mod-inv-all-num"></div>
+<p>Applying this formula, we can also precompute the modular inverse for every number in the range <span class="arithmatex">\([1, m-1]\)</span> in <span class="arithmatex">\(O(m)\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">inv[1] = 1;
+for(int a = 2; a &lt; m; ++a)
+    inv[a] = m - (long long)(m/a) * inv[m%a] % m;</code></pre>
+<h2 id="finding-the-modular-inverse-for-array-of-numbers-modulo-m">Finding the modular inverse for array of numbers modulo <span class="arithmatex">\(m\)</span><a class="headerlink" href="#finding-the-modular-inverse-for-array-of-numbers-modulo-m" title="Permanent link">&para;</a></h2>
+<p>Suppose we are given an array and we want to find modular inverse for all numbers in it (all of them are invertible).
+Instead of computing the inverse for every number, we can expand the fraction by the prefix product (excluding itself) and suffix product (excluding itself), and end up only computing a single inverse instead.</p>
+<div class="arithmatex">\[
+\begin{align}
+x_i^{-1} &amp;= \frac{1}{x_i} = \frac{\overbrace{x_1 \cdot x_2 \cdots x_{i-1}}^{\text{prefix}_{i-1}} \cdot ~1~ \cdot \overbrace{x_{i+1} \cdot x_{i+2} \cdots x_n}^{\text{suffix}_{i+1}}}{x_1 \cdot x_2 \cdots x_{i-1} \cdot x_i \cdot x_{i+1} \cdot x_{i+2} \cdots x_n} \\
+&amp;= \text{prefix}_{i-1} \cdot \text{suffix}_{i+1} \cdot \left(x_1 \cdot x_2 \cdots x_n\right)^{-1}
+\end{align}
+\]</div>
+<p>In the code we can just make a prefix product array (exclude itself, start from the identity element), compute the modular inverse for the product of all numbers and then multiply it by the prefix product and suffix product (exclude itself).
+The suffix product is computed by iterating from the back to the front.</p>
+<pre class="highlight"><code class="language-cpp">std::vector&lt;int&gt; invs(const std::vector&lt;int&gt; &amp;a, int m) {
+    int n = a.size();
+    if (n == 0) return {};
+    std::vector&lt;int&gt; b(n);
+    int v = 1;
+    for (int i = 0; i != n; ++i) {
+        b[i] = v;
+        v = static_cast&lt;long long&gt;(v) * a[i] % m;
+    }
+    int x, y;
+    extended_euclidean(v, m, x, y);
+    x = (x % m + m) % m;
+    for (int i = n - 1; i &gt;= 0; --i) {
+        b[i] = static_cast&lt;long long&gt;(x) * b[i] % m;
+        x = static_cast&lt;long long&gt;(x) * a[i] % m;
+    }
+    return b;
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3055">UVa 11904 - One Unit Machine</a></li>
+<li><a href="https://www.hackerrank.com/contests/world-codesprint-5/challenges/longest-increasing-subsequence-arrays">Hackerrank - Longest Increasing Subsequence Arrays</a></li>
+<li><a href="http://codeforces.com/problemset/problem/300/C">Codeforces 300C - Beautiful Numbers</a></li>
+<li><a href="http://codeforces.com/problemset/problem/622/F">Codeforces 622F - The Sum of the k-th Powers</a></li>
+<li><a href="http://codeforces.com/problemset/problem/717/A">Codeforces 717A - Festival Organization</a></li>
+<li><a href="http://codeforces.com/problemset/problem/896/D">Codeforces 896D - Nephren Runs a Cinema</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/module-inverse.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

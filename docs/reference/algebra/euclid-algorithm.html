@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Euclidean algorithm for computing the greatest common divisor · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/euclid-algorithm.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/euclid.html">Euclidean algorithms and Bezout coefficients</a></li></ul></div><h1 id="euclidean-algorithm-for-computing-the-greatest-common-divisor">Euclidean algorithm for computing the greatest common divisor<a class="headerlink" href="#euclidean-algorithm-for-computing-the-greatest-common-divisor" title="Permanent link">&para;</a></h1>
+<p>Given two non-negative integers <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, we have to find their <strong>GCD</strong> (greatest common divisor), i.e. the largest number which is a divisor of both <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>.
+It's commonly denoted by <span class="arithmatex">\(\gcd(a, b)\)</span>. Mathematically it is defined as:</p>
+<div class="arithmatex">\[\gcd(a, b) = \max \{k &gt; 0 : (k \mid a) \text{ and } (k \mid b) \}\]</div>
+<p>(here the symbol "<span class="arithmatex">\(\mid\)</span>" denotes divisibility, i.e. "<span class="arithmatex">\(k \mid a\)</span>" means "<span class="arithmatex">\(k\)</span> divides <span class="arithmatex">\(a\)</span>")</p>
+<p>When one of the numbers is zero, while the other is non-zero, their greatest common divisor, by definition, is the second number. When both numbers are zero, their greatest common divisor is undefined (it can be any arbitrarily large number), but it is convenient to define it as zero as well to preserve the associativity of <span class="arithmatex">\(\gcd\)</span>. Which gives us a simple rule: if one of the numbers is zero, the greatest common divisor is the other number.</p>
+<p>The Euclidean algorithm, discussed below, allows to find the greatest common divisor of two numbers <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> in <span class="arithmatex">\(O(\log \min(a, b))\)</span>. Since the function is <strong>associative</strong>, to find the GCD of <strong>more than two numbers</strong>, we can do <span class="arithmatex">\(\gcd(a, b, c) = \gcd(a, \gcd(b, c))\)</span> and so forth.</p>
+<p>The algorithm was first described in Euclid's "Elements" (circa 300 BC), but it is possible that the algorithm has even earlier origins.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Originally, the Euclidean algorithm was formulated as follows: subtract the smaller number from the larger one until one of the numbers is zero. Indeed, if <span class="arithmatex">\(g\)</span> divides <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, it also divides <span class="arithmatex">\(a-b\)</span>. On the other hand, if <span class="arithmatex">\(g\)</span> divides <span class="arithmatex">\(a-b\)</span> and <span class="arithmatex">\(b\)</span>, then it also divides <span class="arithmatex">\(a = b + (a-b)\)</span>, which means that the sets of the common divisors of <span class="arithmatex">\(\{a, b\}\)</span> and <span class="arithmatex">\(\{b,a-b\}\)</span> coincide.</p>
+<p>Note that <span class="arithmatex">\(a\)</span> remains the larger number until <span class="arithmatex">\(b\)</span> is subtracted from it at least <span class="arithmatex">\(\left\lfloor\frac{a}{b}\right\rfloor\)</span> times. Therefore, to speed things up, <span class="arithmatex">\(a-b\)</span> is substituted with <span class="arithmatex">\(a-\left\lfloor\frac{a}{b}\right\rfloor b = a \bmod b\)</span>. Then the algorithm is formulated in an extremely simple way:</p>
+<div class="arithmatex">\[\gcd(a, b) = \begin{cases}a,&amp;\text{if }b = 0 \\ \gcd(b, a \bmod b),&amp;\text{otherwise.}\end{cases}\]</div>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">int gcd (int a, int b) {
+    if (b == 0)
+        return a;
+    else
+        return gcd (b, a % b);
+}</code></pre>
+<p>Using the ternary operator in C++, we can write it as a one-liner.</p>
+<pre class="highlight"><code class="language-cpp">int gcd (int a, int b) {
+    return b ? gcd (b, a % b) : a;
+}</code></pre>
+<p>And finally, here is a non-recursive implementation:</p>
+<pre class="highlight"><code class="language-cpp">int gcd (int a, int b) {
+    while (b) {
+        a %= b;
+        swap(a, b);
+    }
+    return a;
+}</code></pre>
+<p>Note that since C++17, <code>gcd</code> is implemented as a <a href="https://en.cppreference.com/w/cpp/numeric/gcd">standard function</a> in C++.</p>
+<h2 id="time-complexity">Time Complexity<a class="headerlink" href="#time-complexity" title="Permanent link">&para;</a></h2>
+<p>The running time of the algorithm is estimated by Lamé's theorem, which establishes a surprising connection between the Euclidean algorithm and the Fibonacci sequence:</p>
+<p>If <span class="arithmatex">\(a &gt; b \geq 1\)</span> and <span class="arithmatex">\(b &lt; F_n\)</span> for some <span class="arithmatex">\(n\)</span>, the Euclidean algorithm performs at most <span class="arithmatex">\(n-2\)</span> recursive calls.</p>
+<p>Moreover, it is possible to show that the upper bound of this theorem is optimal. When <span class="arithmatex">\(a = F_n\)</span> and <span class="arithmatex">\(b = F_{n-1}\)</span>, <span class="arithmatex">\(gcd(a, b)\)</span> will perform exactly <span class="arithmatex">\(n-2\)</span> recursive calls. In other words, consecutive Fibonacci numbers are the worst case input for Euclid's algorithm.</p>
+<p>Given that Fibonacci numbers grow exponentially, we get that the Euclidean algorithm works in <span class="arithmatex">\(O(\log \min(a, b))\)</span>.</p>
+<p>Another way to estimate the complexity is to notice that <span class="arithmatex">\(a \bmod b\)</span> for the case <span class="arithmatex">\(a \geq b\)</span> is at least <span class="arithmatex">\(2\)</span> times smaller than <span class="arithmatex">\(a\)</span>, so the larger number is reduced at least in half on each iteration of the algorithm. Applying this reasoning to the case when we compute the GCD of the set of numbers <span class="arithmatex">\(a_1,\dots,a_n \leq C\)</span>, this also allows us to estimate the total runtime as <span class="arithmatex">\(O(n + \log C)\)</span>, rather than <span class="arithmatex">\(O(n \log C)\)</span>, since every non-trivial iteration of the algorithm reduces the current GCD candidate by at least a factor of <span class="arithmatex">\(2\)</span>.</p>
+<h2 id="least-common-multiple">Least common multiple<a class="headerlink" href="#least-common-multiple" title="Permanent link">&para;</a></h2>
+<p>Calculating the least common multiple (commonly denoted <strong>LCM</strong>) can be reduced to calculating the GCD with the following simple formula:</p>
+<div class="arithmatex">\[\text{lcm}(a, b) = \frac{a \cdot b}{\gcd(a, b)}\]</div>
+<p>Thus, LCM can be calculated using the Euclidean algorithm with the same time complexity:</p>
+<p>A possible implementation, that cleverly avoids integer overflows by first dividing <span class="arithmatex">\(a\)</span> with the GCD, is given here:</p>
+<pre class="highlight"><code class="language-cpp">int lcm (int a, int b) {
+    return a / gcd(a, b) * b;
+}</code></pre>
+<h2 id="binary-gcd">Binary GCD<a class="headerlink" href="#binary-gcd" title="Permanent link">&para;</a></h2>
+<p>The Binary GCD algorithm is an optimization to the normal Euclidean algorithm.</p>
+<p>The slow part of the normal algorithm are the modulo operations. Modulo operations, although we see them as <span class="arithmatex">\(O(1)\)</span>, are a lot slower than simpler operations like addition, subtraction or bitwise operations.
+So it would be better to avoid those.</p>
+<p>It turns out, that you can design a fast GCD algorithm that avoids modulo operations.
+It's based on a few properties:</p>
+<ul>
+<li>If both numbers are even, then we can factor out a two of both and compute the GCD of the remaining numbers: <span class="arithmatex">\(\gcd(2a, 2b) = 2 \gcd(a, b)\)</span>.</li>
+<li>If one of the numbers is even and the other one is odd, then we can remove the factor 2 from the even one: <span class="arithmatex">\(\gcd(2a, b) = \gcd(a, b)\)</span> if <span class="arithmatex">\(b\)</span> is odd.</li>
+<li>If both numbers are odd, then subtracting one number of the other one will not change the GCD: <span class="arithmatex">\(\gcd(a, b) = \gcd(b, a-b)\)</span></li>
+</ul>
+<p>Using only these properties, and some fast bitwise functions from GCC, we can implement a fast version:</p>
+<pre class="highlight"><code class="language-cpp">int gcd(int a, int b) {
+    if (!a || !b)
+        return a | b;
+    unsigned shift = __builtin_ctz(a | b);
+    a &gt;&gt;= __builtin_ctz(a);
+    do {
+        b &gt;&gt;= __builtin_ctz(b);
+        if (a &gt; b)
+            swap(a, b);
+        b -= a;
+    } while (b);
+    return a &lt;&lt; shift;
+}</code></pre>
+<p>Notice, that such an optimization is usually not necessary, and most programming languages already have a GCD function in their standard libraries.
+E.g. C++17 has such a function <code>std::gcd</code> in the <code>numeric</code> header.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://csacademy.com/contest/archive/task/gcd/">CSAcademy - Greatest Common Divisor</a></li>
+<li><a href="https://codeforces.com/contest/1916/problem/B">Codeforces 1916B - Two Divisors</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/euclid-algorithm.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

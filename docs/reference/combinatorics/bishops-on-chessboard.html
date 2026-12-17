@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Placing Bishops on a Chessboard · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/combinatorics/bishops-on-chessboard.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/bishop_placements.html">Nonattacking bishops on a chessboard</a></li></ul></div><h1 id="placing-bishops-on-a-chessboard">Placing Bishops on a Chessboard<a class="headerlink" href="#placing-bishops-on-a-chessboard" title="Permanent link">&para;</a></h1>
+<p>Find the number of ways to place <span class="arithmatex">\(K\)</span> bishops on an <span class="arithmatex">\(N \times N\)</span> chessboard so that no two bishops attack each other.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>This problem can be solved using dynamic programming.</p>
+<p>Let's enumerate the diagonals of the chessboard as follows: black diagonals have odd indices, white diagonals have even indices, and the diagonals are numbered in non-decreasing order of the number of squares in them. Here is an example for a <span class="arithmatex">\(5 \times 5\)</span> chessboard.</p>
+<div class="arithmatex">\[\begin{matrix}
+\bf{1} &amp; 2 &amp; \bf{5} &amp; 6 &amp; \bf{9} \\\
+2 &amp; \bf{5} &amp; 6 &amp; \bf{9} &amp; 8 \\\
+\bf{5} &amp; 6 &amp; \bf{9} &amp; 8 &amp; \bf{7} \\\
+6 &amp; \bf{9} &amp; 8 &amp; \bf{7} &amp; 4 \\\
+\bf{9} &amp; 8 &amp; \bf{7} &amp; 4 &amp; \bf{3} \\\
+\end{matrix}\]</div>
+<p>Let <code>D[i][j]</code> denote the number of ways to place <code>j</code> bishops on diagonals with indices up to <code>i</code> which have the same color as diagonal <code>i</code>.
+Then <code>i = 1...2N-1</code> and <code>j = 0...K</code>.</p>
+<p>We can calculate <code>D[i][j]</code> using only values of <code>D[i-2]</code> (we subtract 2 because we only consider diagonals of the same color as <span class="arithmatex">\(i\)</span>).
+There are two ways to get <code>D[i][j]</code>.
+Either we place all <code>j</code> bishops on previous diagonals: then there are <code>D[i-2][j]</code> ways to achieve this.
+Or we place one bishop on diagonal <code>i</code> and <code>j-1</code> bishops on previous diagonals.
+The number of ways to do this equals the number of squares in diagonal <code>i</code> minus <code>j-1</code>, because each of <code>j-1</code> bishops placed on previous diagonals will block one square on the current diagonal.
+The number of squares in diagonal <code>i</code> can be calculated as follows:</p>
+<pre class="highlight"><code class="language-cpp">int squares (int i) {
+    if (i &amp; 1)
+        return i / 4 * 2 + 1;
+    else
+        return (i - 1) / 4 * 2 + 2;
+}</code></pre>
+<p>The base case is simple: <code>D[i][0] = 1</code>, <code>D[1][1] = 1</code>.</p>
+<p>Once we have calculated all values of <code>D[i][j]</code>, the answer can be obtained as follows:
+consider all possible numbers of bishops placed on black diagonals <code>i=0...K</code>, with corresponding numbers of bishops on white diagonals <code>K-i</code>.
+The bishops placed on black and white diagonals never attack each other, so the placements can be done independently.
+The index of the last black diagonal is <code>2N-1</code>, the last white one is <code>2N-2</code>.
+For each <code>i</code> we add <code>D[2N-1][i] * D[2N-2][K-i]</code> to the answer.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">int bishop_placements(int N, int K)
+{
+    if (K &gt; 2 * N - 1)
+        return 0;
+
+    vector&lt;vector&lt;int&gt;&gt; D(N * 2, vector&lt;int&gt;(K + 1));
+    for (int i = 0; i &lt; N * 2; ++i)
+        D[i][0] = 1;
+    D[1][1] = 1;
+    for (int i = 2; i &lt; N * 2; ++i)
+        for (int j = 1; j &lt;= K; ++j)
+            D[i][j] = D[i-2][j] + D[i-2][j-1] * (squares(i) - j + 1);
+
+    int ans = 0;
+    for (int i = 0; i &lt;= K; ++i)
+        ans += D[N*2-1][i] * D[N*2-2][K-i];
+    return ans;
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/combinatorics/bishops-on-chessboard.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

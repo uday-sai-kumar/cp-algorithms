@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Brute-force and differential testing · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
+<h1>Brute-force and differential testing</h1><p>Compare a one-pass pair counter with a direct enumeration on edge cases and small generated inputs.</p></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/differential_tests.cpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;unordered_map&gt;
+#include &lt;vector&gt;
+
+std::size_t brute_pairs(const std::vector&lt;int&gt;&amp; values, int target) {
+    std::size_t pairs = 0;
+    for (std::size_t i = 0; i &lt; values.size(); ++i) {
+        for (std::size_t j = i + 1; j &lt; values.size(); ++j) {
+            if (std::int64_t{values[i]} + values[j] == target) ++pairs;
+        }
+    }
+    return pairs;
+}
+
+std::size_t fast_pairs(const std::vector&lt;int&gt;&amp; values, int target) {
+    std::unordered_map&lt;std::int64_t, std::size_t&gt; seen;
+    std::size_t pairs = 0;
+    for (auto value : values) {
+        const auto prior = seen.find(std::int64_t{target} - value);
+        if (prior != seen.end()) pairs += prior-&gt;second;
+        ++seen[value];
+    }
+    return pairs;
+}
+
+void check(const std::vector&lt;int&gt;&amp; values, int target) {
+    const auto expected = brute_pairs(values, target);
+    const auto actual = fast_pairs(values, target);
+    if (expected == actual) return;
+    std::cerr &lt;&lt; "target=" &lt;&lt; target &lt;&lt; " expected=" &lt;&lt; expected &lt;&lt; " actual=" &lt;&lt; actual
+              &lt;&lt; " values=";
+    for (auto value : values) std::cerr &lt;&lt; ' ' &lt;&lt; value;
+    std::cerr &lt;&lt; '\n';
+    throw std::runtime_error("pair counts differ");
+}
+
+int main() {
+    check({}, 0);
+    check({1, 1, 1}, 2);
+    check({-2, 0, 2, 2}, 0);
+
+    std::uint32_t state = 42;
+    auto sample = [&amp;]() {
+        // The cast reduces the generator state modulo 2^32.
+        state = static_cast&lt;std::uint32_t&gt;(std::uint64_t{1664525} * state + 1013904223);
+        return state &gt;&gt; 16;
+    };
+    constexpr int trials = 300;
+    for (int trial = 0; trial &lt; trials; ++trial) {
+        std::vector&lt;int&gt; values(sample() % 16);
+        for (auto&amp; value : values) value = static_cast&lt;int&gt;(sample() % 11) - 5;
+        const auto target = static_cast&lt;int&gt;(sample() % 21) - 10;
+        check(values, target);
+    }
+    std::cout &lt;&lt; "matched=" &lt;&lt; trials + 3 &lt;&lt; '\n';
+}
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/differential_tests.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">def brute_pairs(values: list[int], target: int) -&gt; int:
+    pairs = 0
+    for i, value in enumerate(values):
+        for j in range(i + 1, len(values)):
+            pairs += value + values[j] == target
+    return pairs
+
+
+def fast_pairs(values: list[int], target: int) -&gt; int:
+    seen: dict[int, int] = {}
+    pairs = 0
+    for value in values:
+        pairs += seen.get(target - value, 0)
+        seen[value] = seen.get(value, 0) + 1
+    return pairs
+
+
+def check(values: list[int], target: int) -&gt; None:
+    expected = brute_pairs(values, target)
+    actual = fast_pairs(values, target)
+    if actual != expected:
+        raise AssertionError(
+            f"target={target} expected={expected} actual={actual} values={values}"
+        )
+
+
+def main() -&gt; None:
+    check([], 0)
+    check([1, 1, 1], 2)
+    check([-2, 0, 2, 2], 0)
+
+    state = 42
+
+    def sample() -&gt; int:
+        nonlocal state
+        state = (1664525 * state + 1013904223) % (1 &lt;&lt; 32)
+        return state &gt;&gt; 16
+
+    trials = 300
+    for _ in range(trials):
+        values = [sample() % 11 - 5 for _ in range(sample() % 16)]
+        target = sample() % 21 - 10
+        check(values, target)
+    print(f"matched={trials + 3}")
+
+
+if __name__ == "__main__":
+    main()
+</code></pre></section></div><p role="status" id="copy-status"></p>
+<section class="prose"><h2>Expected output in both languages</h2><pre><code>matched=303
+</code></pre><h2>What to know</h2><ul><li>Write the simple oracle first. Here it examines each pair of distinct indices exactly once.</li><li>Use explicit cases for empty input, repeated values and negative values before trying generated inputs.</li><li>Both programs use seed 42 and the same generator recurrence, so their 300 generated cases are identical and repeatable.</li><li>On disagreement, the checker records the input, target and both results. Keep any failing case as a regression test.</li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

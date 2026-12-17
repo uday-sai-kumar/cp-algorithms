@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Introduction to Dynamic Programming · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/dynamic_programming/intro-to-dp.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/sequence_dp.html">Edit distance and common subsequences</a></li></ul></div><h1 id="introduction-to-dynamic-programming">Introduction to Dynamic Programming<a class="headerlink" href="#introduction-to-dynamic-programming" title="Permanent link">&para;</a></h1>
+<p>The essence of dynamic programming is to avoid repeated calculation.  Often, dynamic programming problems are naturally solvable by recursion. In such cases, it's easiest to write the recursive solution, then save repeated states in a lookup table. This process is known as top-down dynamic programming with memoization. That's read "memoization" (like we are writing in a memo pad) not memorization.</p>
+<p>One of the most basic, classic examples of this process is the fibonacci sequence. Its recursive formulation is <span class="arithmatex">\(f(n) = f(n-1) + f(n-2)\)</span> where <span class="arithmatex">\(n \ge 2\)</span> and <span class="arithmatex">\(f(0)=0\)</span> and <span class="arithmatex">\(f(1)=1\)</span>. In C++, this would be expressed as:</p>
+<pre class="highlight"><code class="language-cpp">int f(int n) {
+    if (n == 0) return 0;
+    if (n == 1) return 1;
+    return f(n - 1) + f(n - 2);
+}</code></pre>
+<p>The runtime of this recursive function is exponential - approximately <span class="arithmatex">\(O(2^n)\)</span> since one function call ( <span class="arithmatex">\(f(n)\)</span> ) results in 2 similarly sized function calls (<span class="arithmatex">\(f(n-1)\)</span> and <span class="arithmatex">\(f(n-2)\)</span> ).</p>
+<h2 id="speeding-up-fibonacci-with-dynamic-programming-memoization">Speeding up Fibonacci with Dynamic Programming (Memoization)<a class="headerlink" href="#speeding-up-fibonacci-with-dynamic-programming-memoization" title="Permanent link">&para;</a></h2>
+<p>Our recursive function currently solves fibonacci in exponential time. This means that we can only handle small input values before the problem becomes too difficult. For instance, <span class="arithmatex">\(f(29)\)</span> results in <em>over 1 million</em> function calls!</p>
+<p>To increase the speed, we recognize that the number of subproblems is only <span class="arithmatex">\(O(n)\)</span>. That is, in order to calculate <span class="arithmatex">\(f(n)\)</span> we only need to know <span class="arithmatex">\(f(n-1),f(n-2), \dots ,f(0)\)</span>. Therefore, instead of recalculating these subproblems, we solve them once and then save the result in a lookup table.  Subsequent calls will use this lookup table and immediately return a result, thus eliminating exponential work! </p>
+<p>Each recursive call will check against a lookup table to see if the value has been calculated. This is done in <span class="arithmatex">\(O(1)\)</span> time.  If we have previously calculated it, return the result, otherwise, we calculate the function normally. The overall runtime is <span class="arithmatex">\(O(n)\)</span>. This is an enormous improvement over our previous exponential time algorithm!</p>
+<pre class="highlight"><code class="language-cpp">const int MAXN = 100;
+bool found[MAXN];
+int memo[MAXN];
+
+int f(int n) {
+    if (found[n]) return memo[n];
+    if (n == 0) return 0;
+    if (n == 1) return 1;
+
+    found[n] = true;
+    return memo[n] = f(n - 1) + f(n - 2);
+}</code></pre>
+<p>With our new memoized recursive function, <span class="arithmatex">\(f(29)\)</span>, which used to result in <em>over 1 million calls</em>, now results in <em>only 57</em> calls, nearly <em>20,000 times</em> fewer function calls! Ironically, we are now limited by our data type. <span class="arithmatex">\(f(46)\)</span> is the last fibonacci number that can fit into a signed 32-bit integer.</p>
+<p>Typically, we try to save states in arrays, if possible, since the lookup time is <span class="arithmatex">\(O(1)\)</span> with minimal overhead.  However, more generically, we can save states any way we like. Other examples include binary search trees (<code>map</code> in C++) or hash tables (<code>unordered_map</code> in C++).</p>
+<p>An example of this might be:</p>
+<pre class="highlight"><code class="language-cpp">unordered_map&lt;int, int&gt; memo;
+int f(int n) {
+    if (memo.count(n)) return memo[n];
+    if (n == 0) return 0;
+    if (n == 1) return 1;
+
+    return memo[n] = f(n - 1) + f(n - 2);
+}</code></pre>
+<p>Or analogously:</p>
+<pre class="highlight"><code class="language-cpp">map&lt;int, int&gt; memo;
+int f(int n) {
+    if (memo.count(n)) return memo[n];
+    if (n == 0) return 0;
+    if (n == 1) return 1;
+
+    return memo[n] = f(n - 1) + f(n - 2);
+}</code></pre>
+<p>Both of these will almost always be slower than the array-based version for a generic memoized recursive function.
+These alternative ways of saving state are primarily useful when saving vectors or strings as part of the state space.</p>
+<p>The layman's way of analyzing the runtime of a memoized recursive function is:</p>
+<div class="arithmatex">\[\text{work per subproblem} * \text{number of subproblems}\]</div>
+<p>Using a binary search tree (map in C++) to save states will technically result in <span class="arithmatex">\(O(n \log n)\)</span> as each lookup and insertion will take <span class="arithmatex">\(O(\log n)\)</span> work and with <span class="arithmatex">\(O(n)\)</span> unique subproblems we have <span class="arithmatex">\(O(n \log n)\)</span> time.</p>
+<p>This approach is called top-down, as we can call the function with a query value and the calculation starts going from the top (queried value) down to the bottom (base cases of the recursion), and makes shortcuts via memoization on the way.</p>
+<h2 id="bottom-up-dynamic-programming">Bottom-up Dynamic Programming<a class="headerlink" href="#bottom-up-dynamic-programming" title="Permanent link">&para;</a></h2>
+<p>Until now you've only seen top-down dynamic programming with memoization. However, we can also solve problems with bottom-up dynamic programming. 
+Bottom-up is exactly the opposite of top-down, you start at the bottom (base cases of the recursion), and extend it to more and more values.</p>
+<p>To create a bottom-up approach for fibonacci numbers, we initialize the base cases in an array. Then, we simply use the recursive definition on the array:</p>
+<pre class="highlight"><code class="language-cpp">const int MAXN = 100;
+int fib[MAXN];
+
+int f(int n) {
+    fib[0] = 0;
+    fib[1] = 1;
+    for (int i = 2; i &lt;= n; i++) fib[i] = fib[i - 1] + fib[i - 2];
+
+    return fib[n];
+}</code></pre>
+<p>Of course, as written, this is a bit silly for two reasons: 
+Firstly, we do repeated work if we call the function more than once. 
+Secondly, we only need to use the two previous values to calculate the current element. Therefore, we can reduce our memory from <span class="arithmatex">\(O(n)\)</span> to <span class="arithmatex">\(O(1)\)</span>. </p>
+<p>An example of a bottom-up dynamic programming solution for fibonacci which uses <span class="arithmatex">\(O(1)\)</span> memory might be:</p>
+<pre class="highlight"><code class="language-cpp">const int MAX_SAVE = 3;
+int fib[MAX_SAVE];
+
+int f(int n) {
+    fib[0] = 0;
+    fib[1] = 1;
+    for (int i = 2; i &lt;= n; i++)
+        fib[i % MAX_SAVE] = fib[(i - 1) % MAX_SAVE] + fib[(i - 2) % MAX_SAVE];
+
+    return fib[n % MAX_SAVE];
+}</code></pre>
+<p>Note that we've changed the constant from <code>MAXN</code> to <code>MAX_SAVE</code>. This is because the total number of elements we need to access is only 3. It no longer scales with the size of input and is, by definition, <span class="arithmatex">\(O(1)\)</span> memory. Additionally, we use a common trick (using the modulo operator) to only maintain the values we need.</p>
+<p>That's it. That's the basics of dynamic programming: Don't repeat the work you've done before.</p>
+<p>One of the tricks to getting better at dynamic programming is to study some of the classic examples.</p>
+<h2 id="classic-dynamic-programming-problems">Classic Dynamic Programming Problems<a class="headerlink" href="#classic-dynamic-programming-problems" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Description/Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="knapsack.html">0-1 Knapsack</a></td>
+<td>Given <span class="arithmatex">\(N\)</span> items with weights <span class="arithmatex">\(w_i\)</span> and values <span class="arithmatex">\(v_i\)</span> and maximum weight <span class="arithmatex">\(W\)</span>, what is the maximum <span class="arithmatex">\(\sum_{i=1}^{k} v_i\)</span> for each subset of items of size <span class="arithmatex">\(k\)</span> (<span class="arithmatex">\(1 \le k \le N\)</span>) while ensuring <span class="arithmatex">\(\sum_{i=1}^{k} w_i \le W\)</span>?</td>
+</tr>
+<tr>
+<td>Subset Sum</td>
+<td>Given <span class="arithmatex">\(N\)</span> integers and <span class="arithmatex">\(T\)</span>, determine whether there exists a subset of the given set whose elements sum up to the <span class="arithmatex">\(T\)</span>.</td>
+</tr>
+<tr>
+<td><a href="longest_increasing_subsequence.html">Longest Increasing Subsequence (LIS)</a></td>
+<td>You are given an array containing <span class="arithmatex">\(N\)</span> integers. Your task is to determine the LIS in the array, i.e., a subsequence where every element is larger than the previous one.</td>
+</tr>
+<tr>
+<td>Counting Paths in a 2D Array</td>
+<td>Given <span class="arithmatex">\(N\)</span> and <span class="arithmatex">\(M\)</span>, count all possible distinct paths from <span class="arithmatex">\((1,1)\)</span> to <span class="arithmatex">\((N, M)\)</span>, where each step is either from <span class="arithmatex">\((i,j)\)</span> to <span class="arithmatex">\((i+1,j)\)</span> or <span class="arithmatex">\((i,j+1)\)</span>.</td>
+</tr>
+<tr>
+<td>Longest Common Subsequence</td>
+<td>You are given strings <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span>. Find the length of the longest string that is a subsequence of both <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span>.</td>
+</tr>
+<tr>
+<td>Longest Path in a Directed Acyclic Graph (DAG)</td>
+<td>Finding the longest path in Directed Acyclic Graph (DAG).</td>
+</tr>
+<tr>
+<td>Longest Palindromic Subsequence</td>
+<td>Finding the Longest Palindromic Subsequence (LPS) of a given string.</td>
+</tr>
+<tr>
+<td>Rod Cutting</td>
+<td>Given a rod of length <span class="arithmatex">\(n\)</span> units and an integer array cuts where cuts[i] denotes a position you should perform a cut at. The cost of one cut is the length of the rod to be cut. What is the minimum total cost of the cuts.</td>
+</tr>
+<tr>
+<td>Edit Distance</td>
+<td>The edit distance between two strings is the minimum number of operations required to transform one string into the other. Operations are ["Add", "Remove", "Replace"]</td>
+</tr>
+</tbody>
+</table>
+<h2 id="related-topics">Related Topics<a class="headerlink" href="#related-topics" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="profile-dynamics.html">Bitmask Dynamic Programming</a></li>
+<li>Digit Dynamic Programming</li>
+<li>Dynamic Programming on Trees</li>
+</ul>
+<p>Of course, the most important trick is to practice.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://leetcode.com/problems/n-th-tribonacci-number/description/">LeetCode - 1137. N-th Tribonacci Number</a></li>
+<li><a href="https://leetcode.com/problems/pascals-triangle/description/">LeetCode - 118. Pascal's Triangle</a></li>
+<li><a href="https://leetcode.com/problems/divisor-game/description/">LeetCode - 1025. Divisor Game</a></li>
+<li><a href="https://codeforces.com/problemset/problem/699/C">Codeforces - Vacations</a></li>
+<li><a href="https://codeforces.com/problemset/problem/706/C">Codeforces - Hard problem</a></li>
+<li><a href="https://codeforces.com/problemset/problem/607/b">Codeforces - Zuma</a></li>
+<li><a href="https://leetcode.com/problems/maximal-square/description/">LeetCode - 221. Maximal Square</a></li>
+<li><a href="https://leetcode.com/problems/minimum-score-triangulation-of-polygon/description/">LeetCode - 1039. Minimum Score Triangulation of Polygon</a></li>
+</ul>
+<h2 id="dp-contests">DP Contests<a class="headerlink" href="#dp-contests" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://atcoder.jp/contests/dp/tasks">Atcoder - Educational DP Contest</a></li>
+<li><a href="https://cses.fi/problemset/list/">CSES - Dynamic Programming</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/dynamic_programming/intro-to-dp.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

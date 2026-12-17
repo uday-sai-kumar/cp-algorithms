@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Counting connected labeled graphs · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#combinatorics">Combinatorics</a></p>
+<h1>Counting connected labeled graphs</h1><p>Count simple connected undirected graphs by locating the component that contains one fixed label.</p>
+<dl><dt>Input and behavior</dt><dd>Positive modulus, including composite moduli. Entry zero counts no connected object. Entry n counts graphs on a fixed set of n labels.</dd>
+<dt>Complexity</dt><dd>O(n²) modular operations and O(n) stored counts through graph size n.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/connected_graph_counts.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "modular_power.hpp"
+
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+// Entry n counts simple connected undirected graphs on n labeled vertices.
+// The empty graph is assigned zero as a connected-object convention.
+inline std::vector&lt;std::uint64_t&gt; connected_graph_counts(std::size_t limit,
+                                                          std::uint64_t modulus) {
+    if (modulus == 0) throw std::invalid_argument("zero modulus");
+    if (limit == std::numeric_limits&lt;std::size_t&gt;::max()) {
+        throw std::length_error("graph count table size overflow");
+    }
+    std::vector&lt;std::uint64_t&gt; all(limit + 1), connected(limit + 1), choose(limit + 1);
+    all[0] = choose[0] = 1 % modulus;
+    std::uint64_t edge_options = 1 % modulus;
+    for (std::size_t n = 1; n &lt;= limit; ++n) {
+        all[n] = mul_mod(all[n - 1], edge_options, modulus);
+        edge_options = math_detail::add_reduced(edge_options, edge_options, modulus);
+        std::uint64_t disconnected = 0;
+        for (std::size_t k = 1; k &lt; n; ++k) {
+            const auto component = mul_mod(choose[k - 1], connected[k], modulus);
+            const auto term = mul_mod(component, all[n - k], modulus);
+            disconnected = math_detail::add_reduced(disconnected, term, modulus);
+        }
+        connected[n] = math_detail::subtract_reduced(all[n], disconnected, modulus);
+        for (auto k = n; k &gt; 0; --k) {
+            choose[k] = math_detail::add_reduced(choose[k], choose[k - 1], modulus);
+        }
+    }
+    return connected;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/connected_graph_counts.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Counts of connected simple labeled graphs by size."""
+
+
+def connected_graph_counts(limit: int, modulus: int) -&gt; list[int]:
+    if limit &lt; 0 or modulus &lt;= 0:
+        raise ValueError("need a nonnegative limit and positive modulus")
+    all_graphs = [0] * (limit + 1)
+    connected = [0] * (limit + 1)
+    choose = [0] * (limit + 1)
+    all_graphs[0] = choose[0] = edge_options = 1 % modulus
+    for n in range(1, limit + 1):
+        all_graphs[n] = all_graphs[n - 1] * edge_options % modulus
+        edge_options = 2 * edge_options % modulus
+        disconnected = sum(choose[k - 1] * connected[k] * all_graphs[n - k]
+                           for k in range(1, n))
+        connected[n] = (all_graphs[n] - disconnected) % modulus
+        for k in range(n, 0, -1):
+            choose[k] = (choose[k] + choose[k - 1]) % modulus
+    return connected
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/combinatorics/counting_labeled_graphs.html">Counting labeled graphs</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

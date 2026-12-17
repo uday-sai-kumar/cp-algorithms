@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Prim minimum spanning forest · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Prim minimum spanning forest</h1><p>Grow a minimum-weight tree in each component using a min-heap of candidate edges.</p>
+<dl><dt>Input and behavior</dt><dd>Zero-based undirected (a, b, weight) edges. C++ edge counts fit int and running weight totals fit long long.</dd>
+<dt>Complexity</dt><dd>O(V + E log(E + 1)) time and O(V + E) space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/spanning.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;functional&gt;
+#include &lt;limits&gt;
+#include &lt;numeric&gt;
+#include &lt;optional&gt;
+#include &lt;queue&gt;
+#include &lt;stdexcept&gt;
+#include &lt;tuple&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct SpanningForest {
+    long long total_weight = 0;
+    std::vector&lt;int&gt; edge_ids;
+    int components = 0;
+};
+
+namespace spanning_detail {
+
+using Edge = std::tuple&lt;int, int, long long&gt;;
+
+inline long long add_weight(long long current, long long weight) {
+    if ((weight &gt; 0 &amp;&amp; current &gt; std::numeric_limits&lt;long long&gt;::max() - weight)
+            || (weight &lt; 0 &amp;&amp; current &lt; std::numeric_limits&lt;long long&gt;::min() - weight)) {
+        throw std::overflow_error("forest weight exceeds long long");
+    }
+    return current + weight;
+}
+
+inline std::vector&lt;int&gt; sorted_edges(const std::vector&lt;Edge&gt;&amp; edges) {
+    std::vector&lt;int&gt; order(edges.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::sort(order.begin(), order.end(), [&amp;](int a, int b) {
+        return std::pair{std::get&lt;2&gt;(edges[a]), a} &lt; std::pair{std::get&lt;2&gt;(edges[b]), b};
+    });
+    return order;
+}
+
+inline SpanningForest kruskal(int n, const std::vector&lt;Edge&gt;&amp; edges,
+                              const std::vector&lt;int&gt;&amp; order, int excluded = -1) {
+    if (n &lt; 0) throw std::invalid_argument("negative vertex count");
+    std::vector&lt;int&gt; parent(n), size(n, 1);
+    std::iota(parent.begin(), parent.end(), 0);
+    const auto find = [&amp;](int vertex) {
+        int root = parent.at(vertex);
+        while (root != parent[root]) {
+            parent[root] = parent[parent[root]];
+            root = parent[root];
+        }
+        return parent[vertex] = root;
+    };
+
+    SpanningForest result;
+    result.components = n;
+    for (int id : order) {
+        if (id == excluded) continue;
+        auto [a, b, weight] = edges[id];
+        a = find(a);
+        b = find(b);
+        if (a == b) continue;
+        if (size[a] &lt; size[b]) std::swap(a, b);
+        result.total_weight = add_weight(result.total_weight, weight);
+        result.edge_ids.push_back(id);
+        --result.components;
+        parent[b] = a;
+        size[a] += size[b];
+    }
+    return result;
+}
+
+}  // namespace spanning_detail
+
+// Edges are (vertex, vertex, weight). IDs are positions in the input.
+inline SpanningForest kruskal_forest(
+        int n, const std::vector&lt;std::tuple&lt;int, int, long long&gt;&gt;&amp; edges) {
+    return spanning_detail::kruskal(n, edges, spanning_detail::sorted_edges(edges));
+}
+
+inline SpanningForest prim_forest(
+        int n, const std::vector&lt;std::tuple&lt;int, int, long long&gt;&gt;&amp; edges) {
+    if (n &lt; 0) throw std::invalid_argument("negative vertex count");
+    std::vector&lt;std::vector&lt;std::pair&lt;int, int&gt;&gt;&gt; graph(n);
+    for (int id = 0; id &lt; static_cast&lt;int&gt;(edges.size()); ++id) {
+        auto [a, b, weight] = edges[id];
+        graph.at(a).emplace_back(b, id);
+        graph.at(b).emplace_back(a, id);
+    }
+    using Entry = std::tuple&lt;long long, int, int&gt;;
+    std::priority_queue&lt;Entry, std::vector&lt;Entry&gt;, std::greater&lt;Entry&gt;&gt; ready;
+    std::vector&lt;bool&gt; seen(n);
+    SpanningForest result;
+    const auto visit = [&amp;](int vertex) {
+        seen[vertex] = true;
+        for (auto [next, id] : graph[vertex]) {
+            if (!seen[next]) ready.emplace(std::get&lt;2&gt;(edges[id]), id, next);
+        }
+    };
+    for (int root = 0; root &lt; n; ++root) {
+        if (seen[root]) continue;
+        ++result.components;
+        visit(root);
+        while (!ready.empty()) {
+            auto [weight, id, next] = ready.top();
+            ready.pop();
+            if (seen[next]) continue;
+            result.total_weight = spanning_detail::add_weight(result.total_weight, weight);
+            result.edge_ids.push_back(id);
+            visit(next);
+        }
+    }
+    return result;
+}
+
+// A different set of edges may have the same optimal weight.
+inline std::optional&lt;long long&gt; second_best_mst_weight(
+        int n, const std::vector&lt;std::tuple&lt;int, int, long long&gt;&gt;&amp; edges) {
+    auto order = spanning_detail::sorted_edges(edges);
+    auto first = spanning_detail::kruskal(n, edges, order);
+    if (first.components != 1) return std::nullopt;
+    std::optional&lt;long long&gt; best;
+    for (int excluded : first.edge_ids) {
+        auto alternate = spanning_detail::kruskal(n, edges, order, excluded);
+        if (alternate.components == 1 &amp;&amp; (!best || alternate.total_weight &lt; *best)) {
+            best = alternate.total_weight;
+        }
+    }
+    return best;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/spanning.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Prim, Kruskal, and the next distinct spanning tree."""
+
+from collections.abc import Sequence
+from heapq import heappop, heappush
+from typing import NamedTuple
+
+
+class SpanningForest(NamedTuple):
+    total_weight: int
+    edge_ids: list[int]
+    components: int
+
+
+def _kruskal(n: int, edges: Sequence[tuple[int, int, int]],
+             order: Sequence[int], excluded: int = -1) -&gt; SpanningForest:
+    if n &lt; 0:
+        raise ValueError("negative vertex count")
+    parent = list(range(n))
+    size = [1] * n
+
+    def find(vertex: int) -&gt; int:
+        if not 0 &lt;= vertex &lt; n:
+            raise IndexError("edge endpoint is outside the graph")
+        root = parent[vertex]
+        while root != parent[root]:
+            parent[root] = parent[parent[root]]
+            root = parent[root]
+        parent[vertex] = root
+        return root
+
+    weight_sum = 0
+    chosen = []
+    for edge in order:
+        if edge == excluded:
+            continue
+        a, b, weight = edges[edge]
+        a, b = find(a), find(b)
+        if a == b:
+            continue
+        if size[a] &lt; size[b]:
+            a, b = b, a
+        parent[b] = a
+        size[a] += size[b]
+        weight_sum += weight
+        chosen.append(edge)
+    return SpanningForest(weight_sum, chosen, n - len(chosen))
+
+
+def kruskal_forest(n: int, edges: Sequence[tuple[int, int, int]]) -&gt; SpanningForest:
+    """Return a minimum spanning forest for undirected (a, b, weight) edges."""
+    order = sorted(range(len(edges)), key=lambda i: edges[i][2])
+    return _kruskal(n, edges, order)
+
+
+def prim_forest(n: int, edges: Sequence[tuple[int, int, int]]) -&gt; SpanningForest:
+    """Grow a minimum-weight tree from each unvisited vertex."""
+    if n &lt; 0:
+        raise ValueError("negative vertex count")
+    graph = [[] for _ in range(n)]
+    for index, (a, b, weight) in enumerate(edges):
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("edge endpoint is outside the graph")
+        graph[a].append((weight, index, b))
+        graph[b].append((weight, index, a))
+
+    seen = [False] * n
+    ready = []
+    chosen = []
+    weight_sum = components = 0
+
+    def visit(vertex: int) -&gt; None:
+        seen[vertex] = True
+        for weight, index, neighbor in graph[vertex]:
+            if not seen[neighbor]:
+                heappush(ready, (weight, index, neighbor))
+
+    for root in range(n):
+        if seen[root]:
+            continue
+        components += 1
+        visit(root)
+        while ready:
+            weight, index, neighbor = heappop(ready)
+            if not seen[neighbor]:
+                weight_sum += weight
+                chosen.append(index)
+                visit(neighbor)
+    return SpanningForest(weight_sum, chosen, components)
+
+
+def second_best_mst_weight(n: int, edges: Sequence[tuple[int, int, int]]) -&gt; int | None:
+    """Return the cheapest spanning tree with a different edge set from Kruskal's."""
+    order = sorted(range(len(edges)), key=lambda i: edges[i][2])
+    first = _kruskal(n, edges, order)
+    if first.components != 1:
+        return None
+    best = None
+    for excluded in first.edge_ids:
+        alternate = _kruskal(n, edges, order, excluded)
+        if alternate.components == 1 and (best is None or alternate.total_weight &lt; best):
+            best = alternate.total_weight
+    return best
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/mst_prim.html">Minimum Spanning Tree - Prim&#x27;s Algorithm</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Kuhn maximum bipartite matching · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Kuhn maximum bipartite matching</h1><p>Find alternating augmenting paths from the left partition.</p>
+<dl><dt>Input and behavior</dt><dd>One right-neighbor list per left vertex. Partner indices are returned for both partitions, using -1 where unmatched.</dd>
+<dt>Complexity</dt><dd>O(L(E + 1) + R) time and O(L + R) auxiliary space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/matching.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstddef&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct BipartiteMatching {
+    std::vector&lt;int&gt; left_to_right;
+    std::vector&lt;int&gt; right_to_left;
+};
+
+// Kuhn augmenting paths, explored without recursion.
+inline BipartiteMatching maximum_bipartite_matching(
+        const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adjacency, int right_count) {
+    if (right_count &lt; 0) throw std::invalid_argument("negative right-side size");
+    const int left_count = static_cast&lt;int&gt;(adjacency.size());
+    BipartiteMatching matching{std::vector&lt;int&gt;(left_count, -1),
+                                std::vector&lt;int&gt;(right_count, -1)};
+    auto&amp; [left_to_right, right_to_left] = matching;
+    std::vector&lt;int&gt; seen(left_count, -1);
+    std::vector&lt;std::pair&lt;int, int&gt;&gt; parent(left_count);
+    std::vector&lt;int&gt; stack;
+    for (int root = 0; root &lt; left_count; ++root) {
+        stack.push_back(root);
+        seen[root] = root;
+        bool augmented = false;
+        while (!stack.empty() &amp;&amp; !augmented) {
+            int left = stack.back();
+            stack.pop_back();
+            for (int right : adjacency[left]) {
+                int partner = right_to_left.at(right);
+                if (partner == -1) {
+                    for (;;) {
+                        left_to_right[left] = right;
+                        right_to_left[right] = left;
+                        if (left == root) break;
+                        auto [previous, previous_right] = parent[left];
+                        left = previous;
+                        right = previous_right;
+                    }
+                    augmented = true;
+                    break;
+                }
+                if (seen[partner] != root) {
+                    seen[partner] = root;
+                    parent[partner] = {left, right};
+                    stack.push_back(partner);
+                }
+            }
+        }
+        stack.clear();
+    }
+    return matching;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/matching.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Kuhn augmenting paths for maximum bipartite matching."""
+
+from collections.abc import Sequence
+from typing import NamedTuple
+
+
+class BipartiteMatching(NamedTuple):
+    left_to_right: list[int]
+    right_to_left: list[int]
+
+
+def maximum_bipartite_matching(
+    adjacency: Sequence[Sequence[int]], right_count: int
+) -&gt; BipartiteMatching:
+    """Return partner indices on both sides, with -1 for unmatched vertices."""
+    if right_count &lt; 0:
+        raise ValueError("negative right-side size")
+    left_count = len(adjacency)
+    left_to_right = [-1] * left_count
+    right_to_left = [-1] * right_count
+    seen = [-1] * left_count
+    parent = [(-1, -1)] * left_count
+    for root in range(left_count):
+        seen[root] = root
+        stack = [root]
+        augmented = False
+        while stack and not augmented:
+            left = stack.pop()
+            for right in adjacency[left]:
+                if not 0 &lt;= right &lt; right_count:
+                    raise IndexError("neighbor is outside the right side")
+                partner = right_to_left[right]
+                if partner == -1:
+                    while True:
+                        left_to_right[left] = right
+                        right_to_left[right] = left
+                        if left == root:
+                            break
+                        left, right = parent[left]
+                    augmented = True
+                    break
+                if seen[partner] != root:
+                    seen[partner] = root
+                    parent[partner] = (left, right)
+                    stack.append(partner)
+    return BipartiteMatching(left_to_right, right_to_left)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/kuhn_maximum_bipartite_matching.html">Kuhn&#x27;s Algorithm - Maximum Bipartite Matching</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

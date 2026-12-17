@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Minimum cut - Stoer-Wagner algorithm · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/stoer_wagner_mincut.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-stoer-wagner.html">Stoer–Wagner global minimum cut</a></li></ul></div><h1 id="minimum-cut-stoer-wagner-algorithm">Minimum cut - Stoer-Wagner algorithm<a class="headerlink" href="#minimum-cut-stoer-wagner-algorithm" title="Permanent link">&para;</a></h1>
+<h2 id="problem-statement">Problem statement<a class="headerlink" href="#problem-statement" title="Permanent link">&para;</a></h2>
+<p>Given an undirected weighted graph <span class="arithmatex">\(G\)</span> with <span class="arithmatex">\(n\)</span> vertices and <span class="arithmatex">\(m\)</span> edges. A cut <span class="arithmatex">\(C\)</span> is a non-empty proper subset of the vertices (effectively, a cut is a partition of the vertices into two non-empty sets: the ones belonging to <span class="arithmatex">\(C\)</span> and all the others). The weight of a cut is the sum of the weights of the edges crossing the cut, i.e. the edges that have exactly one endpoint in <span class="arithmatex">\(C\)</span>:</p>
+<div class="arithmatex">\[ w(C) = \sum_{\substack{(v,u) \in E \\ u \in C,\ v \not\in C}} c(v,u), \]</div>
+<p>where <span class="arithmatex">\(E\)</span> denotes the set of all edges of the graph <span class="arithmatex">\(G\)</span>, and <span class="arithmatex">\(c(v,u)\)</span> is the weight of the edge <span class="arithmatex">\((v,u)\)</span>.</p>
+<p>The task is to find a <strong>cut of minimum weight</strong>.</p>
+<p>Sometimes this problem is called the "global minimum cut" — in contrast to the problem where a source vertex and a sink vertex are given, and we have to find a minimum cut <span class="arithmatex">\(C\)</span> containing the sink but not the source. The global minimum cut equals the minimum among the minimum-cost cuts over all possible source-sink pairs.</p>
+<p>Although this problem can be solved with a maximum flow algorithm (by running it <span class="arithmatex">\(O(n^2)\)</span> times for all possible pairs of source and sink), below we describe a much simpler and faster algorithm, proposed by Mechthild Stoer and Frank Wagner in 1994.</p>
+<p>In general, loops and multiple edges are allowed, although loops obviously do not influence the result in any way, and multiple edges can always be replaced by a single edge with their combined weight. Therefore, for simplicity, we will assume that the input graph contains no loops or multiple edges.</p>
+<h2 id="description-of-the-algorithm">Description of the algorithm<a class="headerlink" href="#description-of-the-algorithm" title="Permanent link">&para;</a></h2>
+<p>The <strong>basic idea</strong> of the algorithm is very simple. We iteratively repeat the following process: find the minimum cut between some pair of vertices <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span>, and then merge these two vertices into one (connecting their adjacency lists). Eventually, after <span class="arithmatex">\(n-1\)</span> iterations, the graph will be compressed into a single vertex and the process stops. After that, the answer is the minimum among all <span class="arithmatex">\(n-1\)</span> cuts found. Indeed, at every <span class="arithmatex">\(i\)</span>-th stage, the found minimum cut <span class="arithmatex">\(C_i\)</span> between the vertices <span class="arithmatex">\(s_i\)</span> and <span class="arithmatex">\(t_i\)</span> either turns out to be the desired global minimum cut, or, on the contrary, it is disadvantageous to put <span class="arithmatex">\(s_i\)</span> and <span class="arithmatex">\(t_i\)</span> into different sets, so we do not worsen anything by merging these two vertices into one.</p>
+<p>Thus we reduced the problem to the following one: for a given graph, find the <strong>minimum cut between some, arbitrary, pair of vertices</strong> <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span>. To solve this problem, the following, also iterative, process was proposed. We introduce a set of vertices <span class="arithmatex">\(A\)</span>, which initially contains a single arbitrary vertex. At every step, we find the vertex <strong>most strongly connected</strong> to the set <span class="arithmatex">\(A\)</span>, i.e. the vertex <span class="arithmatex">\(v \not\in A\)</span> for which the following quantity is maximal:</p>
+<div class="arithmatex">\[ w(v,A) = \sum_{\substack{(v,u) \in E \\ u \in A}} c(v,u) \]</div>
+<p>(i.e. the sum of the weights of the edges with one endpoint at <span class="arithmatex">\(v\)</span> and the other in <span class="arithmatex">\(A\)</span> is maximal).</p>
+<p>Again, this process terminates after <span class="arithmatex">\(n-1\)</span> iterations, when all vertices have moved into the set <span class="arithmatex">\(A\)</span> (incidentally, this process strongly resembles <a href="mst_prim.html">Prim's algorithm</a>). Then, as the <strong>Stoer-Wagner theorem</strong> states, if we denote by <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> the last two vertices added to <span class="arithmatex">\(A\)</span>, the minimum cut between the vertices <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> consists of a single vertex — <span class="arithmatex">\(t\)</span>. The proof of this theorem will be given in the next section (as is often the case, by itself it does not contribute to the understanding of the algorithm in any way).</p>
+<p>Thus the overall <strong>scheme of the Stoer-Wagner algorithm</strong> is as follows. The algorithm consists of <span class="arithmatex">\(n-1\)</span> phases. In every phase, the set <span class="arithmatex">\(A\)</span> is initially set to contain some vertex, and the starting weights <span class="arithmatex">\(w(v,A)\)</span> of the vertices are computed. Then <span class="arithmatex">\(n-1\)</span> iterations follow, in each of which the vertex <span class="arithmatex">\(u\)</span> with the largest value <span class="arithmatex">\(w(v,A)\)</span> is chosen and added to the set <span class="arithmatex">\(A\)</span>, after which the values of <span class="arithmatex">\(w\)</span> for the remaining vertices are recalculated (for which, obviously, we have to go through all the edges in the adjacency list of the selected vertex <span class="arithmatex">\(u\)</span>). After performing all the iterations, we record in <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> the last two added vertices, and the value <span class="arithmatex">\(w(t,A \setminus t)\)</span> can be taken as the cost of the found minimum cut between <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span>. Then we compare the found minimum cut with the current answer, and if it is smaller, we update the answer, and proceed to the next phase.</p>
+<p>If we do not use any sophisticated data structures, the most critical part is finding the vertex with the largest value of <span class="arithmatex">\(w\)</span>. If we do this in <span class="arithmatex">\(O(n)\)</span>, then, given that there are <span class="arithmatex">\(n-1\)</span> phases with <span class="arithmatex">\(n-1\)</span> iterations each, the resulting <strong>complexity of the algorithm</strong> is <span class="arithmatex">\(O(n^3)\)</span>.</p>
+<p>If we use <strong>Fibonacci heaps</strong> for finding the vertex with the largest value of <span class="arithmatex">\(w\)</span> (which allow increasing the value of a key in <span class="arithmatex">\(O(1)\)</span> amortized and extracting the maximum in <span class="arithmatex">\(O(\log n)\)</span> amortized), then all operations related to the set <span class="arithmatex">\(A\)</span> in one phase are performed in <span class="arithmatex">\(O(m + n \log n)\)</span>. The resulting complexity of the algorithm in this case is <span class="arithmatex">\(O(n m + n^2 \log n)\)</span>.</p>
+<h2 id="proof-of-the-stoer-wagner-theorem">Proof of the Stoer-Wagner theorem<a class="headerlink" href="#proof-of-the-stoer-wagner-theorem" title="Permanent link">&para;</a></h2>
+<p>Let us recall the statement of this theorem. If we add all the vertices to the set <span class="arithmatex">\(A\)</span> one by one, every time adding the vertex most strongly connected to this set, then denote the second-to-last added vertex by <span class="arithmatex">\(s\)</span> and the last one by <span class="arithmatex">\(t\)</span>. Then the minimum <span class="arithmatex">\(s\)</span>-<span class="arithmatex">\(t\)</span> cut consists of a single vertex — <span class="arithmatex">\(t\)</span>.</p>
+<p>To prove it, consider an arbitrary <span class="arithmatex">\(s\)</span>-<span class="arithmatex">\(t\)</span> cut <span class="arithmatex">\(C\)</span> and show that its weight cannot be less than the weight of the cut consisting of the single vertex <span class="arithmatex">\(t\)</span>:</p>
+<div class="arithmatex">\[ w(\{t\}) \le w(C). \]</div>
+<p>To do this, we prove the following fact. Let <span class="arithmatex">\(A_v\)</span> be the state of the set <span class="arithmatex">\(A\)</span> immediately before adding the vertex <span class="arithmatex">\(v\)</span>. Let <span class="arithmatex">\(C_v\)</span> be the cut of the set <span class="arithmatex">\(A_v \cup \{v\}\)</span> induced by the cut <span class="arithmatex">\(C\)</span> (simply put, <span class="arithmatex">\(C_v\)</span> equals the intersection of these two sets of vertices). Further, a vertex <span class="arithmatex">\(v\)</span> is called active (with respect to the cut <span class="arithmatex">\(C\)</span>) if the vertex <span class="arithmatex">\(v\)</span> and the previously added vertex belong to different parts of the cut <span class="arithmatex">\(C\)</span>. Then, we claim, for any active vertex <span class="arithmatex">\(v\)</span> the following inequality holds:</p>
+<div class="arithmatex">\[ w(v,A_v) \le w(C_v). \]</div>
+<p>In particular, <span class="arithmatex">\(t\)</span> is an active vertex (since the vertex added before it was <span class="arithmatex">\(s\)</span>), and for <span class="arithmatex">\(v = t\)</span> this inequality turns into the statement of the theorem:</p>
+<div class="arithmatex">\[ w(t,A_t) = w(\{t\}) \le w(C_t) = w(C). \]</div>
+<p>So, we will prove this inequality using mathematical induction.</p>
+<p>For the first active vertex <span class="arithmatex">\(v\)</span> the inequality holds (moreover, it turns into an equality) — since all vertices of <span class="arithmatex">\(A_v\)</span> belong to one part of the cut, and <span class="arithmatex">\(v\)</span> belongs to the other.</p>
+<p>Now suppose this inequality holds for all active vertices up to some vertex <span class="arithmatex">\(v\)</span>; let us prove it for the next active vertex <span class="arithmatex">\(u\)</span>. To do this, transform the left-hand side:</p>
+<div class="arithmatex">\[ w(u,A_u) \equiv w(u,A_v) + w(u,A_u \setminus A_v). \]</div>
+<p>First, note that:</p>
+<div class="arithmatex">\[ w(u,A_v) \le w(v,A_v), \]</div>
+<p>which follows from the fact that when the set <span class="arithmatex">\(A\)</span> was equal to <span class="arithmatex">\(A_v\)</span>, the vertex added to it was precisely <span class="arithmatex">\(v\)</span> and not <span class="arithmatex">\(u\)</span>, which means it had the largest value of <span class="arithmatex">\(w\)</span>.</p>
+<p>Further, since <span class="arithmatex">\(w(v,A_v) \le w(C_v)\)</span> by the induction hypothesis, we obtain:</p>
+<div class="arithmatex">\[ w(u,A_v) \le w(C_v), \]</div>
+<p>from which we have:</p>
+<div class="arithmatex">\[ w(u,A_u) \le w(C_v) + w(u,A_u \setminus A_v). \]</div>
+<p>Now note that the vertex <span class="arithmatex">\(u\)</span> and all vertices of <span class="arithmatex">\(A_u \setminus A_v\)</span> are in different parts of the cut <span class="arithmatex">\(C\)</span>, so the quantity <span class="arithmatex">\(w(u,A_u \setminus A_v)\)</span> denotes the sum of the weights of the edges that are counted in <span class="arithmatex">\(w(C_u)\)</span> but were not yet counted in <span class="arithmatex">\(w(C_v)\)</span>, from which we get:</p>
+<div class="arithmatex">\[ w(u,A_u) \le w(C_v) + w(u,A_u \setminus A_v) \le w(C_u), \]</div>
+<p>as required.</p>
+<p>We have proven the relation <span class="arithmatex">\(w(v,A_v) \le w(C_v)\)</span>, and, as mentioned above, the whole theorem follows from it.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>For the simplest and clearest implementation (with <span class="arithmatex">\(O(n^3)\)</span> complexity), the graph is represented as an adjacency matrix. The answer is stored in the variables <code>best_cost</code> and <code>best_cut</code> (the cost of the minimum cut and the vertices contained in it).</p>
+<p>For every vertex, the array <code>exist</code> stores whether it still exists, or whether it has been merged with some other vertex. The list <code>v[i]</code> for every compressed vertex <span class="arithmatex">\(i\)</span> stores the numbers of the original vertices that were compressed into this vertex <span class="arithmatex">\(i\)</span>.</p>
+<p>The algorithm consists of <span class="arithmatex">\(n-1\)</span> phases (the loop over the variable <code>ph</code>). In every phase, all vertices are initially outside the set <span class="arithmatex">\(A\)</span>, so the array <code>in_a</code> is filled with zeros, and the connectivities <span class="arithmatex">\(w\)</span> of all vertices are zero. In each of the <span class="arithmatex">\(n-\mathrm{ph}\)</span> iterations, the vertex <code>sel</code> with the largest value of <span class="arithmatex">\(w\)</span> is found. If this is the last iteration, the answer is updated if necessary, and the second-to-last <code>prev</code> and the last <code>sel</code> selected vertices are merged into one. If the iteration is not the last one, then <code>sel</code> is added to the set <span class="arithmatex">\(A\)</span>, after which the weights of all the remaining vertices are recalculated.</p>
+<p>Note that the algorithm "spoils" the graph <code>g</code> during its work, so if you still need it later, you have to save a copy of it before calling the function.</p>
+<pre class="highlight"><code class="language-cpp">const int MAXN = 500;
+int n;
+long long g[MAXN][MAXN];
+long long best_cost = (1LL &lt;&lt; 62);
+vector&lt;int&gt; best_cut;
+
+void mincut() {
+    vector&lt;int&gt; v[MAXN];
+    for (int i = 0; i &lt; n; ++i)
+        v[i].assign(1, i);
+    long long w[MAXN];
+    bool exist[MAXN], in_a[MAXN];
+    memset(exist, true, sizeof exist);
+    for (int ph = 0; ph &lt; n - 1; ++ph) {
+        memset(in_a, false, sizeof in_a);
+        memset(w, 0, sizeof w);
+        for (int it = 0, prev; it &lt; n - ph; ++it) {
+            int sel = -1;
+            for (int i = 0; i &lt; n; ++i)
+                if (exist[i] &amp;&amp; !in_a[i] &amp;&amp; (sel == -1 || w[i] &gt; w[sel]))
+                    sel = i;
+            if (it == n - ph - 1) {
+                if (w[sel] &lt; best_cost) {
+                    best_cost = w[sel];
+                    best_cut = v[sel];
+                }
+                v[prev].insert(v[prev].end(), v[sel].begin(), v[sel].end());
+                for (int i = 0; i &lt; n; ++i)
+                    g[prev][i] = g[i][prev] += g[sel][i];
+                exist[sel] = false;
+            } else {
+                in_a[sel] = true;
+                for (int i = 0; i &lt; n; ++i)
+                    w[i] += g[sel][i];
+                prev = sel;
+            }
+        }
+    }
+}</code></pre>
+<h2 id="literature">Literature<a class="headerlink" href="#literature" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://dl.acm.org/doi/10.1145/263867.263872">Mechthild Stoer, Frank Wagner. A Simple Min-Cut Algorithm. Journal of the ACM, 44(4):585-591, 1997</a></li>
+<li><a href="https://www.researchgate.net/publication/2483703_The_minimum_cut_algorithm_of_Stoer_and_Wagner">Kurt Mehlhorn, Christian Uhrig. The minimum cut algorithm of Stoer and Wagner [1995]</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/stoer_wagner_mincut.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

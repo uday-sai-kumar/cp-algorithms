@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Stars and bars · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/combinatorics/stars_and_bars.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/counting_patterns.html">Inclusion–exclusion, necklaces and compositions</a></li></ul></div><h1 id="stars-and-bars">Stars and bars<a class="headerlink" href="#stars-and-bars" title="Permanent link">&para;</a></h1>
+<p>Stars and bars is a mathematical technique for solving certain combinatorial problems.
+It occurs whenever you want to count the number of ways to group identical objects.</p>
+<h2 id="theorem">Theorem<a class="headerlink" href="#theorem" title="Permanent link">&para;</a></h2>
+<p>The number of ways to put <span class="arithmatex">\(n\)</span> identical objects into <span class="arithmatex">\(k\)</span> labeled boxes is</p>
+<div class="arithmatex">\[\binom{n + k - 1}{n}.\]</div>
+<p>The proof involves turning the objects into stars and separating the boxes using bars (therefore the name).
+E.g. we can represent with <span class="arithmatex">\(\bigstar | \bigstar \bigstar |~| \bigstar \bigstar\)</span> the following situation:
+in the first box is one object, in the second box are two objects, the third one is empty and in the last box are two objects.
+This is one way of dividing 5 objects into 4 boxes.</p>
+<p>It should be pretty obvious, that every partition can be represented using <span class="arithmatex">\(n\)</span> stars and <span class="arithmatex">\(k - 1\)</span> bars and every stars and bars permutation using <span class="arithmatex">\(n\)</span> stars and <span class="arithmatex">\(k - 1\)</span> bars represents one partition.
+Therefore the number of ways to divide <span class="arithmatex">\(n\)</span> identical objects into <span class="arithmatex">\(k\)</span> labeled boxes is the same number as there are permutations of <span class="arithmatex">\(n\)</span> stars and <span class="arithmatex">\(k - 1\)</span> bars.
+The <a href="binomial-coefficients.html">Binomial Coefficient</a> gives us the desired formula.</p>
+<h2 id="number-of-non-negative-integer-sums">Number of non-negative integer sums<a class="headerlink" href="#number-of-non-negative-integer-sums" title="Permanent link">&para;</a></h2>
+<p>This problem is a direct application of the theorem.</p>
+<p>You want to count the number of solution of the equation </p>
+<div class="arithmatex">\[x_1 + x_2 + \dots + x_k = n\]</div>
+<p>with <span class="arithmatex">\(x_i \ge 0\)</span>.</p>
+<p>Again we can represent a solution using stars and bars.
+E.g. the solution <span class="arithmatex">\(1 + 3 + 0 = 4\)</span> for <span class="arithmatex">\(n = 4\)</span>, <span class="arithmatex">\(k = 3\)</span> can be represented using <span class="arithmatex">\(\bigstar | \bigstar \bigstar \bigstar |\)</span>.</p>
+<p>It is easy to see, that this is exactly the stars and bars theorem.
+Therefore the solution is <span class="arithmatex">\(\binom{n + k - 1}{n}\)</span>.</p>
+<h2 id="number-of-positive-integer-sums">Number of positive integer sums<a class="headerlink" href="#number-of-positive-integer-sums" title="Permanent link">&para;</a></h2>
+<p>A second theorem provides a nice interpretation for positive integers. Consider solutions to </p>
+<div class="arithmatex">\[x_1 + x_2 + \dots + x_k = n\]</div>
+<p>with <span class="arithmatex">\(x_i \ge 1\)</span>.</p>
+<p>We can consider <span class="arithmatex">\(n\)</span> stars, but this time we can put at most <em>one bar</em> between stars, since two bars between stars would represent <span class="arithmatex">\(x_i=0\)</span>, i.e. an empty box. 
+There are <span class="arithmatex">\(n-1\)</span> gaps between stars to place <span class="arithmatex">\(k-1\)</span> bars, so the solution is <span class="arithmatex">\(\binom{n-1}{k-1}\)</span>. </p>
+<h2 id="number-of-lower-bound-integer-sums">Number of lower-bound integer sums<a class="headerlink" href="#number-of-lower-bound-integer-sums" title="Permanent link">&para;</a></h2>
+<p>This can easily be extended to integer sums with different lower bounds.
+I.e. we want to count the number of solutions for  the equation</p>
+<div class="arithmatex">\[x_1 + x_2 + \dots + x_k = n\]</div>
+<p>with <span class="arithmatex">\(x_i \ge a_i\)</span>.</p>
+<p>After substituting <span class="arithmatex">\(x_i' := x_i - a_i\)</span> we receive the modified equation</p>
+<div class="arithmatex">\[(x_1' + a_i) + (x_2' + a_i) + \dots + (x_k' + a_k) = n\]</div>
+<div class="arithmatex">\[\Leftrightarrow ~ ~ x_1' + x_2' + \dots + x_k' = n - a_1 - a_2 - \dots - a_k\]</div>
+<p>with <span class="arithmatex">\(x_i' \ge 0\)</span>.
+So we have reduced the problem to the simpler case with <span class="arithmatex">\(x_i' \ge 0\)</span> and again can apply the stars and bars theorem.</p>
+<h2 id="number-of-upper-bound-integer-sums">Number of upper-bound integer sums<a class="headerlink" href="#number-of-upper-bound-integer-sums" title="Permanent link">&para;</a></h2>
+<p>With some help of the <a href="inclusion-exclusion.html">Inclusion-Exclusion Principle</a>, you can also restrict the integers with upper bounds.
+See the <a href="inclusion-exclusion.html#number-of-upper-bound-integer-sums">Number of upper-bound integer sums</a> section in the corresponding article.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/contest/57/problem/C">Codeforces - Array</a></li>
+<li><a href="https://codeforces.com/problemset/problem/553/A">Codeforces - Kyoya and Coloured Balls</a></li>
+<li><a href="https://codeforces.com/contest/1081/problem/C">Codeforces - Colorful Bricks</a></li>
+<li><a href="https://codeforces.com/problemset/problem/1288/C">Codeforces - Two Arrays</a></li>
+<li><a href="https://codeforces.com/contest/1931/problem/G">Codeforces - One-Dimensional Puzzle</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/combinatorics/stars_and_bars.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Balanced Ternary · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/balanced-ternary.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/balanced_ternary.html">Balanced ternary conversion</a></li></ul></div><h1 id="balanced-ternary">Balanced Ternary<a class="headerlink" href="#balanced-ternary" title="Permanent link">&para;</a></h1>
+<p><img alt="&quot;Setun computer using Balanced Ternary system&quot;" src="https://earltcampbell.files.wordpress.com/2014/12/setun.jpeg?w=300"></p>
+<p>This is a non-standard but still positional <strong>numeral system</strong>. Its feature is that digits can have one of the values <code>-1</code>, <code>0</code> and <code>1</code>.
+Nevertheless, its base is still <code>3</code> (because there are three possible values). Since it is not convenient to write <code>-1</code> as a digit,
+we'll use letter <code>Z</code> further for this purpose. If you think it is quite a strange system - look at the picture - here is one of the
+computers utilizing it.</p>
+<p>So here are few first numbers written in balanced ternary:</p>
+<pre class="highlight"><code class="language-nohighlight">    0    0
+    1    1
+    2    1Z
+    3    10
+    4    11
+    5    1ZZ
+    6    1Z0
+    7    1Z1
+    8    10Z
+    9    100</code></pre>
+<p>This system allows you to write negative values without leading minus sign: you can simply invert digits in any positive number.</p>
+<pre class="highlight"><code class="language-nohighlight">    -1   Z
+    -2   Z1
+    -3   Z0
+    -4   ZZ
+    -5   Z11</code></pre>
+<p>Note that a negative number starts with <code>Z</code> and positive with <code>1</code>.</p>
+<h2 id="conversion-algorithm">Conversion algorithm<a class="headerlink" href="#conversion-algorithm" title="Permanent link">&para;</a></h2>
+<p>It is easy to represent a given number in <strong>balanced ternary</strong> via temporary representing it in normal ternary number system. When value is
+in standard ternary, its digits are either <code>0</code> or <code>1</code> or <code>2</code>. Iterating from the lowest digit we can safely skip any <code>0</code>s and <code>1</code>s,
+however <code>2</code> should be turned into <code>Z</code> with adding <code>1</code> to the next digit. Digits <code>3</code> should be turned into <code>0</code> on the same terms -
+such digits are not present in the number initially but they can be encountered after increasing some <code>2</code>s.</p>
+<p><strong>Example 1:</strong> Let us convert <code>64</code> to balanced ternary. At first we use normal ternary to rewrite the number:</p>
+<div class="arithmatex">\[ 64_{10} = 02101_{3} \]</div>
+<p>Let us process it from the least significant (rightmost) digit:</p>
+<ul>
+<li><code>1</code>, <code>0</code> and <code>1</code> are skipped as they are. (Because <code>0</code> and <code>1</code> are allowed in balanced ternary)</li>
+<li><code>2</code> is turned into <code>Z</code> increasing the digit to its left, so we get <code>1Z101</code>.</li>
+</ul>
+<p>The final result is <code>1Z101</code>.</p>
+<p>Let us convert it back to the decimal system by adding the weighted positional values:</p>
+<div class="arithmatex">\[ 1Z101 = 81 \cdot 1 + 27 \cdot (-1) + 9 \cdot 1 + 3 \cdot 0 + 1 \cdot 1 = 64_{10} \]</div>
+<p><strong>Example 2:</strong> Let us convert <code>237</code> to balanced ternary. At first we use normal ternary to rewrite the number:</p>
+<div class="arithmatex">\[ 237_{10} = 22210_{3} \]</div>
+<p>Let us process it from the least significant (rightmost) digit:</p>
+<ul>
+<li><code>0</code> and <code>1</code> are skipped as they are. (Because <code>0</code> and <code>1</code> are allowed in balanced ternary)</li>
+<li><code>2</code> is turned into <code>Z</code> increasing the digit to its left, so we get <code>23Z10</code>.</li>
+<li><code>3</code> is turned into <code>0</code> increasing the digit to its left, so we get <code>30Z10</code>.</li>
+<li><code>3</code> is turned into <code>0</code> increasing the digit to its left (which is by default <code>0</code>), and so we get <code>100Z10</code>.</li>
+</ul>
+<p>The final result is <code>100Z10</code>.</p>
+<p>Let us convert it back to the decimal system by adding the weighted positional values:</p>
+<div class="arithmatex">\[ 100Z10 = 243 \cdot 1 + 81 \cdot 0 + 27 \cdot 0 + 9 \cdot (-1) + 3 \cdot 1 + 1 \cdot 0 = 237_{10} \]</div>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://community.topcoder.com/stat?c=problem_statement&amp;pm=12917&amp;rd=15837">Topcoder SRM 604, Div1-250</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/balanced-ternary.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

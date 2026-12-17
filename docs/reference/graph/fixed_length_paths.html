@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Number of paths of fixed length / Shortest paths of fixed length · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/fixed_length_paths.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/modular_matrices.html">Modular matrix products and powers</a></li></ul></div><h1 id="number-of-paths-of-fixed-length-shortest-paths-of-fixed-length">Number of paths of fixed length / Shortest paths of fixed length<a class="headerlink" href="#number-of-paths-of-fixed-length-shortest-paths-of-fixed-length" title="Permanent link">&para;</a></h1>
+<p>The following article describes solutions to these two problems built on the same idea:
+reduce the problem to the construction of matrix and compute the solution with the usual matrix multiplication or with a modified multiplication.</p>
+<h2 id="number-of-paths-of-a-fixed-length">Number of paths of a fixed length<a class="headerlink" href="#number-of-paths-of-a-fixed-length" title="Permanent link">&para;</a></h2>
+<p>We are given a directed, unweighted graph <span class="arithmatex">\(G\)</span> with <span class="arithmatex">\(n\)</span> vertices and we are given an integer <span class="arithmatex">\(k\)</span>.
+The task is the following:
+for each pair of vertices <span class="arithmatex">\((i, j)\)</span> we have to find the number of paths of length <span class="arithmatex">\(k\)</span> between these vertices.
+Paths don't have to be simple, i.e. vertices and edges can be visited any number of times in a single path.</p>
+<p>We assume that the graph is specified with an adjacency matrix, i.e. the matrix <span class="arithmatex">\(G[][]\)</span> of size <span class="arithmatex">\(n \times n\)</span>, where each element <span class="arithmatex">\(G[i][j]\)</span> equal to <span class="arithmatex">\(1\)</span> if the vertex <span class="arithmatex">\(i\)</span> is connected with <span class="arithmatex">\(j\)</span> by an edge, and <span class="arithmatex">\(0\)</span> is they are not connected by an edge.
+The following algorithm works also in the case of multiple edges:
+if some pair of vertices <span class="arithmatex">\((i, j)\)</span> is connected with <span class="arithmatex">\(m\)</span> edges, then we can record this in the adjacency matrix by setting <span class="arithmatex">\(G[i][j] = m\)</span>.
+Also the algorithm works if the graph contains loops (a loop is an edge that connect a vertex with itself).</p>
+<p>It is obvious that the constructed adjacency matrix is the answer to the problem for the case <span class="arithmatex">\(k = 1\)</span>.
+It contains the number of paths of length <span class="arithmatex">\(1\)</span> between each pair of vertices.</p>
+<p>We will build the solution iteratively:
+Let's assume we know the answer for some <span class="arithmatex">\(k\)</span>.
+Here we describe a method how we can construct the answer for <span class="arithmatex">\(k + 1\)</span>.
+Denote by <span class="arithmatex">\(C_k\)</span> the matrix for the case <span class="arithmatex">\(k\)</span>, and by <span class="arithmatex">\(C_{k+1}\)</span> the matrix we want to construct.
+With the following formula we can compute every entry of <span class="arithmatex">\(C_{k+1}\)</span>:</p>
+<div class="arithmatex">\[C_{k+1}[i][j] = \sum_{p = 1}^{n} C_k[i][p] \cdot G[p][j]\]</div>
+<p>It is easy to see that the formula computes nothing other than the product of the matrices <span class="arithmatex">\(C_k\)</span> and <span class="arithmatex">\(G\)</span>:</p>
+<div class="arithmatex">\[C_{k+1} = C_k \cdot G\]</div>
+<p>Thus the solution of the problem can be represented as follows:</p>
+<div class="arithmatex">\[C_k = \underbrace{G \cdot G \cdots G}_{k \text{ times}} = G^k\]</div>
+<p>It remains to note that the matrix products can be raised to a high power efficiently using <a href="../algebra/binary-exp.html">Binary exponentiation</a>.
+This gives a solution with <span class="arithmatex">\(O(n^3 \log k)\)</span> complexity.</p>
+<h2 id="shortest-paths-of-a-fixed-length">Shortest paths of a fixed length<a class="headerlink" href="#shortest-paths-of-a-fixed-length" title="Permanent link">&para;</a></h2>
+<p>We are given a directed weighted graph <span class="arithmatex">\(G\)</span> with <span class="arithmatex">\(n\)</span> vertices and an integer <span class="arithmatex">\(k\)</span>.
+For each pair of vertices <span class="arithmatex">\((i, j)\)</span> we have to find the length of the shortest path between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> that consists of exactly <span class="arithmatex">\(k\)</span> edges.</p>
+<p>We assume that the graph is specified by an adjacency matrix, i.e. via the matrix <span class="arithmatex">\(G[][]\)</span> of size <span class="arithmatex">\(n \times n\)</span> where each element <span class="arithmatex">\(G[i][j]\)</span> contains the length of the edges from the vertex <span class="arithmatex">\(i\)</span> to the vertex <span class="arithmatex">\(j\)</span>.
+If there is no edge between two vertices, then the corresponding element of the matrix will be assigned to infinity <span class="arithmatex">\(\infty\)</span>.</p>
+<p>It is obvious that in this form the adjacency matrix is the answer to the problem for <span class="arithmatex">\(k = 1\)</span>.
+It contains the lengths of shortest paths between each pair of vertices, or <span class="arithmatex">\(\infty\)</span> if a path consisting of one edge doesn't exist.</p>
+<p>Again we can build the solution to the problem iteratively:
+Let's assume we know the answer for some <span class="arithmatex">\(k\)</span>.
+We show how we can compute the answer for <span class="arithmatex">\(k+1\)</span>.
+Let us denote <span class="arithmatex">\(L_k\)</span> the matrix for <span class="arithmatex">\(k\)</span> and <span class="arithmatex">\(L_{k+1}\)</span> the matrix we want to build.
+Then the following formula computes each entry of <span class="arithmatex">\(L_{k+1}\)</span>:</p>
+<div class="arithmatex">\[L_{k+1}[i][j] = \min_{p = 1 \ldots n} \left(L_k[i][p] + G[p][j]\right)\]</div>
+<p>When looking closer at this formula, we can draw an analogy with the matrix multiplication:
+in fact the matrix <span class="arithmatex">\(L_k\)</span> is multiplied by the matrix <span class="arithmatex">\(G\)</span>, the only difference is that instead in the multiplication operation we take the minimum instead of the sum, and the sum instead of the multiplication as the inner operation.</p>
+<div class="arithmatex">\[L_{k+1} = L_k \odot G,\]</div>
+<p>where the operation <span class="arithmatex">\(\odot\)</span> is defined as follows:</p>
+<div class="arithmatex">\[A \odot B = C~~\Longleftrightarrow~~C_{i j} = \min_{p = 1 \ldots n}\left(A_{i p} + B_{p j}\right)\]</div>
+<p>Thus the solution of the task can be represented using the modified multiplication:</p>
+<div class="arithmatex">\[L_k = \underbrace{G \odot \ldots \odot G}_{k~\text{times}} = G^{\odot k}\]</div>
+<p>It remains to note that we also can compute this exponentiation efficiently with <a href="../algebra/binary-exp.html">Binary exponentiation</a>, because the modified multiplication is obviously associative.
+So also this solution has <span class="arithmatex">\(O(n^3 \log k)\)</span> complexity.</p>
+<h2 id="generalization-of-the-problems-for-paths-with-length-up-to-k">Generalization of the problems for paths with length up to <span class="arithmatex">\(k\)</span><a class="headerlink" href="#generalization-of-the-problems-for-paths-with-length-up-to-k" title="Permanent link">&para;</a></h2>
+<p>The above solutions solve the problems for a fixed <span class="arithmatex">\(k\)</span>.
+However the solutions can be adapted for solving problems for which the paths are allowed to contain no more than <span class="arithmatex">\(k\)</span> edges.</p>
+<p>This can be done by slightly modifying the input graph.</p>
+<p>We duplicate each vertex:
+for each vertex <span class="arithmatex">\(v\)</span> we create one more vertex <span class="arithmatex">\(v'\)</span> and add the edge <span class="arithmatex">\((v, v')\)</span> and the loop <span class="arithmatex">\((v', v')\)</span>.
+The number of paths between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> with at most <span class="arithmatex">\(k\)</span> edges is the same number as the number of paths between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j'\)</span> with exactly <span class="arithmatex">\(k + 1\)</span> edges, since there is a bijection that maps every path <span class="arithmatex">\([p_0 = i,~p_1,~\ldots,~p_{m-1},~p_m = j]\)</span> of length <span class="arithmatex">\(m \le k\)</span> to the path <span class="arithmatex">\([p_0 = i,~p_1,~\ldots,~p_{m-1},~p_m = j, j', \ldots, j']\)</span> of length <span class="arithmatex">\(k + 1\)</span>.</p>
+<p>The same trick can be applied to compute the shortest paths with at most <span class="arithmatex">\(k\)</span> edges.
+We again duplicate each vertex and add the two mentioned edges with weight <span class="arithmatex">\(0\)</span>.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/fixed_length_paths.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

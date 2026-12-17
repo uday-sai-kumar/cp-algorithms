@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>K-th order statistic in O(N) · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/sequences/k-th.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-sequences.html">MEX, maximum subarray, and selection</a></li></ul></div><h1 id="kth-order-statistic-in-on"><span class="arithmatex">\(K\)</span>th order statistic in <span class="arithmatex">\(O(N)\)</span><a class="headerlink" href="#kth-order-statistic-in-on" title="Permanent link">&para;</a></h1>
+<p>Given an array <span class="arithmatex">\(A\)</span> of size <span class="arithmatex">\(N\)</span> and a number <span class="arithmatex">\(K\)</span>. The problem is to find <span class="arithmatex">\(K\)</span>-th largest number in the array, i.e., <span class="arithmatex">\(K\)</span>-th order statistic.</p>
+<p>The basic idea - to use the idea of quick sort algorithm. Actually, the algorithm is simple, it is more difficult to prove that it runs in an average of <span class="arithmatex">\(O(N)\)</span>, in contrast to the quick sort.</p>
+<h2 id="implementation-not-recursive">Implementation (not recursive)<a class="headerlink" href="#implementation-not-recursive" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">template &lt;class T&gt;
+T order_statistics (std::vector&lt;T&gt; a, unsigned n, unsigned k)
+{
+    using std::swap;
+    for (unsigned l=1, r=n; ; )
+    {
+        if (r &lt;= l+1)
+        {
+            // the current part size is either 1 or 2, so it is easy to find the answer
+            if (r == l+1 &amp;&amp; a[r] &lt; a[l])
+                swap (a[l], a[r]);
+            return a[k];
+        }
+
+        // ordering a[l], a[l+1], a[r]
+        unsigned mid = (l + r) &gt;&gt; 1;
+        swap (a[mid], a[l+1]);
+        if (a[l] &gt; a[r])
+            swap (a[l], a[r]);
+        if (a[l+1] &gt; a[r])
+            swap (a[l+1], a[r]);
+        if (a[l] &gt; a[l+1])
+            swap (a[l], a[l+1]);
+
+        // performing division
+        // barrier is a[l + 1], i.e. median among a[l], a[l + 1], a[r]
+        unsigned
+            i = l+1,
+            j = r;
+        const T
+            cur = a[l+1];
+        for (;;)
+        {
+            while (a[++i] &lt; cur) ;
+            while (a[--j] &gt; cur) ;
+            if (i &gt; j)
+                break;
+            swap (a[i], a[j]);
+        }
+
+        // inserting the barrier
+        a[l+1] = a[j];
+        a[j] = cur;
+
+        // we continue to work in that part, which must contain the required element
+        if (j &gt;= k)
+            r = j-1;
+        if (j &lt;= k)
+            l = i;
+    }
+}</code></pre>
+<h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The randomized algorithm above is named <a href="https://en.wikipedia.org/wiki/Quickselect">quickselect</a>. You should do random shuffle on <span class="arithmatex">\(A\)</span> before calling it or use a random element as a barrier for it to run properly. There are also deterministic algorithms that solve the specified problem in linear time, such as <a href="https://en.wikipedia.org/wiki/Median_of_medians">median of medians</a>.</li>
+<li><a href="https://en.cppreference.com/w/cpp/algorithm/nth_element">std::nth_element</a> solves this in C++ but gcc's implementation runs in worst case <span class="arithmatex">\(O(n \log n )\)</span> time.</li>
+<li>Finding <span class="arithmatex">\(K\)</span> smallest elements can be reduced to finding <span class="arithmatex">\(K\)</span>-th element with a linear overhead, as they're exactly the elements that are smaller than <span class="arithmatex">\(K\)</span>-th.</li>
+</ul>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://leetcode.com/problems/kth-largest-element-in-an-array/description/">Leetcode: Kth Largest Element in an Array</a></li>
+<li><a href="https://www.codechef.com/problems/CD1IT1">CODECHEF: Median</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/sequences/k-th.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

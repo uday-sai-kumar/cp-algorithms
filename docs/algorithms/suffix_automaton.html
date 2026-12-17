@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Suffix automaton · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#string-processing">String Processing</a></p>
+<h1>Suffix automaton</h1><p>Compress substrings into states with suffix links and cloned transitions.</p>
+<dl><dt>Input and behavior</dt><dd>Alphabet is lowercase ASCII. Empty lookup is present; the distinct count excludes the empty string.</dd>
+<dt>Complexity</dt><dd>O(26n) build time and space, O(m) membership, O(n) distinct substring count.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/suffix_automaton.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;array&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string_view&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+class SuffixAutomaton {
+    static constexpr auto absent_ = std::numeric_limits&lt;std::size_t&gt;::max();
+
+    struct State {
+        State() { next.fill(absent_); }
+        std::array&lt;std::size_t, 26&gt; next;
+        std::size_t length = 0, link = absent_;
+    };
+
+public:
+    explicit SuffixAutomaton(std::string_view text) {
+        for (char c : text) add(letter(c));
+    }
+
+    bool contains(std::string_view word) const {
+        std::size_t state = 0;
+        for (char c : word) {
+            state = states_[state].next[letter(c)];
+            if (state == absent_) return false;
+        }
+        return true;
+    }
+
+    std::uint64_t distinct_substring_count() const {
+        std::uint64_t count = 0;
+        for (std::size_t i = 1; i &lt; states_.size(); ++i) {
+            const auto added = states_[i].length - states_[states_[i].link].length;
+            if (added &gt; std::numeric_limits&lt;std::uint64_t&gt;::max() - count) {
+                throw std::overflow_error("substring count exceeds uint64");
+            }
+            count += added;
+        }
+        return count;
+    }
+
+private:
+    static std::size_t letter(char value) {
+        if (value &lt; 'a' || value &gt; 'z') throw std::invalid_argument("expected a-z");
+        return static_cast&lt;std::size_t&gt;(value - 'a');
+    }
+
+    void add(std::size_t symbol) {
+        const auto current = states_.size();
+        states_.emplace_back();
+        states_[current].length = states_[last_].length + 1;
+        auto predecessor = last_;
+        while (predecessor != absent_ &amp;&amp; states_[predecessor].next[symbol] == absent_) {
+            states_[predecessor].next[symbol] = current;
+            predecessor = states_[predecessor].link;
+        }
+        if (predecessor == absent_) {
+            states_[current].link = 0;
+        } else {
+            const auto target = states_[predecessor].next[symbol];
+            if (states_[predecessor].length + 1 == states_[target].length) {
+                states_[current].link = target;
+            } else {
+                const auto clone = states_.size();
+                auto shortened = states_[target];
+                shortened.length = states_[predecessor].length + 1;
+                states_.push_back(std::move(shortened));
+                while (predecessor != absent_ &amp;&amp; states_[predecessor].next[symbol] == target) {
+                    states_[predecessor].next[symbol] = clone;
+                    predecessor = states_[predecessor].link;
+                }
+                states_[current].link = states_[target].link = clone;
+            }
+        }
+        last_ = current;
+    }
+
+    std::vector&lt;State&gt; states_{1};
+    std::size_t last_ = 0;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/suffix_automaton.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Substring recognition and distinct substring counts over lowercase ASCII."""
+
+
+def _letter(char: str) -&gt; int:
+    code = ord(char) - ord("a")
+    if not 0 &lt;= code &lt; 26:
+        raise ValueError("expected a-z")
+    return code
+
+
+class _State:
+    def __init__(self, length: int = 0) -&gt; None:
+        self.next = [-1] * 26
+        self.link = -1
+        self.length = length
+
+
+class SuffixAutomaton:
+    def __init__(self, text: str) -&gt; None:
+        self._states = [_State()]
+        self._last = 0
+        for char in text:
+            self._add(_letter(char))
+
+    def _add(self, letter: int) -&gt; None:
+        states = self._states
+        current = len(states)
+        new = _State(states[self._last].length + 1)
+        states.append(new)
+        predecessor = self._last
+        while predecessor &gt;= 0 and states[predecessor].next[letter] &lt; 0:
+            states[predecessor].next[letter] = current
+            predecessor = states[predecessor].link
+        if predecessor &lt; 0:
+            new.link = 0
+        else:
+            target = states[predecessor].next[letter]
+            length = states[predecessor].length + 1
+            if length == states[target].length:
+                new.link = target
+            else:
+                clone = len(states)
+                shortened = _State(length)
+                shortened.next = states[target].next.copy()
+                shortened.link = states[target].link
+                states.append(shortened)
+                while predecessor &gt;= 0 and states[predecessor].next[letter] == target:
+                    states[predecessor].next[letter] = clone
+                    predecessor = states[predecessor].link
+                new.link = states[target].link = clone
+        self._last = current
+
+    def contains(self, word: str) -&gt; bool:
+        state = 0
+        for char in word:
+            state = self._states[state].next[_letter(char)]
+            if state &lt; 0:
+                return False
+        return True
+
+    def distinct_substring_count(self) -&gt; int:
+        return sum(state.length - self._states[state.link].length
+                   for state in self._states[1:])
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/string/suffix-automaton.html">Suffix Automaton</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

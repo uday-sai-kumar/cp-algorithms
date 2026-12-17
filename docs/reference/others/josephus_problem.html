@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Josephus problem · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/others/josephus_problem.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-cycles.html">Floyd cycle detection and Josephus</a></li></ul></div><h1 id="josephus-problem">Josephus Problem<a class="headerlink" href="#josephus-problem" title="Permanent link">&para;</a></h1>
+<h2 id="statement">Statement<a class="headerlink" href="#statement" title="Permanent link">&para;</a></h2>
+<p>We are given the natural numbers <span class="arithmatex">\(n\)</span> and <span class="arithmatex">\(k\)</span>.
+All natural numbers from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(n\)</span> are written in a circle. 
+First, count the <span class="arithmatex">\(k\)</span>-th number starting from the first one and delete it.
+Then <span class="arithmatex">\(k\)</span> numbers are counted starting from the next one and the <span class="arithmatex">\(k\)</span>-th one is removed again, and so on.
+The process stops when one number remains.
+It is required to find the last number.</p>
+<p>This task was set by <strong>Flavius Josephus</strong> in the 1st century (though in a somewhat narrower formulation: for <span class="arithmatex">\(k = 2\)</span>).</p>
+<p>This problem can be solved by modeling the procedure.
+Brute force modeling will work <span class="arithmatex">\(O(n^{2})\)</span>. Using a <a href="../data_structures/segment_tree.html">Segment Tree</a>, we can improve it to <span class="arithmatex">\(O(n \log n)\)</span>.
+We want something better though.</p>
+<h2 id="modeling-a-on-solution">Modeling a <span class="arithmatex">\(O(n)\)</span> solution<a class="headerlink" href="#modeling-a-on-solution" title="Permanent link">&para;</a></h2>
+<p>We will try to find a pattern expressing the answer for the problem <span class="arithmatex">\(J_{n, k}\)</span> through the solution of the previous problems.</p>
+<p>Using brute force modeling we can construct a table of values, for example, the following:</p>
+<div class="arithmatex">\[\begin{array}{ccccccccccc}
+n\setminus k &amp; 1 &amp; 2 &amp; 3 &amp; 4 &amp; 5 &amp; 6 &amp; 7 &amp; 8 &amp; 9 &amp; 10 \\
+1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 \\
+2 &amp; 2 &amp; 1 &amp; 2 &amp; 1 &amp; 2 &amp; 1 &amp; 2 &amp; 1 &amp; 2 &amp; 1 \\
+3 &amp; 3 &amp; 3 &amp; 2 &amp; 2 &amp; 1 &amp; 1 &amp; 3 &amp; 3 &amp; 2 &amp; 2 \\
+4 &amp; 4 &amp; 1 &amp; 1 &amp; 2 &amp; 2 &amp; 3 &amp; 2 &amp; 3 &amp; 3 &amp; 4 \\
+5 &amp; 5 &amp; 3 &amp; 4 &amp; 1 &amp; 2 &amp; 4 &amp; 4 &amp; 1 &amp; 2 &amp; 4 \\
+6 &amp; 6 &amp; 5 &amp; 1 &amp; 5 &amp; 1 &amp; 4 &amp; 5 &amp; 3 &amp; 5 &amp; 2 \\
+7 &amp; 7 &amp; 7 &amp; 4 &amp; 2 &amp; 6 &amp; 3 &amp; 5 &amp; 4 &amp; 7 &amp; 5 \\
+8 &amp; 8 &amp; 1 &amp; 7 &amp; 6 &amp; 3 &amp; 1 &amp; 4 &amp; 4 &amp; 8 &amp; 7 \\
+9 &amp; 9 &amp; 3 &amp; 1 &amp; 1 &amp; 8 &amp; 7 &amp; 2 &amp; 3 &amp; 8 &amp; 8 \\
+10 &amp; 10 &amp; 5 &amp; 4 &amp; 5 &amp; 3 &amp; 3 &amp; 9 &amp; 1 &amp; 7 &amp; 8 \\
+\end{array}\]</div>
+<p>And here we can clearly see the following <strong>pattern</strong>:</p>
+<div class="arithmatex">\[J_{n,k} = \left( (J_{n-1,k} + k - 1) \bmod n \right) + 1\]</div>
+<div class="arithmatex">\[J_{1,k} = 1\]</div>
+<p>Here, 1-indexing makes for a somewhat messy formula; if you instead number the positions from 0, you get a very elegant formula:</p>
+<div class="arithmatex">\[J_{n,k} = (J_{n-1,k} + k) \bmod n\]</div>
+<p>So, we found a solution to the problem of Josephus, working in <span class="arithmatex">\(O(n)\)</span> operations.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Simple <strong>recursive implementation</strong> (in 1-indexing)</p>
+<pre class="highlight"><code class="language-cpp">int josephus(int n, int k) {
+    return n &gt; 1 ? (josephus(n-1, k) + k - 1) % n + 1 : 1;
+}</code></pre>
+<p><strong>Non-recursive form</strong> :</p>
+<pre class="highlight"><code class="language-cpp">int josephus(int n, int k) {
+    int res = 0;
+    for (int i = 1; i &lt;= n; ++i)
+      res = (res + k) % i;
+    return res + 1;
+}</code></pre>
+<p>This formula can also be found analytically.
+Again here we assume 0-indexing.
+After we delete the first number, we have <span class="arithmatex">\(n-1\)</span> numbers left.
+When we repeat the procedure, we will start with the number that had originally the index <span class="arithmatex">\(k \bmod n\)</span>.
+<span class="arithmatex">\(J_{n-1, k}\)</span> would be the answer for the remaining circle, if we start counting at <span class="arithmatex">\(0\)</span>, but because we actually start with <span class="arithmatex">\(k\)</span> we have <span class="arithmatex">\(J_{n, k} = (J_{n-1,k} + k) \ \bmod n\)</span>.</p>
+<h2 id="modeling-a-ok-log-n-solution">Modeling a <span class="arithmatex">\(O(k \log n)\)</span> solution<a class="headerlink" href="#modeling-a-ok-log-n-solution" title="Permanent link">&para;</a></h2>
+<p>For relatively small <span class="arithmatex">\(k\)</span> we can come up with a better solution than the above recursive solution in <span class="arithmatex">\(O(n)\)</span>.
+If <span class="arithmatex">\(k\)</span> is a lot smaller than <span class="arithmatex">\(n\)</span>, then we can delete multiple numbers (<span class="arithmatex">\(\lfloor \frac{n}{k} \rfloor\)</span>) in one run without looping over.
+Afterwards we have <span class="arithmatex">\(n - \lfloor \frac{n}{k} \rfloor\)</span> numbers left, and we start with the <span class="arithmatex">\((\lfloor \frac{n}{k} \rfloor \cdot k)\)</span>-th number.
+So we have to shift by that many.
+We can notice that <span class="arithmatex">\(\lfloor \frac{n}{k} \rfloor \cdot k\)</span> is simply <span class="arithmatex">\(-n \bmod k\)</span>.
+And because we removed every <span class="arithmatex">\(k\)</span>-th number, we have to add the number of numbers that we removed before the result index.
+Which we can compute by dividing the result index by <span class="arithmatex">\(k - 1\)</span>.</p>
+<p>Also, we need to handle the case when <span class="arithmatex">\(n\)</span> becomes less than <span class="arithmatex">\(k\)</span>. In this case, the above optimization would cause an infinite loop.</p>
+<p><strong>Implementation</strong> (for convenience in 0-indexing):</p>
+<pre class="highlight"><code class="language-cpp">int josephus(int n, int k) {
+    if (n == 1)
+        return 0;
+    if (k == 1)
+        return n-1;
+    if (k &gt; n)
+        return (josephus(n-1, k) + k) % n;
+    int cnt = n / k;
+    int res = josephus(n - cnt, k);
+    res -= n % k;
+    if (res &lt; 0)
+        res += n;
+    else
+        res += res / (k - 1);
+    return res;
+}</code></pre>
+<p>Let us estimate the <strong>complexity</strong> of this algorithm. Immediately note that the case <span class="arithmatex">\(n &lt; k\)</span> is analyzed by the old solution, which will work in this case for <span class="arithmatex">\(O(k)\)</span>. Now consider the algorithm itself. In fact, after every iteration, instead of <span class="arithmatex">\(n\)</span> numbers, we are left with <span class="arithmatex">\(n \left( 1 - \frac{1}{k} \right)\)</span> numbers, so the total number of iterations <span class="arithmatex">\(x\)</span> of the algorithm can be found roughly from the following equation:</p>
+<div class="arithmatex">\[ n \left(1 - \frac{1}{k} \right) ^ x = 1, \]</div>
+<p>on taking logarithm on both sides, we obtain:</p>
+<div class="arithmatex">\[\ln n + x \ln \left(1 - \frac{1}{k} \right) = 0,$$ 
+$$x = - \frac{\ln n}{\ln \left(1 - \frac{1}{k} \right)},\]</div>
+<p>using the decomposition of the logarithm into Taylor series, we obtain an approximate estimate:</p>
+<div class="arithmatex">\[x \approx k \ln n\]</div>
+<p>Thus, the complexity of the algorithm is actually <span class="arithmatex">\(O (k \log n)\)</span>.</p>
+<h2 id="analytical-solution-for-k-2">Analytical solution for <span class="arithmatex">\(k = 2\)</span><a class="headerlink" href="#analytical-solution-for-k-2" title="Permanent link">&para;</a></h2>
+<p>In this particular case (in which this task was set by Josephus Flavius) the problem is solved much easier.</p>
+<p>In the case of even <span class="arithmatex">\(n\)</span> we get that all even numbers will be crossed out, and then there will be a problem remaining for <span class="arithmatex">\(\frac{n}{2}\)</span>, then the answer for <span class="arithmatex">\(n\)</span> will be obtained from the answer for <span class="arithmatex">\(\frac{n}{2}\)</span> by multiplying by two and subtracting one (by shifting positions):</p>
+<div class="arithmatex">\[ J_{2n, 2} = 2 J_{n, 2} - 1 \]</div>
+<p>Similarly, in the case of an odd <span class="arithmatex">\(n\)</span>, all even numbers will be crossed out, then the first number, and the problem for <span class="arithmatex">\(\frac{n-1}{2}\)</span> will remain, and taking into account the shift of positions, we obtain the second formula:</p>
+<div class="arithmatex">\[J_{2n+1,2} = 2 J_{n, 2} + 1 \]</div>
+<p>We can use this recurrent dependency directly in our implementation. This pattern can be translated into another form: <span class="arithmatex">\(J_{n, 2}\)</span> represents a sequence of all odd numbers, "restarting" from one whenever <span class="arithmatex">\(n\)</span> turns out to be a power of two. This can be written as a single formula:</p>
+<div class="arithmatex">\[J_{n, 2} = 1 + 2 \left(n-2^{\lfloor \log_2 n \rfloor} \right)\]</div>
+<h2 id="analytical-solution-for-k-2_1">Analytical solution for <span class="arithmatex">\(k &gt; 2\)</span><a class="headerlink" href="#analytical-solution-for-k-2_1" title="Permanent link">&para;</a></h2>
+<p>Despite the simple form of the problem and a large number of articles on this and related problems, a simple analytical representation of the solution of Josephus' problem has not yet been found. For small <span class="arithmatex">\(k\)</span>, some formulas are derived, but apparently they are all difficult to apply in practice (for example, see Halbeisen, Hungerbuhler "The Josephus Problem" and Odlyzko, Wilf "Functional iteration and the Josephus problem").</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/others/josephus_problem.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

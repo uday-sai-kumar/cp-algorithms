@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Binomial, Catalan and factorial valuations · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#combinatorics">Combinatorics</a></p>
+<h1>Binomial, Catalan and factorial valuations</h1><p>Compute exact counts, prime powers in factorials, and repeated binomial queries modulo a prime.</p>
+<dl><dt>Input and behavior</dt><dd>Nonnegative arguments. Exact C++ results are checked uint64_t. Prime table requires its limit below the prime. Prime validation is deterministic for unsigned 64-bit primes.</dd>
+<dt>Complexity</dt><dd>O(min(k,n−k)) product steps for a binomial or O(n) for a Catalan number. Prime table O(limit) products to build and O(1) per query. Valuation uses O(log_p n) divisions after prime validation.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/combinatorial_counts.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "divisors.hpp"
+#include "euclid.hpp"
+#include "primality.hpp"
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+inline std::uint64_t binomial(std::uint64_t n, std::uint64_t k) {
+    if (k &gt; n) return 0;
+    k = std::min(k, n - k);
+    std::uint64_t result = 1;
+    for (std::uint64_t i = 1; i &lt;= k; ++i) {
+        const auto numerator = n - k + i;
+        const auto common = gcd_euclid(numerator, i);
+        result = math_detail::checked_product(result / (i / common),
+                                               numerator / common);
+    }
+    return result;
+}
+
+inline std::uint64_t catalan(std::uint64_t n) {
+    std::uint64_t result = 1;
+    for (std::uint64_t i = 0; i &lt; n; ++i) {
+        // C_(i+1) = C_i * (4*i+2)/(i+2). The result overflows before i=37.
+        const auto numerator = 4 * i + 2;
+        const auto denominator = i + 2;
+        const auto common = gcd_euclid(numerator, denominator);
+        result = math_detail::checked_product(result / (denominator / common),
+                                               numerator / common);
+    }
+    return result;
+}
+
+inline std::uint64_t factorial_prime_power(std::uint64_t n, std::uint64_t prime) {
+    if (!is_prime_u64(prime)) throw std::invalid_argument("factor must be prime");
+    std::uint64_t exponent = 0;
+    while (n != 0) {
+        n /= prime;
+        exponent += n;
+    }
+    return exponent;
+}
+
+class PrimeBinomial {
+public:
+    PrimeBinomial(std::size_t limit, std::uint64_t prime) : prime_(prime) {
+        if (!is_prime_u64(prime) || limit &gt;= prime) {
+            throw std::invalid_argument("need prime modulus and limit &lt; modulus");
+        }
+        if (limit == std::numeric_limits&lt;std::size_t&gt;::max()) {
+            throw std::length_error("factorial table size overflow");
+        }
+        factorial_.resize(limit + 1, 1);
+        inverse_.resize(limit + 1);
+        for (std::size_t i = 1; i &lt;= limit; ++i) {
+            factorial_[i] = mul_mod(factorial_[i - 1], i, prime_);
+        }
+        inverse_[limit] = pow_mod(factorial_[limit], prime_ - 2, prime_);
+        for (auto i = limit; i &gt; 0; --i) {
+            inverse_[i - 1] = mul_mod(inverse_[i], i, prime_);
+        }
+    }
+
+    std::uint64_t choose(std::size_t n, std::size_t k) const {
+        if (n &gt;= factorial_.size()) throw std::out_of_range("factorial table");
+        if (k &gt; n) return 0;
+        return mul_mod(factorial_[n], mul_mod(inverse_[k], inverse_[n - k], prime_),
+                       prime_);
+    }
+
+private:
+    std::uint64_t prime_;
+    std::vector&lt;std::uint64_t&gt; factorial_, inverse_;
+};
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/combinatorial_counts.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Exact binomial and Catalan numbers, valuations, and prime factorial tables."""
+
+from .primality import is_prime_u64
+
+
+def binomial(n: int, k: int) -&gt; int:
+    if n &lt; 0 or k &lt; 0:
+        raise ValueError("binomial arguments must be nonnegative")
+    if k &gt; n:
+        return 0
+    k = min(k, n - k)
+    answer = 1
+    for i in range(1, k + 1):
+        answer = answer * (n - k + i) // i
+    return answer
+
+
+def catalan(n: int) -&gt; int:
+    if n &lt; 0:
+        raise ValueError("negative Catalan index")
+    return binomial(2 * n, n) // (n + 1)
+
+
+def factorial_prime_power(n: int, prime: int) -&gt; int:
+    if n &lt; 0 or not is_prime_u64(prime):
+        raise ValueError("need nonnegative n and unsigned 64-bit prime")
+    exponent = 0
+    while n:
+        n //= prime
+        exponent += n
+    return exponent
+
+
+class PrimeBinomial:
+    def __init__(self, limit: int, prime: int) -&gt; None:
+        if not 0 &lt;= limit &lt; prime or not is_prime_u64(prime):
+            raise ValueError("need prime modulus and 0 &lt;= limit &lt; modulus")
+        self._prime = prime
+        self._factorial = [1] * (limit + 1)
+        self._inverse = [1] * (limit + 1)
+        for i in range(1, limit + 1):
+            self._factorial[i] = self._factorial[i - 1] * i % prime
+        self._inverse[limit] = pow(self._factorial[limit], prime - 2, prime)
+        for i in range(limit, 0, -1):
+            self._inverse[i - 1] = self._inverse[i] * i % prime
+
+    def choose(self, n: int, k: int) -&gt; int:
+        if not 0 &lt;= n &lt; len(self._factorial):
+            raise IndexError("factorial table")
+        if not 0 &lt;= k &lt;= n:
+            return 0
+        return (self._factorial[n] * self._inverse[k] *
+                self._inverse[n - k]) % self._prime
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/combinatorics/binomial-coefficients.html">Binomial Coefficients</a></li><li><a href="../reference/combinatorics/catalan-numbers.html">Catalan Numbers</a></li><li><a href="../reference/algebra/factorial-divisors.html">Finding Power of Factorial Divisor</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

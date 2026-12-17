@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Enumerating submasks of a bitmask · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/all-submasks.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/subsets.html">Bit operations, Gray code and combinations</a></li></ul></div><h1 id="submask-enumeration">Submask Enumeration<a class="headerlink" href="#submask-enumeration" title="Permanent link">&para;</a></h1>
+<h2 id="enumerating-all-submasks-of-a-given-mask">Enumerating all submasks of a given mask<a class="headerlink" href="#enumerating-all-submasks-of-a-given-mask" title="Permanent link">&para;</a></h2>
+<p>Given a bitmask <span class="arithmatex">\(m\)</span>, you want to efficiently iterate through all of its submasks, that is, masks <span class="arithmatex">\(s\)</span> in which only bits that were included in mask <span class="arithmatex">\(m\)</span> are set.</p>
+<p>Consider the implementation of this algorithm, based on tricks with bit operations:</p>
+<pre class="highlight"><code class="language-cpp">int s = m;
+while (s &gt; 0) {
+ ... you can use s ...
+ s = (s-1) &amp; m;
+}</code></pre>
+<p>or, using a more compact <code>for</code> statement:</p>
+<pre class="highlight"><code class="language-cpp">for (int s=m; s; s=(s-1)&amp;m)
+ ... you can use s ...</code></pre>
+<p>In both variants of the code, the submask equal to zero will not be processed. We can either process it outside the loop, or use a less elegant design, for example:</p>
+<pre class="highlight"><code class="language-cpp">for (int s=m; ; s=(s-1)&amp;m) {
+ ... you can use s ...
+ if (s==0)  break;
+}</code></pre>
+<p>Let us examine why the above code visits all submasks of <span class="arithmatex">\(m\)</span>, without repetition, and in descending order.</p>
+<p>Suppose we have a current bitmask <span class="arithmatex">\(s\)</span>, and we want to move on to the next bitmask. By subtracting from the mask <span class="arithmatex">\(s\)</span> one unit, we will remove the rightmost set bit and all bits to the right of it will become 1. Then we remove all the "extra" one bits that are not included in the mask <span class="arithmatex">\(m\)</span> and therefore can't be a part of a submask. We do this removal by using the bitwise operation <code>(s-1) &amp; m</code>. As a result, we "cut" mask <span class="arithmatex">\(s-1\)</span> to determine the highest value that it can take, that is, the next submask after <span class="arithmatex">\(s\)</span> in descending order.</p>
+<p>Thus, this algorithm generates all submasks of this mask in descending order, performing only two operations per iteration.</p>
+<p>A special case is when <span class="arithmatex">\(s = 0\)</span>. After executing <span class="arithmatex">\(s-1\)</span> we get a mask where all bits are set (bit representation of -1), and after <code>(s-1) &amp; m</code> we will have that <span class="arithmatex">\(s\)</span> will be equal to <span class="arithmatex">\(m\)</span>. Therefore, with the mask <span class="arithmatex">\(s = 0\)</span> be careful — if the loop does not end at zero, the algorithm may enter an infinite loop.</p>
+<h2 id="iterating-through-all-masks-with-their-submasks-complexity-o3n">Iterating through all masks with their submasks. Complexity <span class="arithmatex">\(O(3^n)\)</span><a class="headerlink" href="#iterating-through-all-masks-with-their-submasks-complexity-o3n" title="Permanent link">&para;</a></h2>
+<p>In many problems, especially those that use bitmask dynamic programming, you want to iterate through all bitmasks and for each mask, iterate through all of its submasks:</p>
+<pre class="highlight"><code class="language-cpp">for (int m=0; m&lt;(1&lt;&lt;n); ++m)
+    for (int s=m; s; s=(s-1)&amp;m)
+ ... s and m ...</code></pre>
+<p>Let's prove that the inner loop will execute a total of <span class="arithmatex">\(O(3^n)\)</span> iterations.</p>
+<p><strong>First proof</strong>: Consider the <span class="arithmatex">\(i\)</span>-th bit. There are exactly three options for it:</p>
+<ol>
+<li>it is not included in the mask <span class="arithmatex">\(m\)</span> (and therefore not included in submask <span class="arithmatex">\(s\)</span>),</li>
+<li>it is included in <span class="arithmatex">\(m\)</span>, but not included in <span class="arithmatex">\(s\)</span>, or</li>
+<li>it is included in both <span class="arithmatex">\(m\)</span> and <span class="arithmatex">\(s\)</span>.</li>
+</ol>
+<p>As there are a total of <span class="arithmatex">\(n\)</span> bits, there will be <span class="arithmatex">\(3^n\)</span> different combinations.</p>
+<p><strong>Second proof</strong>: Note that if mask <span class="arithmatex">\(m\)</span> has <span class="arithmatex">\(k\)</span> enabled bits, then it will have <span class="arithmatex">\(2^k\)</span> submasks. As we have a total of <span class="arithmatex">\(\binom{n}{k}\)</span> masks with <span class="arithmatex">\(k\)</span> enabled bits (see <a href="../combinatorics/binomial-coefficients.html">binomial coefficients</a>), then the total number of combinations for all masks will be:</p>
+<div class="arithmatex">\[\sum_{k=0}^n \binom{n}{k} \cdot 2^k\]</div>
+<p>To calculate this number, note that the sum above is equal to the expansion of <span class="arithmatex">\((1+2)^n\)</span> using the binomial theorem. Therefore, we have <span class="arithmatex">\(3^n\)</span> combinations, as we wanted to prove.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://atcoder.jp/contests/abc187/tasks/abc187_f">Atcoder - Close Group</a></li>
+<li><a href="http://codeforces.com/problemset/problem/71/E">Codeforces - Nuclear Fusion</a></li>
+<li><a href="http://codeforces.com/problemset/problem/599/E">Codeforces - Sandy and Nuts</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=4185">Uva 1439 - Exclusive Access 2</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2925">UVa 11825 - Hackers' Crackdown</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/all-submasks.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

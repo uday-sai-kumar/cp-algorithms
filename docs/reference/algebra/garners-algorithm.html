@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Garner&#x27;s Algorithm · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/garners-algorithm.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/garner.html">Garner mixed-radix reconstruction</a></li></ul></div><h1 id="garners-algorithm">Garner's algorithm<a class="headerlink" href="#garners-algorithm" title="Permanent link">&para;</a></h1>
+<p>A consequence of the <a href="chinese-remainder-theorem.html">Chinese Remainder Theorem</a> is, that we can represent big numbers using an array of small integers.
+For example, let <span class="arithmatex">\(p\)</span> be the product of the first <span class="arithmatex">\(1000\)</span> primes. <span class="arithmatex">\(p\)</span> has around <span class="arithmatex">\(3000\)</span> digits.</p>
+<p>Any number <span class="arithmatex">\(a\)</span> less than <span class="arithmatex">\(p\)</span> can be represented as an array  <span class="arithmatex">\(a_1, \ldots, a_k\)</span>, where <span class="arithmatex">\(a_i \equiv a \pmod{p_i}\)</span>.
+But to do this we obviously need to know how to get back the number <span class="arithmatex">\(a\)</span> from its representation.
+One way is discussed in the article about the Chinese Remainder Theorem.</p>
+<p>In this article we discuss an alternative, Garner's Algorithm, which can also be used for this purpose.</p>
+<h2 id="mixed-radix-representation">Mixed Radix Representation<a class="headerlink" href="#mixed-radix-representation" title="Permanent link">&para;</a></h2>
+<p>We can represent the number <span class="arithmatex">\(a\)</span> in the <strong>mixed radix</strong> representation:</p>
+<div class="arithmatex">\[a = x_1 + x_2 p_1 + x_3 p_1 p_2 + \ldots + x_k p_1 \cdots p_{k-1} \text{ with }x_i \in [0, p_i)\]</div>
+<p>A mixed radix representation is a positional numeral system, that's a generalization of the typical number systems, like the binary numeral system or the decimal numeral system.
+For instance, the decimal numeral system is a positional numeral system with the radix (or base) 10.
+Every number is represented as a string of digits <span class="arithmatex">\(d_1 d_2 d_3 \dots d_n\)</span> between <span class="arithmatex">\(0\)</span> and <span class="arithmatex">\(9\)</span>. For example, the string <span class="arithmatex">\(415\)</span> represents the number <span class="arithmatex">\(4 \cdot 10^2 + 1 \cdot 10^1 + 5 \cdot 10^0\)</span>.
+In general the string of digits <span class="arithmatex">\(d_1 d_2 d_3 \dots d_n\)</span> represents the number <span class="arithmatex">\(d_1 b^{n-1} + d_2 b^{n-2} + \cdots + d_n b^0\)</span> in the positional numeral system with radix <span class="arithmatex">\(b\)</span>.</p>
+<p>In a mixed radix system, we don't have one radix any more. The base varies from position to position.</p>
+<h2 id="garners-algorithm_1">Garner's algorithm<a class="headerlink" href="#garners-algorithm_1" title="Permanent link">&para;</a></h2>
+<p>Garner's algorithm computes the digits <span class="arithmatex">\(x_1, \ldots, x_k\)</span>.
+Notice, that the digits are relatively small.
+The digit <span class="arithmatex">\(x_i\)</span> is an integer between <span class="arithmatex">\(0\)</span> and <span class="arithmatex">\(p_i - 1\)</span>.</p>
+<p>Let <span class="arithmatex">\(r_{ij}\)</span> denote the inverse of <span class="arithmatex">\(p_i\)</span> modulo <span class="arithmatex">\(p_j\)</span></p>
+<div class="arithmatex">\[r_{ij} = (p_i)^{-1} \pmod{p_j}\]</div>
+<p>which can be found using the algorithm described in <a href="module-inverse.html">Modular Inverse</a>.</p>
+<p>Substituting <span class="arithmatex">\(a\)</span> from the mixed radix representation into the first congruence equation we obtain</p>
+<div class="arithmatex">\[a_1 \equiv x_1 \pmod{p_1}.\]</div>
+<p>Substituting into the second equation yields</p>
+<div class="arithmatex">\[a_2 \equiv x_1 + x_2 p_1 \pmod{p_2},\]</div>
+<p>which can be rewritten by subtracting <span class="arithmatex">\(x_1\)</span> and dividing by <span class="arithmatex">\(p_1\)</span> to get</p>
+<div class="arithmatex">\[\begin{array}{rclr}
+    a_2 - x_1 &amp;\equiv&amp; x_2 p_1 &amp;\pmod{p_2} \\
+    (a_2 - x_1) r_{12} &amp;\equiv&amp; x_2 &amp;\pmod{p_2} \\
+    x_2 &amp;\equiv&amp; (a_2 - x_1) r_{12} &amp;\pmod{p_2}
+\end{array}\]</div>
+<p>Similarly we get that</p>
+<div class="arithmatex">\[x_3 \equiv ((a_3 - x_1) r_{13} - x_2) r_{23} \pmod{p_3}.\]</div>
+<p>Now, we can clearly see an emerging pattern, which can be expressed by the following code:</p>
+<pre class="highlight"><code class="language-cpp">for (int i = 0; i &lt; k; ++i) {
+    x[i] = a[i];
+    for (int j = 0; j &lt; i; ++j) {
+        x[i] = r[j][i] * (x[i] - x[j]);
+
+        x[i] = x[i] % p[i];
+        if (x[i] &lt; 0)
+            x[i] += p[i];
+    }
+}</code></pre>
+<p>So we learned how to calculate digits <span class="arithmatex">\(x_i\)</span> in <span class="arithmatex">\(O(k^2)\)</span> time. The number <span class="arithmatex">\(a\)</span> can now be calculated using the previously mentioned formula</p>
+<div class="arithmatex">\[a = x_1 + x_2 \cdot p_1 + x_3 \cdot p_1 \cdot p_2 + \ldots + x_k \cdot p_1 \cdots p_{k-1}\]</div>
+<p>It is worth noting that in practice, we almost probably need to compute the answer <span class="arithmatex">\(a\)</span> using <a href="big-integer.html">Arbitrary-Precision Arithmetic</a>, but the digits <span class="arithmatex">\(x_i\)</span> (because they are small) can usually be calculated using built-in types, and therefore Garner's algorithm is very efficient.</p>
+<h2 id="implementation-of-garners-algorithm">Implementation of Garner's Algorithm<a class="headerlink" href="#implementation-of-garners-algorithm" title="Permanent link">&para;</a></h2>
+<p>It is convenient to implement this algorithm using Java, because it has built-in support for large numbers through the <code>BigInteger</code> class.</p>
+<p>Here we show an implementation that can store big numbers in the form of a set of congruence equations.
+It supports addition, subtraction and multiplication.
+And with Garner's algorithm we can convert the set of equations into the unique integer.
+In this code, we take 100 prime numbers greater than <span class="arithmatex">\(10^9\)</span>, which allows representing numbers as large as <span class="arithmatex">\(10^{900}\)</span>.</p>
+<pre class="highlight"><code class="language-java">final int SZ = 100;
+int pr[] = new int[SZ];
+int r[][] = new int[SZ][SZ];
+
+void init() {
+    for (int x = 1000 * 1000 * 1000, i = 0; i &lt; SZ; ++x)
+        if (BigInteger.valueOf(x).isProbablePrime(100))
+            pr[i++] = x;
+
+    for (int i = 0; i &lt; SZ; ++i)
+        for (int j = i + 1; j &lt; SZ; ++j)
+            r[i][j] =
+                BigInteger.valueOf(pr[i]).modInverse(BigInteger.valueOf(pr[j])).intValue();
+}
+
+class Number {
+    int a[] = new int[SZ];
+
+    public Number() {
+    }
+
+    public Number(int n) {
+        for (int i = 0; i &lt; SZ; ++i)
+            a[i] = n % pr[i];
+    }
+
+    public Number(BigInteger n) {
+        for (int i = 0; i &lt; SZ; ++i)
+            a[i] = n.mod(BigInteger.valueOf(pr[i])).intValue();
+    }
+
+    public Number add(Number n) {
+        Number result = new Number();
+        for (int i = 0; i &lt; SZ; ++i)
+            result.a[i] = (a[i] + n.a[i]) % pr[i];
+        return result;
+    }
+
+    public Number subtract(Number n) {
+        Number result = new Number();
+        for (int i = 0; i &lt; SZ; ++i)
+            result.a[i] = (a[i] - n.a[i] + pr[i]) % pr[i];
+        return result;
+    }
+
+    public Number multiply(Number n) {
+        Number result = new Number();
+        for (int i = 0; i &lt; SZ; ++i)
+            result.a[i] = (int)((a[i] * 1l * n.a[i]) % pr[i]);
+        return result;
+    }
+
+    public BigInteger bigIntegerValue(boolean can_be_negative) {
+        BigInteger result = BigInteger.ZERO, mult = BigInteger.ONE;
+        int x[] = new int[SZ];
+        for (int i = 0; i &lt; SZ; ++i) {
+            x[i] = a[i];
+            for (int j = 0; j &lt; i; ++j) {
+                long cur = (x[i] - x[j]) * 1l * r[j][i];
+                x[i] = (int)((cur % pr[i] + pr[i]) % pr[i]);
+            }
+            result = result.add(mult.multiply(BigInteger.valueOf(x[i])));
+            mult = mult.multiply(BigInteger.valueOf(pr[i]));
+        }
+
+        if (can_be_negative)
+            if (result.compareTo(mult.shiftRight(1)) &gt;= 0)
+                result = result.subtract(mult);
+
+        return result;
+    }
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/garners-algorithm.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Generating all K-combinations · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/combinatorics/generating_combinations.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/subsets.html">Bit operations, Gray code and combinations</a></li></ul></div><h1 id="generating-all-k-combinations">Generating all <span class="arithmatex">\(K\)</span>-combinations<a class="headerlink" href="#generating-all-k-combinations" title="Permanent link">&para;</a></h1>
+<p>In this article we will discuss the problem of generating all <span class="arithmatex">\(K\)</span>-combinations.
+Given the natural numbers <span class="arithmatex">\(N\)</span> and <span class="arithmatex">\(K\)</span>, and considering a set of numbers from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(N\)</span>.
+The task is to derive all <strong>subsets of size <span class="arithmatex">\(K\)</span></strong>.</p>
+<h2 id="generate-next-lexicographical-k-combination">Generate next lexicographical <span class="arithmatex">\(K\)</span>-combination<a class="headerlink" href="#generate-next-lexicographical-k-combination" title="Permanent link">&para;</a></h2>
+<p>First we will generate them in lexicographical order.
+The algorithm for this is simple. The first combination will be <span class="arithmatex">\({1, 2, ..., K}\)</span>. Now let's see how
+to find the combination that immediately follows this, lexicographically. To do so, we consider our
+current combination, and find the rightmost element that has not yet reached its highest possible value. Once
+finding this element, we increment it by <span class="arithmatex">\(1\)</span>, and assign the lowest valid value to all subsequent
+elements.</p>
+<pre class="highlight"><code class="language-cpp">bool next_combination(vector&lt;int&gt;&amp; a, int n) {
+    int k = (int)a.size();
+    for (int i = k - 1; i &gt;= 0; i--) {
+        if (a[i] &lt; n - k + i + 1) {
+            a[i]++;
+            for (int j = i + 1; j &lt; k; j++)
+                a[j] = a[j - 1] + 1;
+            return true;
+        }
+    }
+    return false;
+}</code></pre>
+<h2 id="generate-all-k-combinations-such-that-adjacent-combinations-differ-by-one-element">Generate all <span class="arithmatex">\(K\)</span>-combinations such that adjacent combinations differ by one element<a class="headerlink" href="#generate-all-k-combinations-such-that-adjacent-combinations-differ-by-one-element" title="Permanent link">&para;</a></h2>
+<p>This time we want to generate all <span class="arithmatex">\(K\)</span>-combinations in such
+an order, that adjacent combinations differ exactly by one element.</p>
+<p>This can be solved using the <a href="../algebra/gray-code.html">Gray Code</a>:
+If we assign a bitmask to each subset, then by generating and iterating over these bitmasks with Gray codes, we can obtain our answer.</p>
+<p>The task of generating <span class="arithmatex">\(K\)</span>-combinations can also be solved using Gray Codes in a different way:
+Generate Gray Codes for the numbers from <span class="arithmatex">\(0\)</span> to <span class="arithmatex">\(2^N - 1\)</span> and leave only those codes containing <span class="arithmatex">\(K\)</span> <span class="arithmatex">\(1\)</span>s.
+The surprising fact is that in the resulting sequence of <span class="arithmatex">\(K\)</span> set bits, any two neighboring masks (including the
+first and last mask - neighboring in a cyclic sense) - will differ exactly by two bits, which is our objective (remove
+a number, add a number).</p>
+<p>Let us prove this:</p>
+<p>For the proof, we recall the fact that the sequence <span class="arithmatex">\(G(N)\)</span> (representing the <span class="arithmatex">\(N\)</span><sup>th</sup> Gray Code) can 
+be obtained as follows:</p>
+<div class="arithmatex">\[G(N) = 0G(N-1) \cup 1G(N-1)^\text{R}\]</div>
+<p>That is, consider the Gray Code sequence for <span class="arithmatex">\(N-1\)</span>, and prefix <span class="arithmatex">\(0\)</span> before every term. And consider the 
+reversed Gray Code sequence for <span class="arithmatex">\(N-1\)</span> and prefix a <span class="arithmatex">\(1\)</span> before every mask, and
+concatenate these two sequences.</p>
+<p>Now we may produce our proof.</p>
+<p>First, we prove that the first and last masks differ exactly in two bits. To do this, it is sufficient to note
+that the first mask of the sequence <span class="arithmatex">\(G(N)\)</span>, will be of the form <span class="arithmatex">\(N-K\)</span> <span class="arithmatex">\(0\)</span>s, followed by <span class="arithmatex">\(K\)</span> <span class="arithmatex">\(1\)</span>s. As
+the first bit is set as <span class="arithmatex">\(0\)</span>, after which <span class="arithmatex">\((N-K-1)\)</span> <span class="arithmatex">\(0\)</span>s follow, after which <span class="arithmatex">\(K\)</span> set bits follow and the last mask will be of the form <span class="arithmatex">\(1\)</span>, then <span class="arithmatex">\((N-K)\)</span> <span class="arithmatex">\(0\)</span>s, then <span class="arithmatex">\(K-1\)</span> <span class="arithmatex">\(1\)</span>s.
+Applying the principle of mathematical induction, and using the formula for <span class="arithmatex">\(G(N)\)</span>, concludes the proof.</p>
+<p>Now our task is to show that any two adjacent codes also differ exactly in two bits, we can do this by considering our recursive equation for the generation of Gray Codes. Let us assume the content of the two halves formed by <span class="arithmatex">\(G(N-1)\)</span> is true. Now we need to prove that the new consecutive pair formed at the junction (by the concatenation of these two halves) is also valid, i.e. they differ by exactly two bits.</p>
+<p>This can be done, as we know the last mask of the first half and the first mask of the second half. The last mask of the first half would be <span class="arithmatex">\(1\)</span>, then <span class="arithmatex">\((N-K-1)\)</span> <span class="arithmatex">\(0\)</span>s, then <span class="arithmatex">\(K-1\)</span> <span class="arithmatex">\(1\)</span>s. And the first mask of the second half would be <span class="arithmatex">\(0\)</span>, then <span class="arithmatex">\((N-K-2)\)</span> <span class="arithmatex">\(0\)</span>s would follow, and then <span class="arithmatex">\(K\)</span> <span class="arithmatex">\(1\)</span>s. Thus, comparing the two masks, we find exactly two bits that differ.</p>
+<p>The following is a naive implementation working by generating all <span class="arithmatex">\(2^{n}\)</span> possible subsets, and finding subsets of size
+<span class="arithmatex">\(K\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">int gray_code (int n) {
+    return n ^ (n &gt;&gt; 1);
+}
+
+int count_bits (int n) {
+    int res = 0;
+    for (; n; n &gt;&gt;= 1)
+        res += n &amp; 1;
+    return res;
+}
+
+void all_combinations (int n, int k) {
+    for (int i = 0; i &lt; (1 &lt;&lt; n); i++) {
+        int cur = gray_code (i);
+        if (count_bits(cur) == k) {
+            for (int j = 0; j &lt; n; j++) {
+                if (cur &amp; (1 &lt;&lt; j))
+                    cout &lt;&lt; j + 1;
+            }
+            cout &lt;&lt; "\n";
+        }
+    }
+}</code></pre>
+<p>It's worth mentioning that a more efficient implementation exists that only resorts to building valid combinations and thus
+works in <span class="arithmatex">\(O\left(N \cdot \binom{N}{K}\right)\)</span> however it is recursive in nature and for smaller values of <span class="arithmatex">\(N\)</span> it probably has a larger constant
+than the previous solution.</p>
+<p>The implementation is derived from the formula:</p>
+<div class="arithmatex">\[G(N, K) = 0G(N-1, K) \cup 1G(N-1, K-1)^\text{R}\]</div>
+<p>This formula is obtained by modifying the general equation to determine the Gray code, and works by selecting the
+subsequence from appropriate elements.</p>
+<p>Its implementation is as follows:</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; ans;
+
+void gen(int n, int k, int idx, bool rev) {
+    if (k &gt; n || k &lt; 0)
+        return;
+
+    if (!n) {
+        for (int i = 0; i &lt; idx; ++i) {
+            if (ans[i])
+                cout &lt;&lt; i + 1;
+        }
+        cout &lt;&lt; "\n";
+        return;
+    }
+
+    ans[idx] = rev;
+    gen(n - 1, k - rev, idx + 1, false);
+    ans[idx] = !rev;
+    gen(n - 1, k - !rev, idx + 1, true);
+}
+
+void all_combinations(int n, int k) {
+    ans.resize(n);
+    gen(n, k, 0, false);
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/combinatorics/generating_combinations.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

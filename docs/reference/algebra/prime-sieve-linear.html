@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Linear Sieve · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/prime-sieve-linear.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/sieves.html">Eratosthenes and linear sieves</a></li></ul></div><h1 id="linear-sieve">Linear Sieve<a class="headerlink" href="#linear-sieve" title="Permanent link">&para;</a></h1>
+<p>Given a number <span class="arithmatex">\(n\)</span>, find all prime numbers in a segment <span class="arithmatex">\([2;n]\)</span>.</p>
+<p>The standard way of solving a task is to use <a href="sieve-of-eratosthenes.html">the sieve of Eratosthenes</a>. This algorithm is very simple, but it has runtime <span class="arithmatex">\(O(n \log \log n)\)</span>.</p>
+<p>Although there are a lot of known algorithms with sublinear runtime (i.e. <span class="arithmatex">\(o(n)\)</span>), the algorithm described below is interesting by its simplicity: it isn't any more complex than the classic sieve of Eratosthenes.</p>
+<p>Besides, the algorithm given here calculates <strong>factorizations of all numbers</strong> in the segment <span class="arithmatex">\([2; n]\)</span> as a side effect, and that can be helpful in many practical applications.</p>
+<p>The weakness of the given algorithm is in using more memory than the classic sieve of Eratosthenes': it requires an array of <span class="arithmatex">\(n\)</span> numbers, while for the classic sieve of Eratosthenes it is enough to have <span class="arithmatex">\(n\)</span> bits of memory (which is 32 times less).</p>
+<p>Thus, it makes sense to use the described algorithm only until for numbers of order <span class="arithmatex">\(10^7\)</span> and not greater.</p>
+<p>The algorithm is due to Paul Pritchard. It is a variant of Algorithm 3.3 in (Pritchard, 1987: see references in the end of the article).</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Our goal is to calculate <strong>minimum prime factor</strong> <span class="arithmatex">\(lp [i]\)</span> for every number <span class="arithmatex">\(i\)</span> in the segment <span class="arithmatex">\([2; n]\)</span>.</p>
+<p>Besides, we need to store the list of all the found prime numbers - let's call it <span class="arithmatex">\(pr []\)</span>.</p>
+<p>We'll initialize the values <span class="arithmatex">\(lp [i]\)</span> with zeros, which means that we assume all numbers are prime. During the algorithm execution this array will be filled gradually.</p>
+<p>Now we'll go through the numbers from 2 to <span class="arithmatex">\(n\)</span>. We have two cases for the current number <span class="arithmatex">\(i\)</span>:</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(lp[i] = 0\)</span> - that means that <span class="arithmatex">\(i\)</span> is prime, i.e. we haven't found any smaller factors for it.<br>
+  Hence, we assign <span class="arithmatex">\(lp [i] = i\)</span> and add <span class="arithmatex">\(i\)</span> to the end of the list <span class="arithmatex">\(pr[]\)</span>.</p>
+</li>
+<li>
+<p><span class="arithmatex">\(lp[i] \neq 0\)</span> - that means that <span class="arithmatex">\(i\)</span> is composite, and its minimum prime factor is <span class="arithmatex">\(lp [i]\)</span>.</p>
+</li>
+</ul>
+<p>In both cases we update values of <span class="arithmatex">\(lp []\)</span> for the numbers that are divisible by <span class="arithmatex">\(i\)</span>. However, our goal is to learn to do so as to set a value <span class="arithmatex">\(lp []\)</span> at most once for every number. We can do it as follows:</p>
+<p>Let's consider numbers <span class="arithmatex">\(x_j = i \cdot p_j\)</span>, where <span class="arithmatex">\(p_j\)</span> are all prime numbers less than or equal to <span class="arithmatex">\(lp [i]\)</span> (this is why we need to store the list of all prime numbers).</p>
+<p>We'll set a new value <span class="arithmatex">\(lp [x_j] = p_j\)</span> for all numbers of this form.</p>
+<p>The proof of correctness of this algorithm and its runtime can be found after the implementation.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">const int N = 10000000;
+vector&lt;int&gt; lp(N+1);
+vector&lt;int&gt; pr;
+
+for (int i=2; i &lt;= N; ++i) {
+    if (lp[i] == 0) {
+        lp[i] = i;
+        pr.push_back(i);
+    }
+    for (int j = 0; i * pr[j] &lt;= N; ++j) {
+        lp[i * pr[j]] = pr[j];
+        if (pr[j] == lp[i]) {
+            break;
+        }
+    }
+}</code></pre>
+<h2 id="correctness-proof">Correctness Proof<a class="headerlink" href="#correctness-proof" title="Permanent link">&para;</a></h2>
+<p>We need to prove that the algorithm sets all values <span class="arithmatex">\(lp []\)</span> correctly, and that every value will be set exactly once. Hence, the algorithm will have linear runtime, since all the remaining actions of the algorithm, obviously, work for <span class="arithmatex">\(O (n)\)</span>.</p>
+<p>Notice that every number <span class="arithmatex">\(i\)</span> has exactly one representation in form:</p>
+<div class="arithmatex">\[i = lp [i] \cdot x,\]</div>
+<p>where <span class="arithmatex">\(lp [i]\)</span> is the minimal prime factor of <span class="arithmatex">\(i\)</span>, and the number <span class="arithmatex">\(x\)</span> doesn't have any prime factors less than <span class="arithmatex">\(lp [i]\)</span>, i.e.</p>
+<div class="arithmatex">\[lp [i] \le lp [x].\]</div>
+<p>Now, let's compare this with the actions of our algorithm: in fact, for every <span class="arithmatex">\(x\)</span> it goes through all prime numbers it could be multiplied by, i.e. all prime numbers up to <span class="arithmatex">\(lp [x]\)</span> inclusive, in order to get the numbers in the form given above.</p>
+<p>Hence, the algorithm will go through every composite number exactly once, setting the correct values <span class="arithmatex">\(lp []\)</span> there. Q.E.D.</p>
+<h2 id="runtime-and-memory">Runtime and Memory<a class="headerlink" href="#runtime-and-memory" title="Permanent link">&para;</a></h2>
+<p>Although the running time of <span class="arithmatex">\(O(n)\)</span> is better than <span class="arithmatex">\(O(n \log \log n)\)</span> of the classic sieve of Eratosthenes, the difference between them is not so big.
+In practice the linear sieve runs about as fast as a typical implementation of the sieve of Eratosthenes.</p>
+<p>In comparison to optimized versions of the sieve of Erathosthenes, e.g. the segmented sieve, it is much slower.</p>
+<p>Considering the memory requirements of this algorithm - an array <span class="arithmatex">\(lp []\)</span> of length <span class="arithmatex">\(n\)</span>, and an array of <span class="arithmatex">\(pr []\)</span> of length  <span class="arithmatex">\(\frac n {\ln n}\)</span>, this algorithm seems to be worse than the classic sieve in every way.</p>
+<p>However, its redeeming quality is that this algorithm calculates an array <span class="arithmatex">\(lp []\)</span>, which allows us to find factorization of any number in the segment <span class="arithmatex">\([2; n]\)</span> in the time of the size order of this factorization. Moreover, using just one extra array will allow us to avoid divisions when looking for factorization.</p>
+<p>Knowing the factorizations of all numbers is very useful for some tasks, and this algorithm is one of the few which allow to find them in linear time.</p>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Paul Pritchard, <strong>Linear Prime-Number Sieves: a Family Tree</strong>, Science of Computer Programming, vol. 9 (1987), pp.17-35.</li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/prime-sieve-linear.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

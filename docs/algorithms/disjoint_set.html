@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Disjoint set union · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#data-structures">Data Structures</a></p>
+<h1>Disjoint set union</h1><p>Merge connected components with path halving and union by size.</p>
+<dl><dt>Input and behavior</dt><dd>Vertices are integers from 0 up to but excluding the declared size.</dd>
+<dt>Complexity</dt><dd>Amortized O(alpha(n)) per find, union or size query; O(n) space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/disjoint_set.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstddef&gt;
+#include &lt;numeric&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+class DisjointSet {
+public:
+    explicit DisjointSet(std::size_t size)
+        : parent_(size), size_(size, 1), components_(size) {
+        std::iota(parent_.begin(), parent_.end(), std::size_t{0});
+    }
+
+    std::size_t find(std::size_t vertex) {
+        if (vertex &gt;= parent_.size()) throw std::out_of_range("invalid vertex");
+        while (parent_[vertex] != vertex) {
+            parent_[vertex] = parent_[parent_[vertex]];
+            vertex = parent_[vertex];
+        }
+        return vertex;
+    }
+
+    bool unite(std::size_t a, std::size_t b) {
+        a = find(a);
+        b = find(b);
+        if (a == b) return false;
+        if (size_[a] &lt; size_[b]) std::swap(a, b);
+        parent_[b] = a;
+        size_[a] += size_[b];
+        --components_;
+        return true;
+    }
+
+    std::size_t component_size(std::size_t vertex) { return size_[find(vertex)]; }
+    std::size_t components() const { return components_; }
+
+private:
+    std::vector&lt;std::size_t&gt; parent_, size_;
+    std::size_t components_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/disjoint_set.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Disjoint set union using path halving and union by size."""
+
+
+class DisjointSet:
+    def __init__(self, size: int) -&gt; None:
+        if size &lt; 0:
+            raise ValueError("negative size")
+        self._parent = list(range(size))
+        self._size = [1] * size
+        self._components = size
+
+    def find(self, vertex: int) -&gt; int:
+        if not 0 &lt;= vertex &lt; len(self._parent):
+            raise IndexError("invalid vertex")
+        while self._parent[vertex] != vertex:
+            self._parent[vertex] = self._parent[self._parent[vertex]]
+            vertex = self._parent[vertex]
+        return vertex
+
+    def unite(self, a: int, b: int) -&gt; bool:
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            return False
+        if self._size[a] &lt; self._size[b]:
+            a, b = b, a
+        self._parent[b] = a
+        self._size[a] += self._size[b]
+        self._components -= 1
+        return True
+
+    def component_size(self, vertex: int) -&gt; int:
+        return self._size[self.find(vertex)]
+
+    def components(self) -&gt; int:
+        return self._components
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/data_structures/disjoint_set_union.html">Disjoint Set Union</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

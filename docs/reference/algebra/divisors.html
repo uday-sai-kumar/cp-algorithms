@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Number of divisors / sum of divisors · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/divisors.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/divisors.html">Factorization, totients and divisor functions</a></li></ul></div><h1 id="number-of-divisors-sum-of-divisors">Number of divisors / sum of divisors<a class="headerlink" href="#number-of-divisors-sum-of-divisors" title="Permanent link">&para;</a></h1>
+<p>In this article we discuss how to compute the number of divisors <span class="arithmatex">\(d(n)\)</span> and the sum of divisors <span class="arithmatex">\(\sigma(n)\)</span> of a given number <span class="arithmatex">\(n\)</span>.</p>
+<h2 id="number-of-divisors">Number of divisors<a class="headerlink" href="#number-of-divisors" title="Permanent link">&para;</a></h2>
+<p>The prime factors of a divisor <span class="arithmatex">\(d\)</span>, including their multiplicities, have to form a submultiset of the prime factors of <span class="arithmatex">\(n\)</span>; e.g. <span class="arithmatex">\(6 = 2 \cdot 3\)</span> is a divisor of <span class="arithmatex">\(60 = 2^2 \cdot 3 \cdot 5\)</span>.
+So we only need to count all different submultisets of the prime factorization of <span class="arithmatex">\(n\)</span>.</p>
+<p>A set with <span class="arithmatex">\(x\)</span> distinct elements has <span class="arithmatex">\(2^x\)</span> subsets.
+In our case, however, some prime factors may appear multiple times in the prime factorization of <span class="arithmatex">\(n\)</span>, so we are choosing from a multiset rather than a set.</p>
+<p>If a prime factor <span class="arithmatex">\(p\)</span> appears <span class="arithmatex">\(e\)</span> times in the prime factorization of <span class="arithmatex">\(n\)</span>, then we can use the factor <span class="arithmatex">\(p\)</span> up to <span class="arithmatex">\(e\)</span> times in the submultiset.
+Which means we have <span class="arithmatex">\(e+1\)</span> choices.</p>
+<p>Therefore if the prime factorization of <span class="arithmatex">\(n\)</span> is <span class="arithmatex">\(p_1^{e_1} \cdot p_2^{e_2} \cdots p_k^{e_k}\)</span>, where <span class="arithmatex">\(p_i\)</span> are distinct prime numbers, then the number of divisors is:</p>
+<div class="arithmatex">\[d(n) = (e_1 + 1) \cdot (e_2 + 1) \cdots (e_k + 1)\]</div>
+<p>A way of thinking about it is the following:</p>
+<ul>
+<li>
+<p>If there is only one distinct prime divisor <span class="arithmatex">\(n = p_1^{e_1}\)</span>, then there are obviously <span class="arithmatex">\(e_1 + 1\)</span> divisors (<span class="arithmatex">\(1, p_1, p_1^2, \dots, p_1^{e_1}\)</span>).</p>
+</li>
+<li>
+<p>If there are two distinct prime divisors <span class="arithmatex">\(n = p_1^{e_1} \cdot p_2^{e_2}\)</span>, then you can arrange all divisors in form of a tabular.</p>
+</li>
+</ul>
+<div class="arithmatex">\[\begin{array}{c|ccccc}
+&amp; 1 &amp; p_2 &amp; p_2^2 &amp; \dots &amp; p_2^{e_2} \\\\\hline
+1 &amp; 1 &amp; p_2 &amp; p_2^2 &amp; \dots &amp; p_2^{e_2} \\\\
+p_1 &amp; p_1 &amp; p_1 \cdot p_2 &amp; p_1 \cdot p_2^2 &amp; \dots &amp; p_1 \cdot p_2^{e_2} \\\\
+p_1^2 &amp; p_1^2 &amp; p_1^2 \cdot p_2 &amp; p_1^2 \cdot p_2^2 &amp; \dots &amp; p_1^2 \cdot p_2^{e_2} \\\\
+\vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\\\
+p_1^{e_1} &amp; p_1^{e_1} &amp; p_1^{e_1} \cdot p_2 &amp; p_1^{e_1} \cdot p_2^2 &amp; \dots &amp; p_1^{e_1} \cdot p_2^{e_2} \\\\
+\end{array}\]</div>
+<p>So the number of divisors is trivially <span class="arithmatex">\((e_1 + 1) \cdot (e_2 + 1)\)</span>.</p>
+<ul>
+<li>A similar argument can be made if there are more than two distinct prime factors.</li>
+</ul>
+<pre class="highlight"><code class="language-cpp">long long numberOfDivisors(long long num) {
+    long long total = 1;
+    for (int i = 2; (long long)i * i &lt;= num; i++) {
+        if (num % i == 0) {
+            int e = 0;
+            do {
+                e++;
+                num /= i;
+            } while (num % i == 0);
+            total *= e + 1;
+        }
+    }
+    if (num &gt; 1) {
+        total *= 2;
+    }
+    return total;
+}</code></pre>
+<h2 id="sum-of-divisors">Sum of divisors<a class="headerlink" href="#sum-of-divisors" title="Permanent link">&para;</a></h2>
+<p>We can use the same argument of the previous section.</p>
+<ul>
+<li>If there is only one distinct prime divisor <span class="arithmatex">\(n = p_1^{e_1}\)</span>, then the sum is:</li>
+</ul>
+<div class="arithmatex">\[1 + p_1 + p_1^2 + \dots + p_1^{e_1} = \frac{p_1^{e_1 + 1} - 1}{p_1 - 1}\]</div>
+<ul>
+<li>If there are two distinct prime divisors <span class="arithmatex">\(n = p_1^{e_1} \cdot p_2^{e_2}\)</span>, then we can make the same table as before.
+  The only difference is that now we want to compute the sum instead of counting the elements.
+  It is easy to see, that the sum of each combination can be expressed as:</li>
+</ul>
+<div class="arithmatex">\[\left(1 + p_1 + p_1^2 + \dots + p_1^{e_1}\right) \cdot \left(1 + p_2 + p_2^2 + \dots + p_2^{e_2}\right)\]</div>
+<div class="arithmatex">\[ = \frac{p_1^{e_1 + 1} - 1}{p_1 - 1} \cdot \frac{p_2^{e_2 + 1} - 1}{p_2 - 1}\]</div>
+<ul>
+<li>In general, for <span class="arithmatex">\(n = p_1^{e_1} \cdot p_2^{e_2} \cdots p_k^{e_k}\)</span> we receive the formula:</li>
+</ul>
+<div class="arithmatex">\[\sigma(n) = \frac{p_1^{e_1 + 1} - 1}{p_1 - 1} \cdot \frac{p_2^{e_2 + 1} - 1}{p_2 - 1} \cdots \frac{p_k^{e_k + 1} - 1}{p_k - 1}\]</div>
+<pre class="highlight"><code class="language-cpp">long long SumOfDivisors(long long num) {
+    long long total = 1;
+
+    for (int i = 2; (long long)i * i &lt;= num; i++) {
+        if (num % i == 0) {
+            int e = 0;
+            do {
+                e++;
+                num /= i;
+            } while (num % i == 0);
+
+            long long sum = 0, pow = 1;
+            do {
+                sum += pow;
+                pow *= i;
+            } while (e-- &gt; 0);
+            total *= sum;
+        }
+    }
+    if (num &gt; 1) {
+        total *= (1 + num);
+    }
+    return total;
+}</code></pre>
+<h2 id="multiplicative-functions">Multiplicative functions<a class="headerlink" href="#multiplicative-functions" title="Permanent link">&para;</a></h2>
+<p>A multiplicative function is a function <span class="arithmatex">\(f(x)\)</span> which satisfies</p>
+<div class="arithmatex">\[f(a \cdot b) = f(a) \cdot f(b)\]</div>
+<p>if <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> are coprime.</p>
+<p>Both <span class="arithmatex">\(d(n)\)</span> and <span class="arithmatex">\(\sigma(n)\)</span> are multiplicative functions.</p>
+<p>Multiplicative functions have a huge variety of interesting properties, which can be very useful in number theory problems.
+For instance the Dirichlet convolution of two multiplicative functions is also multiplicative.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.spoj.com/problems/COMDIV/">SPOJ - COMDIV</a></li>
+<li><a href="https://www.spoj.com/problems/DIVSUM/">SPOJ - DIVSUM</a></li>
+<li><a href="https://www.spoj.com/problems/DIVSUM2/">SPOJ - DIVSUM2</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/divisors.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

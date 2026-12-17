@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Broken-profile domino tiling · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#dynamic-programming">Dynamic Programming</a></p>
+<h1>Broken-profile domino tiling</h1><p>Precompute row transitions from masks of occupied cells.</p>
+<dl><dt>Input and behavior</dt><dd>Rectangular unobstructed board. Smaller dimension at most 12. Count modulo a positive uint32 value.</dd>
+<dt>Complexity</dt><dd>Transition generation and processing bounded by O((H + 1) W 3^W) for H rows and smaller width W.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/profile_dp.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+namespace profile_detail {
+
+inline void fill_row(std::size_t col, std::size_t width, std::size_t occupied,
+                     std::size_t next, std::vector&lt;std::size_t&gt;&amp; transitions) {
+    if (col == width) {
+        transitions.push_back(next);
+        return;
+    }
+    const auto bit = std::size_t{1} &lt;&lt; col;
+    if (occupied &amp; bit) {
+        fill_row(col + 1, width, occupied, next, transitions);
+        return;
+    }
+    // A vertical domino occupies this column in the next row.
+    fill_row(col + 1, width, occupied, next | bit, transitions);
+    if (col + 1 &lt; width &amp;&amp; !(occupied &amp; (bit &lt;&lt; 1))) {
+        fill_row(col + 2, width, occupied, next, transitions);
+    }
+}
+
+}  // namespace profile_detail
+
+inline std::uint32_t domino_tilings(std::size_t height, std::size_t width,
+                                   std::uint32_t modulus = 1'000'000'007) {
+    if (modulus == 0) throw std::invalid_argument("modulus must be positive");
+    if (height &lt; width) std::swap(height, width);
+    if (width &gt; 12) throw std::invalid_argument("profile width exceeds 12");
+    if (width == 0) return 1 % modulus;
+    if (height % 2 &amp;&amp; width % 2) return 0;
+
+    const auto masks = std::size_t{1} &lt;&lt; width;
+    std::vector&lt;std::vector&lt;std::size_t&gt;&gt; transitions(masks);
+    for (std::size_t mask = 0; mask &lt; masks; ++mask) {
+        profile_detail::fill_row(0, width, mask, 0, transitions[mask]);
+    }
+    std::vector&lt;std::uint64_t&gt; current(masks), next(masks);
+    current[0] = 1 % modulus;
+    for (std::size_t row = 0; row &lt; height; ++row) {
+        std::fill(next.begin(), next.end(), 0);
+        for (std::size_t mask = 0; mask &lt; masks; ++mask) {
+            if (current[mask] == 0) continue;
+            for (auto successor : transitions[mask]) {
+                next[successor] = (next[successor] + current[mask]) % modulus;
+            }
+        }
+        current.swap(next);
+    }
+    return static_cast&lt;std::uint32_t&gt;(current[0]);
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/profile_dp.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Count 1x2 domino tilings by row profiles, modulo a positive integer."""
+
+
+def domino_tilings(height: int, width: int,
+                    modulus: int = 1_000_000_007) -&gt; int:
+    if height &lt; 0 or width &lt; 0:
+        raise ValueError("dimensions must be nonnegative")
+    if not 0 &lt; modulus &lt; 1 &lt;&lt; 32:
+        raise ValueError("modulus must be a positive uint32")
+    height, width = max(height, width), min(height, width)
+    if width &gt; 12:
+        raise ValueError("profile width exceeds 12")
+    if width == 0:
+        return 1 % modulus
+    if height % 2 and width % 2:
+        return 0
+
+    masks = 1 &lt;&lt; width
+    transitions: list[list[int]] = [[] for _ in range(masks)]
+
+    def fill_row(col: int, occupied: int, next_mask: int, dest: list[int]) -&gt; None:
+        if col == width:
+            dest.append(next_mask)
+            return
+        bit = 1 &lt;&lt; col
+        if occupied &amp; bit:
+            fill_row(col + 1, occupied, next_mask, dest)
+            return
+        fill_row(col + 1, occupied, next_mask | bit, dest)
+        if col + 1 &lt; width and not (occupied &amp; (bit &lt;&lt; 1)):
+            fill_row(col + 2, occupied, next_mask, dest)
+
+    for mask in range(masks):
+        fill_row(0, mask, 0, transitions[mask])
+
+    current = [1 % modulus] + [0] * (masks - 1)
+    for _ in range(height):
+        following = [0] * masks
+        for mask, count in enumerate(current):
+            if count:
+                for successor in transitions[mask]:
+                    following[successor] = (following[successor] + count) % modulus
+        current = following
+    return current[0]
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/dynamic_programming/profile-dynamics.html">Dynamic Programming on Broken Profile. Problem &quot;Parquet&quot;</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

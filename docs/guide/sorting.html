@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Sort records and search a boundary · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
+<h1>Sort records and search a boundary</h1><p>Use a key function or projection to sort and find the first matching score.</p></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/sorting.cpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;string_view&gt;
+#include &lt;vector&gt;
+
+struct Result {
+    int score;
+    std::string name;
+};
+
+int main() {
+    std::vector&lt;Result&gt; entries{{7, "maya"}, {5, "ana"}, {7, "dev"}};
+    std::ranges::stable_sort(entries, {}, &amp;Result::score);
+    auto first = std::ranges::lower_bound(entries, 7, {}, &amp;Result::score);
+    std::cout &lt;&lt; first-&gt;name &lt;&lt; '\n';
+
+    for (const auto&amp; [score, name] : entries) {
+        std::cout &lt;&lt; name &lt;&lt; ' ' &lt;&lt; score &lt;&lt; '\n';
+    }
+}
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/sorting.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">from bisect import bisect_left
+from operator import itemgetter
+
+
+def main() -&gt; None:
+    entries = [(7, "maya"), (5, "ana"), (7, "dev")]
+    entries.sort(key=itemgetter(0))
+    first = bisect_left(entries, 7, key=itemgetter(0))
+    print(entries[first][1])
+    for score, name in entries:
+        print(name, score)
+
+
+if __name__ == "__main__":
+    main()
+</code></pre></section></div><p role="status" id="copy-status"></p>
+<section class="prose"><h2>Expected output in both languages</h2><pre><code>maya
+ana 5
+maya 7
+dev 7
+</code></pre><h2>What to know</h2><ul><li>Stable sorting preserves discovery order among equal keys. Python sort is stable. Use stable_sort for the same guarantee in C++.</li><li>The sorted score sequence must use the same comparison as the boundary search. lower_bound and bisect_left return the first position whose key is at least the target.</li><li>If no position matches, C++ returns the end iterator and Python returns the insertion index, which can equal the sequence length. The sample contains the target.</li><li>A C++ custom comparator must impose a strict weak ordering. For a stable Python multi-field sort, return a tuple of keys. Both sorts cost O(n log n) worst-case comparisons here.</li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

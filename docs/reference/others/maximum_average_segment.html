@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Search the subsegment with the maximum/minimum sum · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/others/maximum_average_segment.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-sequences.html">MEX, maximum subarray, and selection</a></li></ul></div><h1 id="search-the-subarray-with-the-maximumminimum-sum">Search the subarray with the maximum/minimum sum<a class="headerlink" href="#search-the-subarray-with-the-maximumminimum-sum" title="Permanent link">&para;</a></h1>
+<p>Here, we consider the problem of finding a subarray with maximum sum, as well as some of its variations (including the algorithm for solving this problem online).</p>
+<h2 id="problem-statement">Problem statement<a class="headerlink" href="#problem-statement" title="Permanent link">&para;</a></h2>
+<p>Given an array of numbers <span class="arithmatex">\(a[1 \ldots n]\)</span>. It is required to find a subarray <span class="arithmatex">\(a[l \ldots r]\)</span> with the maximal sum:</p>
+<div class="arithmatex">\[ \max_{ 1 \le l \le r \le n } \sum_{i=l}^{r} a[i].\]</div>
+<p>For example, if all integers in array <span class="arithmatex">\(a[]\)</span> were non-negative, then the answer would be the array itself.
+However, the solution is non-trivial when the array can contain both positive and negative numbers.</p>
+<p>It is clear that the problem of finding the <strong>minimum</strong> subarray is essentially the same, you just need to change the signs of all numbers.</p>
+<h2 id="algorithm-1">Algorithm 1<a class="headerlink" href="#algorithm-1" title="Permanent link">&para;</a></h2>
+<p>Here we consider an almost obvious algorithm. (Next, we'll look at another algorithm, which is a little harder to come up with, but its implementation is even shorter.)</p>
+<h3 id="algorithm-description">Algorithm description<a class="headerlink" href="#algorithm-description" title="Permanent link">&para;</a></h3>
+<p>The algorithm is very simple.</p>
+<p>We introduce for convenience the <strong>notation</strong>: <span class="arithmatex">\(s[i] = \sum_{j=1}^{i} a[j]\)</span>. That is, the array <span class="arithmatex">\(s[i]\)</span> is an array of partial sums of array <span class="arithmatex">\(a[]\)</span>. Also, set <span class="arithmatex">\(s[0] = 0\)</span>.</p>
+<p>Let us now iterate over the index <span class="arithmatex">\(r = 1 \ldots n\)</span>, and learn how to quickly find the optimal <span class="arithmatex">\(l\)</span> for each current value <span class="arithmatex">\(r\)</span>, at which the maximum sum is reached on the subarray <span class="arithmatex">\([l, r]\)</span>.</p>
+<p>Formally, this means that for the current <span class="arithmatex">\(r\)</span> we need to find an <span class="arithmatex">\(l\)</span> (not exceeding <span class="arithmatex">\(r\)</span>), so that the value of <span class="arithmatex">\(s[r] - s[l-1]\)</span> is maximal. After a trivial transformation, we can see that we need to find in the array <span class="arithmatex">\(s[]\)</span> a minimum on the segment <span class="arithmatex">\([0, r-1]\)</span>.</p>
+<p>From here, we immediately obtain a solution: we simply store where the current minimum is in the array <span class="arithmatex">\(s[]\)</span>. Using this minimum, we find the current optimal index <span class="arithmatex">\(l\)</span> in <span class="arithmatex">\(O(1)\)</span>, and when moving from the current index <span class="arithmatex">\(r\)</span> to the next one, we simply update this minimum.</p>
+<p>Obviously, this algorithm works in <span class="arithmatex">\(O(n)\)</span> and is asymptotically optimal.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>To implement it, we don't even need to explicitly store an array of partial sums <span class="arithmatex">\(s[]\)</span> — we will only need the current element from it.</p>
+<p>The implementation is given in 0-indexed arrays, not in 1-numbering as described above.</p>
+<p>We first give a solution that finds a simple numerical answer without finding the indices of the desired segment:</p>
+<pre class="highlight"><code class="language-cpp">int ans = a[0], sum = 0, min_sum = 0;
+
+for (int r = 0; r &lt; n; ++r) {
+    sum += a[r];
+    ans = max(ans, sum - min_sum);
+    min_sum = min(min_sum, sum);
+}</code></pre>
+<p>Now we give a full version of the solution, which additionally also finds the boundaries of the desired segment:</p>
+<pre class="highlight"><code class="language-cpp">int ans = a[0], ans_l = 0, ans_r = 0;
+int sum = 0, min_sum = 0, min_pos = -1;
+
+for (int r = 0; r &lt; n; ++r) {
+    sum += a[r];
+    int cur = sum - min_sum;
+    if (cur &gt; ans) {
+        ans = cur;
+        ans_l = min_pos + 1;
+        ans_r = r;
+    }
+    if (sum &lt; min_sum) {
+        min_sum = sum;
+        min_pos = r;
+    }
+}</code></pre>
+<h2 id="algorithm-2">Algorithm 2<a class="headerlink" href="#algorithm-2" title="Permanent link">&para;</a></h2>
+<p>Here we consider a different algorithm. It is a little more difficult to understand, but it is more elegant than the above, and its implementation is a little bit shorter. This algorithm was proposed by Jay Kadane in 1984.</p>
+<h3 id="algorithm-description_1">Algorithm description<a class="headerlink" href="#algorithm-description_1" title="Permanent link">&para;</a></h3>
+<p>The algorithm itself is as follows. Let's go through the array and accumulate the current partial sum in some variable <span class="arithmatex">\(s\)</span>. If at some point <span class="arithmatex">\(s\)</span> is negative, we just assign <span class="arithmatex">\(s=0\)</span>. It is argued that the maximum all the values that the variable <span class="arithmatex">\(s\)</span> is assigned to during the algorithm will be the answer to the problem.</p>
+<p><strong>Proof:</strong></p>
+<p>Consider the first index when the sum of <span class="arithmatex">\(s\)</span> becomes negative. This means that starting with a zero partial sum, we eventually obtain a negative partial sum — so this whole prefix of the array, as well as any suffix, has a negative sum. Therefore, this subarray never contributes to the partial sum of any subarray of which it is a prefix, and can simply be dropped.</p>
+<p>However, this is not enough to prove the algorithm. In the algorithm, we are actually limited in finding the answer only to such segments that begin immediately after the places when <span class="arithmatex">\(s&lt;0\)</span> happened.</p>
+<p>But, in fact, consider an arbitrary segment <span class="arithmatex">\([l, r]\)</span>, and <span class="arithmatex">\(l\)</span> is not in such a "critical" position (i.e. <span class="arithmatex">\(l &gt; p+1\)</span>, where <span class="arithmatex">\(p\)</span> is the last such position, in which <span class="arithmatex">\(s&lt;0\)</span>). Since the last critical position is strictly earlier than in <span class="arithmatex">\(l-1\)</span>, it turns out that the sum of <span class="arithmatex">\(a[p+1 \ldots l-1]\)</span> is non-negative. This means that by moving <span class="arithmatex">\(l\)</span> to position <span class="arithmatex">\(p+1\)</span>, we will increase the answer or, in extreme cases, we will not change it.</p>
+<p>One way or another, it turns out that when searching for an answer, you can limit yourself to only segments that begin immediately after the positions in which <span class="arithmatex">\(s&lt;0\)</span> appeared. This proves that the algorithm is correct.</p>
+<h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
+<p>As in algorithm 1, we first gave a simplified implementation that looks for only a numerical answer without finding the boundaries of the desired segment:</p>
+<pre class="highlight"><code class="language-cpp">int ans = a[0], sum = 0;
+
+for (int r = 0; r &lt; n; ++r) {
+    sum += a[r];
+    ans = max(ans, sum);
+    sum = max(sum, 0);
+}</code></pre>
+<p>A complete solution, maintaining the indexes of the boundaries of the corresponding segment:</p>
+<pre class="highlight"><code class="language-cpp">int ans = a[0], ans_l = 0, ans_r = 0;
+int sum = 0, minus_pos = -1;
+
+for (int r = 0; r &lt; n; ++r) {
+    sum += a[r];
+    if (sum &gt; ans) {
+        ans = sum;
+        ans_l = minus_pos + 1;
+        ans_r = r;
+    }
+    if (sum &lt; 0) {
+        sum = 0;
+        minus_pos = r;
+    }
+}</code></pre>
+<h2 id="related-tasks">Related tasks<a class="headerlink" href="#related-tasks" title="Permanent link">&para;</a></h2>
+<h3 id="finding-the-maximumminimum-subarray-with-constraints">Finding the maximum/minimum subarray with constraints<a class="headerlink" href="#finding-the-maximumminimum-subarray-with-constraints" title="Permanent link">&para;</a></h3>
+<p>If the problem condition imposes additional restrictions on the required segment <span class="arithmatex">\([l, r]\)</span> (for example, that the length <span class="arithmatex">\(r-l+1\)</span> of the segment must be within the specified limits), then the described algorithm is likely to be easily generalized to these cases — anyway, the problem will still be to find the minimum in the array <span class="arithmatex">\(s[]\)</span> with the specified additional restrictions.</p>
+<h3 id="two-dimensional-case-of-the-problem-search-for-maximumminimum-submatrix">Two-dimensional case of the problem: search for maximum/minimum submatrix<a class="headerlink" href="#two-dimensional-case-of-the-problem-search-for-maximumminimum-submatrix" title="Permanent link">&para;</a></h3>
+<p>The problem described in this article is naturally generalized to large dimensions. For example, in a two-dimensional case, it turns into a search for such a submatrix <span class="arithmatex">\([l_1 \ldots r_1, l_2 \ldots r_2]\)</span> of a given matrix, which has the maximum sum of numbers in it.</p>
+<p>Using the solution for the one-dimensional case, it is easy to obtain a solution in <span class="arithmatex">\(O(n^3)\)</span> for the two-dimensions case:
+we iterate over all possible values of <span class="arithmatex">\(l_1\)</span> and <span class="arithmatex">\(r_1\)</span>, and calculate the sums from <span class="arithmatex">\(l_1\)</span> to <span class="arithmatex">\(r_1\)</span> in each row of the matrix. Now we have the one-dimensional problem of finding the indices <span class="arithmatex">\(l_2\)</span> and <span class="arithmatex">\(r_2\)</span> in this array, which can already be solved in linear time.</p>
+<p><strong>Faster</strong> algorithms for solving this problem are known, but they are not much faster than <span class="arithmatex">\(O(n^3)\)</span>, and are very complex (so complex that many of them are inferior to the trivial algorithm for all reasonable constraints by the hidden constant). Currently, the best known algorithm works in <span class="arithmatex">\(O\left(n^3 \frac{ \log^3 \log n }{ \log^2 n} \right)\)</span> time (T. Chan 2007 "More algorithms for all-pairs shortest paths in weighted graphs")</p>
+<p>This algorithm by Chan, as well as many other results in this area, actually describe <strong>fast matrix multiplication</strong> (where matrix multiplication means modified multiplication: minimum is used instead of addition, and addition is used instead of multiplication). The problem of finding the submatrix with the largest sum can be reduced to the problem of finding the shortest paths between all pairs of vertices, and this problem, in turn, can be reduced to such a multiplication of matrices.</p>
+<h3 id="search-for-a-subarray-with-a-maximumminimum-average">Search for a subarray with a maximum/minimum average<a class="headerlink" href="#search-for-a-subarray-with-a-maximumminimum-average" title="Permanent link">&para;</a></h3>
+<p>This problem lies in finding such a segment <span class="arithmatex">\(a[l, r]\)</span>, such that the average value is maximal:</p>
+<div class="arithmatex">\[ \max_{l \le r} \frac{ 1 }{ r-l+1 } \sum_{i=l}^{r} a[i].\]</div>
+<p>Of course, if no other conditions are imposed on the required segment <span class="arithmatex">\([l, r]\)</span>, then the solution will always be a segment of length <span class="arithmatex">\(1\)</span> at the maximum element of the array. 
+The problem only makes sense, if there are additional restrictions (for example, the length of the desired segment is bounded below).</p>
+<p>In this case, we apply the <strong>standard technique</strong> when working with the problems of the average value: we will select the desired maximum average value by <strong>binary search</strong>.</p>
+<p>To do this, we need to learn how to solve the following subproblem: given the number <span class="arithmatex">\(x\)</span>, and we need to check whether there is a subarray of array <span class="arithmatex">\(a[]\)</span> (of course, satisfying all additional constraints of the problem), where the average value is greater than <span class="arithmatex">\(x\)</span>.</p>
+<p>To solve this subproblem, subtract <span class="arithmatex">\(x\)</span> from each element of array <span class="arithmatex">\(a[]\)</span>. Then our subproblem actually turns into this one: whether or not there are positive sum subarrays in this array. And we already know how to solve this problem.</p>
+<p>Thus, we obtained the solution for the asymptotic <span class="arithmatex">\(O(T(n) \log W)\)</span>, where <span class="arithmatex">\(W\)</span> is the required accuracy, <span class="arithmatex">\(T(n)\)</span> is the time of solving the subtask for an array of length <span class="arithmatex">\(n\)</span> (which may vary depending on the specific additional restrictions imposed).</p>
+<h3 id="solving-the-online-problem">Solving the online problem<a class="headerlink" href="#solving-the-online-problem" title="Permanent link">&para;</a></h3>
+<p>The condition of the problem is as follows: given an array of <span class="arithmatex">\(n\)</span> numbers, and a number <span class="arithmatex">\(L\)</span>. There are queries of the form <span class="arithmatex">\((l,r)\)</span>, and in response to each query, it is required to find a subarray of the segment <span class="arithmatex">\([l, r]\)</span> of length not less than <span class="arithmatex">\(L\)</span> with the maximum possible arithmetic mean.</p>
+<p>The algorithm for solving this problem is quite complex. KADR (Yaroslav Tverdokhleb) described his algorithm on the <a href="http://e-maxx.ru/forum/viewtopic.php?id=410">Russian forum</a>.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/others/maximum_average_segment.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

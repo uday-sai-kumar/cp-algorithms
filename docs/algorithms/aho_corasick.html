@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Aho–Corasick multi-pattern matching · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#string-processing">String Processing</a></p>
+<h1>Aho–Corasick multi-pattern matching</h1><p>Build a trie with failure transitions and output links, then report matches in one scan.</p>
+<dl><dt>Input and behavior</dt><dd>Nonempty lowercase ASCII patterns and lowercase ASCII text. Duplicate patterns retain their input IDs.</dd>
+<dt>Complexity</dt><dd>O(P + 26V) preprocessing and O(T + Z) scanning with P pattern bytes, V states, T text bytes and Z matches.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/aho_corasick.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;array&gt;
+#include &lt;cstddef&gt;
+#include &lt;queue&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;string_view&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+class AhoCorasick {
+    struct Node {
+        std::array&lt;std::size_t, 26&gt; next{};
+        std::size_t failure = 0, output_link = 0;
+        std::vector&lt;std::size_t&gt; terminal;
+    };
+
+public:
+    explicit AhoCorasick(const std::vector&lt;std::string&gt;&amp; patterns) {
+        for (const auto&amp; pattern : patterns) {
+            if (pattern.empty()) throw std::invalid_argument("empty pattern");
+            const auto id = lengths_.size();
+            lengths_.push_back(pattern.size());
+            std::size_t state = 0;
+            for (char char_value : pattern) {
+                const auto index = letter(char_value);
+                if (nodes_[state].next[index] == 0) {
+                    const auto child = nodes_.size();
+                    nodes_.emplace_back();
+                    nodes_[state].next[index] = child;
+                }
+                state = nodes_[state].next[index];
+            }
+            nodes_[state].terminal.push_back(id);
+        }
+        build();
+    }
+
+    // Matches are (start, input pattern index), in order of ending position.
+    std::vector&lt;std::pair&lt;std::size_t, std::size_t&gt;&gt; matches(std::string_view text) const {
+        std::vector&lt;std::pair&lt;std::size_t, std::size_t&gt;&gt; result;
+        std::size_t state = 0;
+        for (std::size_t i = 0; i &lt; text.size(); ++i) {
+            state = nodes_[state].next[letter(text[i])];
+            for (auto output = state; output &gt; 0; output = nodes_[output].output_link) {
+                for (auto id : nodes_[output].terminal) {
+                    result.emplace_back(i + 1 - lengths_[id], id);
+                }
+            }
+        }
+        return result;
+    }
+
+private:
+    static std::size_t letter(char value) {
+        if (value &lt; 'a' || value &gt; 'z') throw std::invalid_argument("expected a-z");
+        return static_cast&lt;std::size_t&gt;(value - 'a');
+    }
+
+    void build() {
+        std::queue&lt;std::size_t&gt; pending;
+        for (auto child : nodes_[0].next) {
+            if (child != 0) pending.push(child);
+        }
+        while (!pending.empty()) {
+            const auto state = pending.front();
+            pending.pop();
+            const auto suffix = nodes_[state].failure;
+            for (std::size_t c = 0; c &lt; 26; ++c) {
+                const auto child = nodes_[state].next[c];
+                const auto fallback = nodes_[suffix].next[c];
+                if (child == 0) {
+                    nodes_[state].next[c] = fallback;
+                    continue;
+                }
+                nodes_[child].failure = fallback;
+                nodes_[child].output_link = nodes_[fallback].terminal.empty()
+                                           ? nodes_[fallback].output_link : fallback;
+                pending.push(child);
+            }
+        }
+    }
+
+    std::vector&lt;Node&gt; nodes_{1};
+    std::vector&lt;std::size_t&gt; lengths_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/aho_corasick.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Lowercase ASCII multi-pattern search with overlapping matches."""
+
+from collections import deque
+from collections.abc import Sequence
+
+
+def _letter(char: str) -&gt; int:
+    code = ord(char) - ord("a")
+    if not 0 &lt;= code &lt; 26:
+        raise ValueError("expected a-z")
+    return code
+
+
+class _Node:
+    def __init__(self) -&gt; None:
+        self.next = [0] * 26
+        self.failure = 0
+        self.output_link = 0
+        self.terminal: list[int] = []
+
+
+class AhoCorasick:
+    def __init__(self, patterns: Sequence[str]) -&gt; None:
+        self._nodes = [_Node()]
+        self._lengths = [len(pattern) for pattern in patterns]
+        for index, pattern in enumerate(patterns):
+            if not pattern:
+                raise ValueError("empty pattern")
+            state = 0
+            for char in pattern:
+                letter = _letter(char)
+                if not self._nodes[state].next[letter]:
+                    self._nodes[state].next[letter] = len(self._nodes)
+                    self._nodes.append(_Node())
+                state = self._nodes[state].next[letter]
+            self._nodes[state].terminal.append(index)
+        self._build()
+
+    def _build(self) -&gt; None:
+        pending = deque(child for child in self._nodes[0].next if child)
+        while pending:
+            state = self._nodes[pending.popleft()]
+            suffix = self._nodes[state.failure]
+            for letter, target in enumerate(state.next):
+                fallback = suffix.next[letter]
+                if target == 0:
+                    state.next[letter] = fallback
+                    continue
+                child, tail = self._nodes[target], self._nodes[fallback]
+                child.failure = fallback
+                child.output_link = fallback if tail.terminal else tail.output_link
+                pending.append(target)
+
+    def matches(self, text: str) -&gt; list[tuple[int, int]]:
+        """List (start, original pattern index) in order of ending position."""
+        result: list[tuple[int, int]] = []
+        state = 0
+        for i, char in enumerate(text):
+            state = self._nodes[state].next[_letter(char)]
+            output = state
+            while output:
+                node = self._nodes[output]
+                result.extend((i + 1 - self._lengths[j], j) for j in node.terminal)
+                output = node.output_link
+        return result
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/string/aho_corasick.html">Aho-Corasick algorithm</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

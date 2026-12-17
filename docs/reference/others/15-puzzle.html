@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>15 Puzzle Game: Existence Of The Solution · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/others/15-puzzle.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-puzzle15.html">15-puzzle parity test</a></li></ul></div><h1 id="15-puzzle-game-existence-of-the-solution">15 Puzzle Game: Existence Of The Solution<a class="headerlink" href="#15-puzzle-game-existence-of-the-solution" title="Permanent link">&para;</a></h1>
+<p>This game is played on a <span class="arithmatex">\(4 \times 4\)</span> board. On this board there are <span class="arithmatex">\(15\)</span> playing tiles numbered from 1 to 15. One cell is left empty (denoted by 0). You need to get the board to the position presented below by repeatedly moving one of the tiles to the free space:</p>
+<div class="arithmatex">\[\begin{matrix} 1 &amp; 2 &amp; 3 &amp; 4 \\ 5 &amp; 6 &amp; 7 &amp; 8 \\ 9 &amp; 10 &amp; 11 &amp; 12 \\ 13 &amp; 14 &amp; 15 &amp; 0 \end{matrix}\]</div>
+<p>The game "15 Puzzle” was created by Noyes Chapman in 1880.</p>
+<h2 id="existence-of-the-solution">Existence Of The Solution<a class="headerlink" href="#existence-of-the-solution" title="Permanent link">&para;</a></h2>
+<p>Let's consider this problem: given a position on the board, determine whether a sequence of moves which leads to a solution exists.</p>
+<p>Suppose we have some position on the board:</p>
+<div class="arithmatex">\[\begin{matrix} a_1 &amp; a_2 &amp; a_3 &amp; a_4 \\ a_5 &amp; a_6 &amp; a_7 &amp; a_8 \\ a_9 &amp; a_{10} &amp; a_{11} &amp; a_{12} \\ a_{13} &amp; a_{14} &amp; a_{15} &amp; a_{16} \end{matrix}\]</div>
+<p>where one of the elements equals zero and indicates an empty cell <span class="arithmatex">\(a_z  = 0\)</span></p>
+<p>Let’s consider the permutation:</p>
+<div class="arithmatex">\[a_1 a_2 ... a_{z-1} a_{z+1} ... a_{15} a_{16}\]</div>
+<p>i.e. the permutation of numbers corresponding to the position on the board without a zero element</p>
+<p>Let <span class="arithmatex">\(N\)</span> be the number of inversions in this permutation (i.e. the number of such elements <span class="arithmatex">\(a_i\)</span>  and <span class="arithmatex">\(a_j\)</span>  that <span class="arithmatex">\(i &lt; j\)</span>, but <span class="arithmatex">\(a_i  &gt; a_j\)</span>).</p>
+<p>Suppose <span class="arithmatex">\(K\)</span> is an index of a row where the empty element is located (i.e. using our convention, <span class="arithmatex">\(K = (z - 1) \div \ 4 + 1\)</span>).</p>
+<p>Then, <strong>the solution exists iff <span class="arithmatex">\(N + K\)</span> is even</strong>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The algorithm above can be illustrated with the following program code:</p>
+<pre class="highlight"><code class="language-cpp">int a[16];
+for (int i=0; i&lt;16; ++i)
+    cin &gt;&gt; a[i];
+
+int inv = 0;
+for (int i=0; i&lt;16; ++i)
+    if (a[i])
+        for (int j=0; j&lt;i; ++j)
+            if (a[j] &gt; a[i])
+                ++inv;
+for (int i=0; i&lt;16; ++i)
+    if (a[i] == 0)
+        inv += 1 + i / 4;
+
+puts ((inv &amp; 1) ? "No Solution" : "Solution Exists");</code></pre>
+<h2 id="proof">Proof<a class="headerlink" href="#proof" title="Permanent link">&para;</a></h2>
+<p>In 1879 Johnson proved that if <span class="arithmatex">\(N + K\)</span> is odd, then the solution doesn’t exist, and in the same year Story proved that all positions when <span class="arithmatex">\(N + K\)</span> is even have a solution.</p>
+<p>However, all these proofs were quite complex.</p>
+<p>In 1999 Archer proposed a much simpler proof (you can download his article <a href="http://www.cs.cmu.edu/afs/cs/academic/class/15859-f01/www/notes/15-puzzle.pdf">here</a>).</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.hackerrank.com/challenges/n-puzzle">Hackerrank - N-puzzle</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/others/15-puzzle.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

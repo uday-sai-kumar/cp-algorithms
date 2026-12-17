@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Finding repetitions · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/string/main_lorentz.html">Original publication</a></div><h1 id="finding-repetitions">Finding repetitions<a class="headerlink" href="#finding-repetitions" title="Permanent link">&para;</a></h1>
+<p>Given a string <span class="arithmatex">\(s\)</span> of length <span class="arithmatex">\(n\)</span>.</p>
+<p>A <strong>repetition</strong> is two occurrences of a string in a row.
+In other words a repetition can be described by a pair of indices <span class="arithmatex">\(i &lt; j\)</span> such that the substring <span class="arithmatex">\(s[i \dots j]\)</span> consists of two identical strings written after each other.</p>
+<p>The challenge is to <strong>find all repetitions</strong> in a given string <span class="arithmatex">\(s\)</span>.
+Or a simplified task: find <strong>any</strong> repetition or find the <strong>longest</strong> repetition.</p>
+<p>The algorithm described here was published in 1982 by Main and Lorentz.</p>
+<h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
+<p>Consider the repetitions in the following example string:</p>
+<div class="arithmatex">\[acababaee\]</div>
+<p>The string contains the following three repetitions:</p>
+<ul>
+<li><span class="arithmatex">\(s[2 \dots 5] = abab\)</span></li>
+<li><span class="arithmatex">\(s[3 \dots 6] = baba\)</span></li>
+<li><span class="arithmatex">\(s[7 \dots 8] = ee\)</span></li>
+</ul>
+<p>Another example:</p>
+<div class="arithmatex">\[abaaba\]</div>
+<p>Here there are only two repetitions</p>
+<ul>
+<li><span class="arithmatex">\(s[0 \dots 5] = abaaba\)</span></li>
+<li><span class="arithmatex">\(s[2 \dots 3] = aa\)</span></li>
+</ul>
+<h2 id="number-of-repetitions">Number of repetitions<a class="headerlink" href="#number-of-repetitions" title="Permanent link">&para;</a></h2>
+<p>In general there can be up to <span class="arithmatex">\(O(n^2)\)</span> repetitions in a string of length <span class="arithmatex">\(n\)</span>.
+An obvious example is a string consisting of <span class="arithmatex">\(n\)</span> times the same letter, in this case any substring of even length is a repetition.
+In general any periodic string with a short period will contain a lot of repetitions.</p>
+<p>On the other hand this fact does not prevent computing the number of repetitions in <span class="arithmatex">\(O(n \log n)\)</span> time, because the algorithm can give the repetitions in compressed form, in groups of several pieces at once.</p>
+<p>There is even the concept, that describes groups of periodic substrings with tuples of size four.
+It has been proven that we the number of such groups is at most linear with respect to the string length.</p>
+<p>Also, here are some more interesting results related to the number of repetitions:</p>
+<ul>
+<li>The number of primitive repetitions (those whose halves are not repetitions) is at most <span class="arithmatex">\(O(n \log n)\)</span>.</li>
+<li>If we encode repetitions with tuples of numbers (called Crochemore triples) <span class="arithmatex">\((i,~ p,~ r)\)</span> (where <span class="arithmatex">\(i\)</span> is the position of the beginning, <span class="arithmatex">\(p\)</span> the length of the repeating substring, and <span class="arithmatex">\(r\)</span> the number of repetitions), then all repetitions can be described with <span class="arithmatex">\(O(n \log n)\)</span> such triples.</li>
+<li>
+<p>Fibonacci strings, defined as </p>
+<div class="arithmatex">\[\begin{align}
+t_0 &amp;= a, \\\\
+t_1 &amp;= b, \\\\
+t_i &amp;= t_{i-1} + t_{i-2},
+\end{align}\]</div>
+<p>are "strongly" periodic.
+The number of repetitions in the Fibonacci string <span class="arithmatex">\(f_i\)</span>, even in the compressed with Crochemore triples, is <span class="arithmatex">\(O(f_n \log f_n)\)</span>.
+The number of primitive repetitions is also <span class="arithmatex">\(O(f_n \log f_n)\)</span>.</p>
+</li>
+</ul>
+<h2 id="main-lorentz-algorithm">Main-Lorentz algorithm<a class="headerlink" href="#main-lorentz-algorithm" title="Permanent link">&para;</a></h2>
+<p>The idea behind the Main-Lorentz algorithm is <strong>divide-and-conquer</strong>.</p>
+<p>It splits the initial string into halves, and computes the number of repetitions that lie completely in each halve by two recursive calls.
+Then comes the difficult part.
+The algorithm finds all repetitions starting in the first half and ending in the second half (which we will call <strong>crossing repetitions</strong>).
+This is the essential part of the Main-Lorentz algorithm, and we will discuss it in detail here.</p>
+<p>The complexity of divide-and-conquer algorithms is well researched.
+The <a href="https://en.wikipedia.org/wiki/Master_theorem_(analysis_of_algorithms)">master theorem</a> says, that we will end up with an <span class="arithmatex">\(O(n \log n)\)</span> algorithm, if we can compute the crossing repetitions in <span class="arithmatex">\(O(n)\)</span> time.</p>
+<h3 id="search-for-crossing-repetitions">Search for crossing repetitions<a class="headerlink" href="#search-for-crossing-repetitions" title="Permanent link">&para;</a></h3>
+<p>So we want to find all such repetitions that start in the first half of the string, let's call it <span class="arithmatex">\(u\)</span>, and end in the second half, let's call it <span class="arithmatex">\(v\)</span>:</p>
+<div class="arithmatex">\[s = u + v\]</div>
+<p>Their lengths are approximately equal to the length of <span class="arithmatex">\(s\)</span> divided by two.</p>
+<p>Consider an arbitrary repetition and look at the middle character (more precisely the first character of the second half of the repetition).
+I.e. if the repetition is a substring <span class="arithmatex">\(s[i \dots j]\)</span>, then the middle character is <span class="arithmatex">\((i + j + 1) / 2\)</span>.</p>
+<p>We call a repetition <strong>left</strong> or <strong>right</strong> depending on which string this character is located - in the string <span class="arithmatex">\(u\)</span> or in the string <span class="arithmatex">\(v\)</span>.
+In other words a string is called left, if the majority of it lies in <span class="arithmatex">\(u\)</span>, otherwise we call it right.</p>
+<p>We will now discuss how to find <strong>all left repetitions</strong>.
+Finding all right repetitions can be done in the same way.</p>
+<p>Let us denote the length of the left repetition by <span class="arithmatex">\(2l\)</span> (i.e. each half of the repetition has length <span class="arithmatex">\(l\)</span>).
+Consider the first character of the repetition falling into the string <span class="arithmatex">\(v\)</span> (it is at position <span class="arithmatex">\(|u|\)</span> in the string <span class="arithmatex">\(s\)</span>).
+It coincides with the character <span class="arithmatex">\(l\)</span> positions before it, let's denote this position <span class="arithmatex">\(cntr\)</span>.</p>
+<p>We will fixate this position <span class="arithmatex">\(cntr\)</span>, and <strong>look for all repetitions at this position</strong> <span class="arithmatex">\(cntr\)</span>.</p>
+<p>For example:</p>
+<div class="arithmatex">\[c ~ \underset{cntr}{a} ~ c ~ | ~ a ~ d ~ a\]</div>
+<p>The vertical lines divides the two halves.
+Here we fixated the position <span class="arithmatex">\(cntr = 1\)</span>, and at this position we find the repetition <span class="arithmatex">\(caca\)</span>.</p>
+<p>It is clear, that if we fixate the position <span class="arithmatex">\(cntr\)</span>, we simultaneously fixate the length of the possible repetitions: <span class="arithmatex">\(l = |u| - cntr\)</span>.
+Once we know how to find these repetitions, we will iterate over all possible values for <span class="arithmatex">\(cntr\)</span> from <span class="arithmatex">\(0\)</span> to <span class="arithmatex">\(|u|-1\)</span>, and find all left crossover repetitions of length <span class="arithmatex">\(l = |u|,~ |u|-1,~ \dots, 1\)</span>.</p>
+<h3 id="criterion-for-left-crossing-repetitions">Criterion for left crossing repetitions<a class="headerlink" href="#criterion-for-left-crossing-repetitions" title="Permanent link">&para;</a></h3>
+<p>Now, how can we find all such repetitions for a fixated <span class="arithmatex">\(cntr\)</span>?
+Keep in mind that there still can be multiple such repetitions.</p>
+<p>Let's again look at a visualization, this time for the repetition <span class="arithmatex">\(abcabc\)</span>:</p>
+<div class="arithmatex">\[\overbrace{a}^{l_1} ~ \overbrace{\underset{cntr}{b} ~ c}^{l_2} ~ \overbrace{a}^{l_1} ~ | ~ \overbrace{b ~ c}^{l_2}\]</div>
+<p>Here we denoted the lengths of the two pieces of the repetition with <span class="arithmatex">\(l_1\)</span> and <span class="arithmatex">\(l_2\)</span>:
+<span class="arithmatex">\(l_1\)</span> is the length of the repetition up to the position <span class="arithmatex">\(cntr-1\)</span>, and <span class="arithmatex">\(l_2\)</span> is the length of the repetition from <span class="arithmatex">\(cntr\)</span> to the end of the half of the repetition.
+We have <span class="arithmatex">\(2l = l_1 + l_2 + l_1 + l_2\)</span> as the total length of the repetition.</p>
+<p>Let us generate <strong>necessary and sufficient</strong> conditions for such a repetition at position <span class="arithmatex">\(cntr\)</span> of length <span class="arithmatex">\(2l = 2(l_1 + l_2) = 2(|u| - cntr)\)</span>:</p>
+<ul>
+<li>Let <span class="arithmatex">\(k_1\)</span> be the largest number such that the first <span class="arithmatex">\(k_1\)</span> characters before the position <span class="arithmatex">\(cntr\)</span> coincide with the last <span class="arithmatex">\(k_1\)</span> characters in the string <span class="arithmatex">\(u\)</span>:</li>
+</ul>
+<div class="arithmatex">\[
+u[cntr - k_1 \dots cntr - 1] = u[|u| - k_1 \dots |u| - 1]
+\]</div>
+<ul>
+<li>Let <span class="arithmatex">\(k_2\)</span> be the largest number such that the <span class="arithmatex">\(k_2\)</span> characters starting at position <span class="arithmatex">\(cntr\)</span> coincide with the first <span class="arithmatex">\(k_2\)</span> characters in the string <span class="arithmatex">\(v\)</span>:</li>
+</ul>
+<div class="arithmatex">\[  
+  u[cntr \dots cntr + k_2 - 1] = v[0 \dots k_2 - 1]
+\]</div>
+<ul>
+<li>Then we have a repetition exactly for any pair <span class="arithmatex">\((l_1,~ l_2)\)</span> with</li>
+</ul>
+<div class="arithmatex">\[
+  \begin{align}
+  l_1 &amp;\le k_1, \\\\
+  l_2 &amp;\le k_2. \\\\
+  \end{align}
+\]</div>
+<p>To summarize:</p>
+<ul>
+<li>We fixate a specific position <span class="arithmatex">\(cntr\)</span>.</li>
+<li>All repetition which we will find now have length <span class="arithmatex">\(2l = 2(|u| - cntr)\)</span>.
+  There might be multiple such repetitions, they depend on the lengths <span class="arithmatex">\(l_1\)</span> and <span class="arithmatex">\(l_2 = l - l_1\)</span>.</li>
+<li>We find <span class="arithmatex">\(k_1\)</span> and <span class="arithmatex">\(k_2\)</span> as described above.</li>
+<li>Then all suitable repetitions are the ones for which the lengths of the pieces <span class="arithmatex">\(l_1\)</span> and <span class="arithmatex">\(l_2\)</span> satisfy the conditions:</li>
+</ul>
+<div class="arithmatex">\[
+  \begin{align}
+  l_1 + l_2 &amp;= l = |u| - cntr \\\\
+  l_1 &amp;\le k_1, \\\\
+  l_2 &amp;\le k_2. \\\\
+  \end{align}
+\]</div>
+<p>Therefore the only remaining part is how we can compute the values <span class="arithmatex">\(k_1\)</span> and <span class="arithmatex">\(k_2\)</span> quickly for every position <span class="arithmatex">\(cntr\)</span>.
+Luckily we can compute them in <span class="arithmatex">\(O(1)\)</span> using the <a href="z-function.html">Z-function</a>:</p>
+<ul>
+<li>To can find the value <span class="arithmatex">\(k_1\)</span> for each position by calculating the Z-function for the string <span class="arithmatex">\(\overline{u}\)</span> (i.e. the reversed string <span class="arithmatex">\(u\)</span>).
+  Then the value <span class="arithmatex">\(k_1\)</span> for a particular <span class="arithmatex">\(cntr\)</span> will be equal to the corresponding value of the array of the Z-function.</li>
+<li>To precompute all values <span class="arithmatex">\(k_2\)</span>, we calculate the Z-function for the string <span class="arithmatex">\(v + \# + u\)</span> (i.e. the string <span class="arithmatex">\(u\)</span> concatenated with the separator character <span class="arithmatex">\(\#\)</span> and the string <span class="arithmatex">\(v\)</span>).
+  Again we just need to look up the corresponding value in the Z-function to get the <span class="arithmatex">\(k_2\)</span> value.</li>
+</ul>
+<p>So this is enough to find all left crossing repetitions.</p>
+<h3 id="right-crossing-repetitions">Right crossing repetitions<a class="headerlink" href="#right-crossing-repetitions" title="Permanent link">&para;</a></h3>
+<p>For computing the right crossing repetitions we act similarly:
+we define the center <span class="arithmatex">\(cntr\)</span> as the character corresponding to the last character in the string <span class="arithmatex">\(u\)</span>.</p>
+<p>Then the length <span class="arithmatex">\(k_1\)</span> will be defined as the largest number of characters before the position <span class="arithmatex">\(cntr\)</span> (inclusive) that coincide with the last characters of the string <span class="arithmatex">\(u\)</span>.
+And the length <span class="arithmatex">\(k_2\)</span> will be defined as the largest number of characters starting at <span class="arithmatex">\(cntr + 1\)</span> that coincide with the characters of the string <span class="arithmatex">\(v\)</span>.</p>
+<p>Thus we can find the values <span class="arithmatex">\(k_1\)</span> and <span class="arithmatex">\(k_2\)</span> by computing the Z-function for the strings <span class="arithmatex">\(\overline{u} + \# + \overline{v}\)</span> and <span class="arithmatex">\(v\)</span>.</p>
+<p>After that we can find the repetitions by looking at all positions <span class="arithmatex">\(cntr\)</span>, and use the same criterion as we had for left crossing repetitions.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>The implementation of the Main-Lorentz algorithm finds all repetitions in form of peculiar tuples of size four: <span class="arithmatex">\((cntr,~ l,~ k_1,~ k_2)\)</span> in <span class="arithmatex">\(O(n \log n)\)</span> time.
+If you only want to find the number of repetitions in a string, or only want to find the longest repetition in a string, this information is enough and the runtime will still be <span class="arithmatex">\(O(n \log n)\)</span>.</p>
+<p>Notice that if you want to expand these tuples to get the starting and end position of each repetition, then the runtime will be the runtime will be <span class="arithmatex">\(O(n^2)\)</span> (remember that there can be <span class="arithmatex">\(O(n^2)\)</span> repetitions).
+In this implementation we will do so, and store all found repetition in a vector of pairs of start and end indices.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; z_function(string const&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; z(n);
+    for (int i = 1, l = 0, r = 0; i &lt; n; i++) {
+        if (i &lt;= r)
+            z[i] = min(r-i+1, z[i-l]);
+        while (i + z[i] &lt; n &amp;&amp; s[z[i]] == s[i+z[i]])
+            z[i]++;
+        if (i + z[i] - 1 &gt; r) {
+            l = i;
+            r = i + z[i] - 1;
+        }
+    }
+    return z;
+}
+
+int get_z(vector&lt;int&gt; const&amp; z, int i) {
+    if (0 &lt;= i &amp;&amp; i &lt; (int)z.size())
+        return z[i];
+    else
+        return 0;
+}
+
+vector&lt;pair&lt;int, int&gt;&gt; repetitions;
+
+void convert_to_repetitions(int shift, bool left, int cntr, int l, int k1, int k2) {
+    for (int l1 = max(1, l - k2); l1 &lt;= min(l, k1); l1++) {
+        if (left &amp;&amp; l1 == l) break;
+        int l2 = l - l1;
+        int pos = shift + (left ? cntr - l1 : cntr - l - l1 + 1);
+        repetitions.emplace_back(pos, pos + 2*l - 1);
+    }
+}
+
+void find_repetitions(string s, int shift = 0) {
+    int n = s.size();
+    if (n == 1)
+        return;
+
+    int nu = n / 2;
+    int nv = n - nu;
+    string u = s.substr(0, nu);
+    string v = s.substr(nu);
+    string ru(u.rbegin(), u.rend());
+    string rv(v.rbegin(), v.rend());
+
+    find_repetitions(u, shift);
+    find_repetitions(v, shift + nu);
+
+    vector&lt;int&gt; z1 = z_function(ru);
+    vector&lt;int&gt; z2 = z_function(v + '#' + u);
+    vector&lt;int&gt; z3 = z_function(ru + '#' + rv);
+    vector&lt;int&gt; z4 = z_function(v);
+
+    for (int cntr = 0; cntr &lt; n; cntr++) {
+        int l, k1, k2;
+        if (cntr &lt; nu) {
+            l = nu - cntr;
+            k1 = get_z(z1, nu - cntr);
+            k2 = get_z(z2, nv + 1 + cntr);
+        } else {
+            l = cntr - nu + 1;
+            k1 = get_z(z3, nu + 1 + nv - 1 - (cntr - nu));
+            k2 = get_z(z4, (cntr - nu) + 1);
+        }
+        if (k1 + k2 &gt;= l)
+            convert_to_repetitions(shift, cntr &lt; nu, cntr, l, k1, k2);
+    }
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/string/main_lorentz.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

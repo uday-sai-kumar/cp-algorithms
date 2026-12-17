@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Bit operations, Gray code and combinations · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#combinatorics">Combinatorics</a></p>
+<h1>Bit operations, Gray code and combinations</h1><p>Count and isolate set bits, convert Gray codes, iterate submasks, and advance combinations.</p>
+<dl><dt>Input and behavior</dt><dd>Nonnegative masks, unsigned 64-bit in C++. Submask iteration includes zero. The selection must be strictly increasing within [0,n).</dd>
+<dt>Complexity</dt><dd>O(1) Gray encoding and O(bit length) decoding. O(2^popcount) submask visits. O(k) per k-combination advance including validation. Bit counting uses one step per set bit.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/subsets.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+inline unsigned bit_count(std::uint64_t value) {
+    unsigned result = 0;
+    while (value != 0) {
+        value &amp;= value - 1;
+        ++result;
+    }
+    return result;
+}
+
+inline bool is_power_of_two(std::uint64_t value) {
+    return value != 0 &amp;&amp; (value &amp; (value - 1)) == 0;
+}
+
+inline std::uint64_t lowest_set_bit(std::uint64_t value) {
+    return value &amp; (std::uint64_t{0} - value);
+}
+
+inline std::uint64_t gray_encode(std::uint64_t value) {
+    return value ^ (value &gt;&gt; 1);
+}
+
+inline std::uint64_t gray_decode(std::uint64_t gray) {
+    std::uint64_t decoded = 0;
+    for (; gray != 0; gray &gt;&gt;= 1) decoded ^= gray;
+    return decoded;
+}
+
+// Visit submasks in descending numeric order, including zero.
+template&lt;class Visitor&gt;
+void for_each_submask(std::uint64_t mask, Visitor visit) {
+    for (auto submask = mask; ; submask = (submask - 1) &amp; mask) {
+        visit(submask);
+        if (submask == 0) break;
+    }
+}
+
+// Advance a sorted selection from [0, n) in place. Leave the last one intact.
+inline bool next_combination(std::vector&lt;std::size_t&gt;&amp; selection, std::size_t n) {
+    const auto k = selection.size();
+    if (k &gt; n) throw std::invalid_argument("too many indices");
+    for (std::size_t i = 0; i &lt; k; ++i) {
+        if (selection[i] &gt;= n || (i &gt; 0 &amp;&amp; selection[i - 1] &gt;= selection[i])) {
+            throw std::invalid_argument("indices must be strictly increasing in [0,n)");
+        }
+    }
+    for (auto end = k; end &gt; 0; --end) {
+        const auto i = end - 1;
+        if (selection[i] == n - k + i) continue;
+        ++selection[i];
+        for (auto j = i + 1; j &lt; k; ++j) selection[j] = selection[j - 1] + 1;
+        return true;
+    }
+    return false;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/subsets.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Gray-code conversion, submask iteration, and lexicographic combinations."""
+
+from collections.abc import Iterator
+
+
+def bit_count(value: int) -&gt; int:
+    if value &lt; 0:
+        raise ValueError("negative mask")
+    result = 0
+    while value:
+        value &amp;= value - 1
+        result += 1
+    return result
+
+
+def is_power_of_two(value: int) -&gt; bool:
+    return value &gt; 0 and (value &amp; (value - 1)) == 0
+
+
+def lowest_set_bit(value: int) -&gt; int:
+    if value &lt; 0:
+        raise ValueError("negative mask")
+    return value &amp; -value
+
+
+def gray_encode(value: int) -&gt; int:
+    if value &lt; 0:
+        raise ValueError("negative mask")
+    return value ^ (value &gt;&gt; 1)
+
+
+def gray_decode(gray: int) -&gt; int:
+    if gray &lt; 0:
+        raise ValueError("negative mask")
+    decoded = 0
+    while gray:
+        decoded ^= gray
+        gray &gt;&gt;= 1
+    return decoded
+
+
+def submasks(mask: int) -&gt; Iterator[int]:
+    if mask &lt; 0:
+        raise ValueError("negative mask")
+    submask = mask
+    while submask:
+        yield submask
+        submask = (submask - 1) &amp; mask
+    yield 0
+
+
+def next_combination(selection: list[int], n: int) -&gt; bool:
+    k = len(selection)
+    if k &gt; n or any(not 0 &lt;= x &lt; n for x in selection):
+        raise ValueError("indices outside the universe")
+    if any(a &gt;= b for a, b in zip(selection, selection[1:])):
+        raise ValueError("indices must be strictly increasing")
+    for i in range(k - 1, -1, -1):
+        if selection[i] == n - k + i:
+            continue
+        selection[i] += 1
+        for j in range(i + 1, k):
+            selection[j] = selection[j - 1] + 1
+        return True
+    return False
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/gray-code.html">Gray code</a></li><li><a href="../reference/algebra/all-submasks.html">Enumerating submasks of a bitmask</a></li><li><a href="../reference/combinatorics/generating_combinations.html">Generating all K-combinations</a></li><li><a href="../reference/algebra/bit-manipulation.html">Bit manipulation</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

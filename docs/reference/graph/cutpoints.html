@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Finding Articulation Points in O(N+M) · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/cutpoints.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-bridges-cutpoints.html">Bridges and articulation vertices</a></li></ul></div><h1 id="finding-articulation-points-in-a-graph-in-onm">Finding articulation points in a graph in <span class="arithmatex">\(O(N+M)\)</span><a class="headerlink" href="#finding-articulation-points-in-a-graph-in-onm" title="Permanent link">&para;</a></h1>
+<p>We are given an undirected graph. An articulation point (or cut vertex) is defined as a vertex which, when removed along with associated edges, makes the graph disconnected (or more precisely, increases the number of connected components in the graph). The task is to find all articulation points in the given graph.</p>
+<p>The algorithm described here is based on <a href="depth-first-search.html">depth first search</a> and has <span class="arithmatex">\(O(N+M)\)</span> complexity, where <span class="arithmatex">\(N\)</span> is the number of vertices and <span class="arithmatex">\(M\)</span> is the number of edges in the graph.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Pick an arbitrary vertex of the graph <span class="arithmatex">\(root\)</span> and run <a href="depth-first-search.html">depth first search</a> from it. Note the following fact (which is easy to prove):</p>
+<ul>
+<li>
+<p>Let's say we are in the DFS, looking through the edges starting from vertex <span class="arithmatex">\(v\ne root\)</span>.
+If the current edge <span class="arithmatex">\((v, to)\)</span> is such that none of the vertices <span class="arithmatex">\(to\)</span> or its descendants in the DFS traversal tree has a back-edge to any of ancestors of <span class="arithmatex">\(v\)</span>, then <span class="arithmatex">\(v\)</span> is an articulation point. Otherwise, <span class="arithmatex">\(v\)</span> is not an articulation point.</p>
+</li>
+<li>
+<p>Let's consider the remaining case of <span class="arithmatex">\(v=root\)</span>.
+This vertex will be the point of articulation if and only if this vertex has more than one child in the DFS tree.</p>
+</li>
+</ul>
+<p>Now we have to learn to check this fact for each vertex efficiently. We'll use "time of entry into node" computed by the depth first search.</p>
+<p>So, let <span class="arithmatex">\(tin[v]\)</span> denote entry time for node <span class="arithmatex">\(v\)</span>. We introduce an array <span class="arithmatex">\(low[v]\)</span> which will let us check the fact for each vertex <span class="arithmatex">\(v\)</span>. <span class="arithmatex">\(low[v]\)</span> is the minimum of <span class="arithmatex">\(tin[v]\)</span>, the entry times <span class="arithmatex">\(tin[p]\)</span> for each node <span class="arithmatex">\(p\)</span> that is connected to node <span class="arithmatex">\(v\)</span> via a back-edge <span class="arithmatex">\((v, p)\)</span> and the values of <span class="arithmatex">\(low[to]\)</span> for each vertex <span class="arithmatex">\(to\)</span> which is a direct descendant of <span class="arithmatex">\(v\)</span> in the DFS tree:</p>
+<div class="arithmatex">\[low[v] = \min \begin{cases} tin[v] \\ tin[p] &amp;\text{ for all }p\text{ for which }(v, p)\text{ is a back edge} \\ low[to]&amp; \text{ for all }to\text{ for which }(v, to)\text{ is a tree edge} \end{cases}\]</div>
+<p>Now, there is a back edge from vertex <span class="arithmatex">\(v\)</span> or one of its descendants to one of its ancestors if and only if vertex <span class="arithmatex">\(v\)</span> has a child <span class="arithmatex">\(to\)</span> for which <span class="arithmatex">\(low[to] &lt; tin[v]\)</span>. If <span class="arithmatex">\(low[to] = tin[v]\)</span>, the back edge comes directly to <span class="arithmatex">\(v\)</span>, otherwise it comes to one of the ancestors of <span class="arithmatex">\(v\)</span>.</p>
+<p>Thus, the vertex <span class="arithmatex">\(v\)</span> in the DFS tree is an articulation point if and only if <span class="arithmatex">\(low[to] \geq tin[v]\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The implementation needs to distinguish three cases: when we go down the edge in DFS tree, when we find a back edge to an ancestor of the vertex and when we return to a parent of the vertex. These are the cases:</p>
+<ul>
+<li><span class="arithmatex">\(visited[to] = false\)</span> - the edge is part of DFS tree;</li>
+<li><span class="arithmatex">\(visited[to] = true\)</span> &amp;&amp; <span class="arithmatex">\(to \neq parent\)</span> - the edge is back edge to one of the ancestors;</li>
+<li><span class="arithmatex">\(to = parent\)</span> - the edge leads back to parent in DFS tree.</li>
+</ul>
+<p>To implement this, we need a depth first search function which accepts the parent vertex of the current node.</p>
+<pre class="highlight"><code class="language-cpp">int n; // number of nodes
+vector&lt;vector&lt;int&gt;&gt; adj; // adjacency list of graph
+
+vector&lt;bool&gt; visited;
+vector&lt;int&gt; tin, low;
+int timer;
+
+void dfs(int v, int p = -1) {
+    visited[v] = true;
+    tin[v] = low[v] = timer++;
+    int children=0;
+    for (int to : adj[v]) {
+        if (to == p) continue;
+        if (visited[to]) {
+            low[v] = min(low[v], tin[to]);
+        } else {
+            dfs(to, v);
+            low[v] = min(low[v], low[to]);
+            if (low[to] &gt;= tin[v] &amp;&amp; p!=-1)
+                IS_CUTPOINT(v);
+            ++children;
+        }
+    }
+    if(p == -1 &amp;&amp; children &gt; 1)
+        IS_CUTPOINT(v);
+}
+
+void find_cutpoints() {
+    timer = 0;
+    visited.assign(n, false);
+    tin.assign(n, -1);
+    low.assign(n, -1);
+    for (int i = 0; i &lt; n; ++i) {
+        if (!visited[i])
+            dfs (i);
+    }
+}</code></pre>
+<p>Main function is <code>find_cutpoints</code>; it performs necessary initialization and starts depth first search in each connected component of the graph.</p>
+<p>Function <code>IS_CUTPOINT(a)</code> is some function that will process the fact that vertex <span class="arithmatex">\(a\)</span> is an articulation point, for example, print it (Caution that this can be called multiple times for a vertex).</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=13&amp;page=show_problem&amp;problem=1140">UVA #10199 "Tourist Guide"</a> [difficulty: low]</li>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=5&amp;page=show_problem&amp;problem=251">UVA #315 "Network"</a> [difficulty: low]</li>
+<li><a href="http://www.spoj.com/problems/SUBMERGE/">SPOJ - Submerging Islands</a></li>
+<li><a href="https://codeforces.com/problemset/problem/193/A">Codeforces - Cutting Figure</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/cutpoints.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

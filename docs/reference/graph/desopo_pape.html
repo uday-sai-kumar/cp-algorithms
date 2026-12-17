@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>D´Esopo-Pape algorithm · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/desopo_pape.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-desopo-pape.html">D&#x27;Esopo–Pape shortest paths</a></li></ul></div><h1 id="d-esopo-pape-algorithm">D´Esopo-Pape algorithm<a class="headerlink" href="#d-esopo-pape-algorithm" title="Permanent link">&para;</a></h1>
+<p>Given a graph with <span class="arithmatex">\(n\)</span> vertices and <span class="arithmatex">\(m\)</span> edges with weights <span class="arithmatex">\(w_i\)</span> and a starting vertex <span class="arithmatex">\(v_0\)</span>.
+The task is to find the shortest path from the vertex <span class="arithmatex">\(v_0\)</span> to every other vertex.</p>
+<p>The algorithm from D´Esopo-Pape will work faster than <a href="dijkstra.html">Dijkstra's algorithm</a> and the <a href="bellman_ford.html">Bellman-Ford algorithm</a> in most cases, and will also work for negative edges.
+However not for negative cycles.</p>
+<h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
+<p>Let the array <span class="arithmatex">\(d\)</span> contain the shortest path lengths, i.e. <span class="arithmatex">\(d_i\)</span> is the current length of the shortest path from the vertex <span class="arithmatex">\(v_0\)</span> to the vertex <span class="arithmatex">\(i\)</span>.
+Initially this array is filled with infinity for every vertex, except <span class="arithmatex">\(d_{v_0} = 0\)</span>.
+After the algorithm finishes, this array will contain the shortest distances.</p>
+<p>Let the array <span class="arithmatex">\(p\)</span> contain the current ancestors, i.e. <span class="arithmatex">\(p_i\)</span> is the direct ancestor of the vertex <span class="arithmatex">\(i\)</span> on the current shortest path from <span class="arithmatex">\(v_0\)</span> to <span class="arithmatex">\(i\)</span>.
+Just like the array <span class="arithmatex">\(d\)</span>, the array <span class="arithmatex">\(p\)</span> changes gradually during the algorithm and at the end takes its final values.</p>
+<p>Now to the algorithm.
+At each step three sets of vertices are maintained:</p>
+<ul>
+<li><span class="arithmatex">\(M_0\)</span> - vertices, for which the distance has already been calculated (although it might not be the final distance)</li>
+<li><span class="arithmatex">\(M_1\)</span> - vertices, for which the distance currently is calculated</li>
+<li><span class="arithmatex">\(M_2\)</span> - vertices, for which the distance has not yet been calculated</li>
+</ul>
+<p>The vertices in the set <span class="arithmatex">\(M_1\)</span> are stored in a bidirectional queue (deque).</p>
+<p>At each step of the algorithm we take a vertex from the set <span class="arithmatex">\(M_1\)</span> (from the front of the queue).
+Let <span class="arithmatex">\(u\)</span> be the selected vertex.
+We put this vertex <span class="arithmatex">\(u\)</span> into the set <span class="arithmatex">\(M_0\)</span>.
+Then we iterate over all edges coming out of this vertex.
+Let <span class="arithmatex">\(v\)</span> be the second end of the current edge, and <span class="arithmatex">\(w\)</span> its weight.</p>
+<ul>
+<li>If <span class="arithmatex">\(v\)</span> belongs to <span class="arithmatex">\(M_2\)</span>, then <span class="arithmatex">\(v\)</span> is inserted into the set <span class="arithmatex">\(M_1\)</span> by inserting it at the back of the queue.
+<span class="arithmatex">\(d_v\)</span> is set to <span class="arithmatex">\(d_u + w\)</span>.</li>
+<li>If <span class="arithmatex">\(v\)</span> belongs to <span class="arithmatex">\(M_1\)</span>, then we try to improve the value of <span class="arithmatex">\(d_v\)</span>: <span class="arithmatex">\(d_v = \min(d_v, d_u + w)\)</span>.
+Since <span class="arithmatex">\(v\)</span> is already in <span class="arithmatex">\(M_1\)</span>, we don't need to insert it into <span class="arithmatex">\(M_1\)</span> and the queue.</li>
+<li>If <span class="arithmatex">\(v\)</span> belongs to <span class="arithmatex">\(M_0\)</span>, and if <span class="arithmatex">\(d_v\)</span> can be improved <span class="arithmatex">\(d_v &gt; d_u + w\)</span>, then we improve <span class="arithmatex">\(d_v\)</span> and insert the vertex <span class="arithmatex">\(v\)</span> back to the set <span class="arithmatex">\(M_1\)</span>, placing it at the beginning of the queue.</li>
+</ul>
+<p>And of course, with each update in the array <span class="arithmatex">\(d\)</span> we also have to update the corresponding element in the array <span class="arithmatex">\(p\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>We will use an array <span class="arithmatex">\(m\)</span> to store in which set each vertex is currently.</p>
+<pre class="highlight"><code class="language-cpp">struct Edge {
+    int to, w;
+};
+
+int n;
+vector&lt;vector&lt;Edge&gt;&gt; adj;
+
+const int INF = 1e9;
+
+void shortest_paths(int v0, vector&lt;int&gt;&amp; d, vector&lt;int&gt;&amp; p) {
+    d.assign(n, INF);
+    d[v0] = 0;
+    vector&lt;int&gt; m(n, 2);
+    deque&lt;int&gt; q;
+    q.push_back(v0);
+    p.assign(n, -1);
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop_front();
+        m[u] = 0;
+        for (Edge e : adj[u]) {
+            if (d[e.to] &gt; d[u] + e.w) {
+                d[e.to] = d[u] + e.w;
+                p[e.to] = u;
+                if (m[e.to] == 2) {
+                    m[e.to] = 1;
+                    q.push_back(e.to);
+                } else if (m[e.to] == 0) {
+                    m[e.to] = 1;
+                    q.push_front(e.to);
+                }
+            }
+        }
+    }
+}</code></pre>
+<h2 id="complexity">Complexity<a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h2>
+<p>The algorithm usually performs quite fast - in most cases, even faster than Dijkstra's algorithm.
+However there exist cases for which the algorithm takes exponential time, making it unsuitable in the worst-case. See discussions on <a href="https://stackoverflow.com/a/67642821">Stack Overflow</a> and <a href="https://codeforces.com/blog/entry/3793">Codeforces</a> for reference.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/desopo_pape.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

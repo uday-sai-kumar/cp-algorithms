@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Integration by Simpson&#x27;s formula · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/num_methods/simpson-integration.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/numerical.html">Root finding and Simpson integration</a></li></ul></div><h1 id="integration-by-simpsons-formula">Integration by Simpson's formula<a class="headerlink" href="#integration-by-simpsons-formula" title="Permanent link">&para;</a></h1>
+<p>We are going to calculate the value of a definite integral</p>
+<div class="arithmatex">\[\int_a ^ b f (x) dx\]</div>
+<p>The solution described here was published in one of the dissertations of <strong>Thomas Simpson</strong> in 1743.</p>
+<h2 id="simpsons-formula">Simpson's formula<a class="headerlink" href="#simpsons-formula" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(n\)</span> be some natural number. We divide the integration segment <span class="arithmatex">\([a, b]\)</span> into <span class="arithmatex">\(2n\)</span> equal parts:</p>
+<div class="arithmatex">\[x_i = a + i h, ~~ i = 0 \ldots 2n,\]</div>
+<div class="arithmatex">\[h = \frac {b-a} {2n}.\]</div>
+<p>Now we calculate the integral separately on each of the segments <span class="arithmatex">\([x_ {2i-2}, x_ {2i}]\)</span>, <span class="arithmatex">\(i = 1 \ldots n\)</span>, and then add all the values.</p>
+<p>So, suppose we consider the next segment <span class="arithmatex">\([x_ {2i-2}, x_ {2i}],  i = 1 \ldots n\)</span>. Replace the function <span class="arithmatex">\(f(x)\)</span> on it with a parabola <span class="arithmatex">\(P(x)\)</span> passing through the three graph points <span class="arithmatex">\((x_{2i-2}, f(x_{2i-2}))\)</span>, <span class="arithmatex">\((x_{2i-1}, f(x_{2i-1}))\)</span>, and <span class="arithmatex">\((x_{2i}, f(x_{2i}))\)</span>. Such a parabola always exists and is unique; it can be found analytically.
+For instance we could construct it using the Lagrange polynomial interpolation.
+The only remaining thing left to do is to integrate this polynomial.
+If you do this for a general function <span class="arithmatex">\(f\)</span>, you receive a remarkably simple expression:</p>
+<div class="arithmatex">\[\int_{x_ {2i-2}} ^ {x_ {2i}} f (x) ~dx \approx \int_{x_ {2i-2}} ^ {x_ {2i}} P (x) ~dx = \left(f(x_{2i-2}) + 4f(x_{2i-1}) + f(x_{2i})\right)\frac {h} {3} \]</div>
+<p>Adding these values over all segments, we obtain the final <strong>Simpson's formula</strong>:</p>
+<div class="arithmatex">\[\int_a ^ b f (x) dx \approx \left(f (x_0) + 4 f (x_1) + 2 f (x_2) + 4f(x_3) + 2 f(x_4) + \ldots + 4 f(x_{2n-1}) + f(x_{2n}) \right)\frac {h} {3} \]</div>
+<h2 id="error">Error<a class="headerlink" href="#error" title="Permanent link">&para;</a></h2>
+<p>For one Simpson panel spanning an interval <span class="arithmatex">\([a,b]\)</span>, the error is</p>
+<div class="arithmatex">\[ -\tfrac{1}{90} \left(\tfrac{b-a}{2}\right)^5 f^{(4)}(\xi)\]</div>
+<p>where <span class="arithmatex">\(\xi\)</span> is some number between <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>.</p>
+<p>Thus the single-panel error is fifth-order in the panel width. In the composite rule above, the interval is split into panels of width <span class="arithmatex">\(2h\)</span>. Assuming the fourth derivative remains bounded, summing the panel errors gives a global error of order <span class="arithmatex">\(O((b-a)h^4)\)</span>. Simpson's rule gains an extra order compared with a naive interpolation-error estimate because the points at which the integrand is evaluated are distributed symmetrically in each panel.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here, <span class="arithmatex">\(f(x)\)</span> is some user-defined function. The number of steps <span class="arithmatex">\(N\)</span> must be even.</p>
+<pre class="highlight"><code class="language-cpp">const int N = 1000 * 1000; // number of steps (already multiplied by 2)
+
+double simpson_integration(double a, double b){
+    double h = (b - a) / N;
+    double s = f(a) + f(b); // a = x_0 and b = x_2n
+    for (int i = 1; i &lt;= N - 1; ++i) { // Refer to final Simpson's formula
+        double x = a + h * i;
+        s += f(x) * ((i &amp; 1) ? 4 : 2);
+    }
+    s *= h / 3;
+    return s;
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://matcomgrader.com/problem/9335/environment-protection/">Latin American Regionals 2012 - Environment Protection</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/num_methods/simpson-integration.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

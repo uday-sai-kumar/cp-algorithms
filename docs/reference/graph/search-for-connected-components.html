@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Finding Connected Components · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/search-for-connected-components.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-connected-components.html">Connected components</a></li></ul></div><h1 id="search-for-connected-components-in-a-graph">Search for connected components in a graph<a class="headerlink" href="#search-for-connected-components-in-a-graph" title="Permanent link">&para;</a></h1>
+<p>Given an undirected graph <span class="arithmatex">\(G\)</span> with <span class="arithmatex">\(n\)</span> nodes and <span class="arithmatex">\(m\)</span> edges. We are required to find in it all the connected components, i.e, several groups of vertices such that within a group each vertex can be reached from another and no path exists between different groups.</p>
+<h2 id="an-algorithm-for-solving-the-problem">An algorithm for solving the problem<a class="headerlink" href="#an-algorithm-for-solving-the-problem" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p>To solve the problem, we can use Depth First Search or Breadth First Search.</p>
+</li>
+<li>
+<p>In fact, we will be doing a series of rounds of DFS: The first round will start from first node and all the nodes in the first connected component will be traversed (found). Then we find the first unvisited node of the remaining nodes, and run Depth First Search on it, thus finding a second connected component. And so on, until all the nodes are visited.</p>
+</li>
+<li>
+<p>The total asymptotic running time of this algorithm is <span class="arithmatex">\(O(n + m)\)</span> : In fact, this algorithm will not run on the same vertex twice, which means that each edge will be seen exactly two times (at one end and at the other end).</p>
+</li>
+</ul>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">int n;
+vector&lt;vector&lt;int&gt;&gt; adj;
+vector&lt;bool&gt; used;
+vector&lt;int&gt; comp;
+
+void dfs(int v) {
+    used[v] = true;
+    comp.push_back(v);
+    for (int u : adj[v]) {
+        if (!used[u])
+            dfs(u);
+    }
+}
+
+void find_comps() {
+    used.assign(n, false);
+    for (int v = 0; v &lt; n; ++v) {
+        if (!used[v]) {
+            comp.clear();
+            dfs(v);
+            cout &lt;&lt; "Component:" ;
+            for (int u : comp)
+                cout &lt;&lt; ' ' &lt;&lt; u;
+            cout &lt;&lt; endl ;
+        }
+    }
+}</code></pre>
+<ul>
+<li>
+<p>The most important function that is used is <code>find_comps()</code> which finds and displays connected components of the graph.</p>
+</li>
+<li>
+<p>The graph is stored in adjacency list representation, i.e <code>adj[v]</code> contains a list of vertices that have edges from the vertex <code>v</code>.</p>
+</li>
+<li>
+<p>Vector <code>comp</code> contains a list of nodes in the current connected component.</p>
+</li>
+</ul>
+<h2 id="iterative-implementation-of-the-code">Iterative implementation of the code<a class="headerlink" href="#iterative-implementation-of-the-code" title="Permanent link">&para;</a></h2>
+<p>Deeply recursive functions are in general bad.
+Every single recursive call will require a little bit of memory in the stack, and per default programs only have a limited amount of stack space.
+So when you do a recursive DFS over a connected graph with millions of nodes, you might run into stack overflows.</p>
+<p>It is always possible to translate a recursive program into an iterative program, by manually maintaining a stack data structure.
+Since this data structure is allocated on the heap, no stack overflow will occur.</p>
+<pre class="highlight"><code class="language-cpp">int n;
+vector&lt;vector&lt;int&gt;&gt; adj;
+vector&lt;bool&gt; used;
+vector&lt;int&gt; comp;
+
+void dfs(int v) {
+    stack&lt;int&gt; st;
+    st.push(v);
+
+    while (!st.empty()) {
+        int curr = st.top();
+        st.pop();
+        if (!used[curr]) {
+            used[curr] = true;
+            comp.push_back(curr);
+            for (int i = adj[curr].size() - 1; i &gt;= 0; i--) {
+                st.push(adj[curr][i]);
+            }
+        }
+    }
+}
+
+void find_comps() {
+    used.assign(n, false);
+    for (int v = 0; v &lt; n ; ++v) {
+        if (!used[v]) {
+            comp.clear();
+            dfs(v);
+            cout &lt;&lt; "Component:" ;
+            for (int u : comp)
+                cout &lt;&lt; ' ' &lt;&lt; u;
+            cout &lt;&lt; endl ;
+        }
+    }
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/CT23E/">SPOJ: CT23E</a></li>
+<li><a href="https://www.codechef.com/MARCH14/problems/GERALD07">CODECHEF: GERALD07</a></li>
+<li><a href="https://cses.fi/problemset/task/1666">CSES : Building Roads</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/search-for-connected-components.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

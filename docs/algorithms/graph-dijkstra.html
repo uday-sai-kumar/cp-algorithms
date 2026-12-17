@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Sparse Dijkstra · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Sparse Dijkstra</h1><p>Find shortest paths with a binary heap and skip superseded entries.</p>
+<dl><dt>Input and behavior</dt><dd>Zero-based adjacency lists with valid vertex indices. C++ vertex and edge counts fit int. Adjacency entries are (neighbor, weight). Edge-list entries are (from, to, weight). Requires nonnegative weights. Unreachable distances are None or nullopt. C++ computed sums must fit long long.</dd>
+<dt>Complexity</dt><dd>O(V + E log(E + 1)) time, O(V + E) auxiliary space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/shortest_paths.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;deque&gt;
+#include &lt;functional&gt;
+#include &lt;limits&gt;
+#include &lt;optional&gt;
+#include &lt;queue&gt;
+#include &lt;stdexcept&gt;
+#include &lt;tuple&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+using WeightedGraph = std::vector&lt;std::vector&lt;std::pair&lt;int, long long&gt;&gt;&gt;;
+using WeightedEdge = std::tuple&lt;int, int, long long&gt;;
+
+namespace shortest_path_detail {
+
+inline long long add(long long a, long long b) {
+    using Limits = std::numeric_limits&lt;long long&gt;;
+    if ((b &gt; 0 &amp;&amp; a &gt; Limits::max() - b) || (b &lt; 0 &amp;&amp; a &lt; Limits::min() - b)) {
+        throw std::overflow_error("path weight exceeds long long");
+    }
+    return a + b;
+}
+
+inline void check_source(std::size_t n, int source) {
+    if (source &lt; 0 || static_cast&lt;std::size_t&gt;(source) &gt;= n) {
+        throw std::out_of_range("source is outside the graph");
+    }
+}
+
+}  // namespace shortest_path_detail
+
+inline std::vector&lt;std::optional&lt;long long&gt;&gt; dijkstra(
+        const WeightedGraph&amp; graph, int source) {
+    shortest_path_detail::check_source(graph.size(), source);
+    using Entry = std::pair&lt;long long, int&gt;;
+    std::priority_queue&lt;Entry, std::vector&lt;Entry&gt;, std::greater&lt;Entry&gt;&gt; ready;
+    std::vector&lt;std::optional&lt;long long&gt;&gt; distance(graph.size());
+    distance[source] = 0;
+    ready.emplace(0, source);
+    while (!ready.empty()) {
+        auto [current, vertex] = ready.top();
+        ready.pop();
+        if (current != distance[vertex]) continue;
+        for (auto [next, weight] : graph[vertex]) {
+            if (weight &lt; 0) throw std::invalid_argument("Dijkstra requires nonnegative weights");
+            long long candidate = shortest_path_detail::add(current, weight);
+            if (!distance[next] || candidate &lt; *distance[next]) {
+                distance[next] = candidate;
+                ready.emplace(candidate, next);
+            }
+        }
+    }
+    return distance;
+}
+
+// Dense Dijkstra selects the closest remaining vertex by a linear scan.
+inline std::vector&lt;std::optional&lt;long long&gt;&gt; dijkstra_dense(
+        const WeightedGraph&amp; graph, int source) {
+    shortest_path_detail::check_source(graph.size(), source);
+    const std::size_t n = graph.size();
+    std::vector&lt;std::optional&lt;long long&gt;&gt; distance(n);
+    std::vector&lt;bool&gt; settled(n);
+    distance[source] = 0;
+    for (;;) {
+        std::size_t vertex = n;
+        for (std::size_t candidate = 0; candidate &lt; n; ++candidate) {
+            if (!settled[candidate] &amp;&amp; distance[candidate]
+                    &amp;&amp; (vertex == n || *distance[candidate] &lt; *distance[vertex])) {
+                vertex = candidate;
+            }
+        }
+        if (vertex == n) break;
+        settled[vertex] = true;
+        for (auto [next, weight] : graph[vertex]) {
+            if (weight &lt; 0) throw std::invalid_argument("Dijkstra requires nonnegative weights");
+            long long candidate = shortest_path_detail::add(*distance[vertex], weight);
+            if (!distance[next] || candidate &lt; *distance[next]) distance[next] = candidate;
+        }
+    }
+    return distance;
+}
+
+// Queue new vertices at the back and previously processed vertices at the front.
+inline std::vector&lt;std::optional&lt;long long&gt;&gt; desopo_pape(
+        const WeightedGraph&amp; graph, int source) {
+    shortest_path_detail::check_source(graph.size(), source);
+    enum State { unseen, queued, processed };
+    std::vector&lt;State&gt; state(graph.size(), unseen);
+    std::vector&lt;std::size_t&gt; path_length(graph.size());
+    std::vector&lt;std::optional&lt;long long&gt;&gt; distance(graph.size());
+    std::deque&lt;int&gt; ready{source};
+    distance[source] = 0;
+    state[source] = queued;
+    while (!ready.empty()) {
+        int vertex = ready.front();
+        ready.pop_front();
+        state[vertex] = processed;
+        for (auto [next, weight] : graph[vertex]) {
+            auto candidate = shortest_path_detail::add(*distance[vertex], weight);
+            if (distance[next] &amp;&amp; candidate &gt;= *distance[next]) continue;
+            std::size_t length = path_length[vertex] + 1;
+            if (length &gt;= graph.size()) throw std::invalid_argument("reachable negative cycle");
+            path_length[next] = length;
+            distance[next] = candidate;
+            if (state[next] == unseen) ready.push_back(next);
+            if (state[next] == processed) ready.push_front(next);
+            state[next] = queued;
+        }
+    }
+    return distance;
+}
+
+inline std::vector&lt;int&gt; zero_one_bfs(const WeightedGraph&amp; graph, int source) {
+    shortest_path_detail::check_source(graph.size(), source);
+    std::deque&lt;std::pair&lt;int, int&gt;&gt; ready{{0, source}};
+    std::vector&lt;int&gt; distance(graph.size(), -1);
+    distance[source] = 0;
+    while (!ready.empty()) {
+        auto [current, vertex] = ready.front();
+        ready.pop_front();
+        if (current != distance[vertex]) continue;
+        for (auto [next, weight] : graph[vertex]) {
+            if (weight != 0 &amp;&amp; weight != 1) {
+                throw std::invalid_argument("0-1 BFS requires weights zero or one");
+            }
+            int candidate = current + static_cast&lt;int&gt;(weight);
+            if (distance[next] != -1 &amp;&amp; candidate &gt;= distance[next]) continue;
+            distance[next] = candidate;
+            if (weight == 0) ready.emplace_front(candidate, next);
+            else ready.emplace_back(candidate, next);
+        }
+    }
+    return distance;
+}
+
+struct BellmanFordResult {
+    std::vector&lt;std::optional&lt;long long&gt;&gt; distance;
+    std::vector&lt;bool&gt; negative_infinite;
+};
+
+inline BellmanFordResult bellman_ford(
+        int n, const std::vector&lt;WeightedEdge&gt;&amp; edges, int source) {
+    if (n &lt; 0) throw std::invalid_argument("negative vertex count");
+    shortest_path_detail::check_source(n, source);
+    std::vector&lt;std::vector&lt;int&gt;&gt; graph(n);
+    for (auto [a, b, weight] : edges) {
+        graph.at(a).push_back(b);
+        if (b &lt; 0 || b &gt;= n) throw std::out_of_range("invalid edge endpoint");
+    }
+    BellmanFordResult result{std::vector&lt;std::optional&lt;long long&gt;&gt;(n),
+                             std::vector&lt;bool&gt;(n)};
+    auto&amp; [distance, negative] = result;
+    distance[source] = 0;
+    for (int pass = 1; pass &lt; n; ++pass) {
+        bool changed = false;
+        for (auto [a, b, weight] : edges) {
+            if (!distance[a]) continue;
+            long long candidate = shortest_path_detail::add(*distance[a], weight);
+            if (!distance[b] || candidate &lt; *distance[b]) {
+                distance[b] = candidate;
+                changed = true;
+            }
+        }
+        if (!changed) break;
+    }
+
+    std::vector&lt;int&gt; queue;
+    for (auto [a, b, weight] : edges) {
+        if (distance[a] &amp;&amp; !negative[b]) {
+            long long candidate = shortest_path_detail::add(*distance[a], weight);
+            if (!distance[b] || candidate &lt; *distance[b]) {
+                negative[b] = true;
+                queue.push_back(b);
+            }
+        }
+    }
+    for (std::size_t index = 0; index &lt; queue.size(); ++index) {
+        int vertex = queue[index];
+        distance[vertex].reset();
+        for (int next : graph[vertex]) {
+            if (!negative[next]) {
+                negative[next] = true;
+                queue.push_back(next);
+            }
+        }
+    }
+    return result;
+}
+
+struct FloydWarshallResult {
+    std::vector&lt;std::vector&lt;std::optional&lt;long long&gt;&gt;&gt; distance;
+    std::vector&lt;std::vector&lt;bool&gt;&gt; negative_infinite;
+};
+
+inline FloydWarshallResult floyd_warshall(
+        int n, const std::vector&lt;WeightedEdge&gt;&amp; edges) {
+    if (n &lt; 0) throw std::invalid_argument("negative vertex count");
+    FloydWarshallResult result{
+        std::vector(n, std::vector&lt;std::optional&lt;long long&gt;&gt;(n)),
+        std::vector(n, std::vector&lt;bool&gt;(n))};
+    auto&amp; [distance, negative] = result;
+    for (int vertex = 0; vertex &lt; n; ++vertex) distance[vertex][vertex] = 0;
+    for (auto [a, b, weight] : edges) {
+        auto&amp; current = distance.at(a).at(b);
+        if (!current || weight &lt; *current) current = weight;
+    }
+    for (int pivot = 0; pivot &lt; n; ++pivot) {
+        for (int a = 0; a &lt; n; ++a) {
+            if (!distance[a][pivot]) continue;
+            for (int b = 0; b &lt; n; ++b) {
+                if (!distance[pivot][b]) continue;
+                long long candidate = shortest_path_detail::add(
+                    *distance[a][pivot], *distance[pivot][b]);
+                if (!distance[a][b] || candidate &lt; *distance[a][b]) {
+                    distance[a][b] = candidate;
+                }
+            }
+        }
+    }
+    for (int pivot = 0; pivot &lt; n; ++pivot) {
+        if (*distance[pivot][pivot] &gt;= 0) continue;
+        for (int a = 0; a &lt; n; ++a) {
+            if (!distance[a][pivot]) continue;
+            for (int b = 0; b &lt; n; ++b) {
+                if (distance[pivot][b]) negative[a][b] = true;
+            }
+        }
+    }
+    for (int a = 0; a &lt; n; ++a) {
+        for (int b = 0; b &lt; n; ++b) {
+            if (negative[a][b]) distance[a][b].reset();
+        }
+    }
+    return result;
+}
+
+// Returns the directed edges of one negative cycle, in traversal order.
+inline std::optional&lt;std::vector&lt;int&gt;&gt; negative_cycle_edges(
+        int n, const std::vector&lt;WeightedEdge&gt;&amp; edges) {
+    if (n &lt; 0) throw std::invalid_argument("negative vertex count");
+    for (const auto&amp; [a, b, weight] : edges) {
+        if (a &lt; 0 || b &lt; 0 || a &gt;= n || b &gt;= n) {
+            throw std::out_of_range("invalid edge endpoint");
+        }
+    }
+    std::vector&lt;long long&gt; distance(n);
+    std::vector&lt;int&gt; predecessor(n, -1);
+    int updated = -1;
+    for (int pass = 0; pass &lt; n; ++pass) {
+        updated = -1;
+        for (int id = 0; id &lt; static_cast&lt;int&gt;(edges.size()); ++id) {
+            auto [a, b, weight] = edges[id];
+            long long candidate = shortest_path_detail::add(distance[a], weight);
+            if (candidate &lt; distance[b]) {
+                distance[b] = candidate;
+                predecessor[b] = id;
+                updated = b;
+            }
+        }
+        if (updated == -1) return std::nullopt;
+    }
+    if (updated == -1) return std::nullopt;
+    for (int step = 0; step &lt; n; ++step) {
+        updated = std::get&lt;0&gt;(edges[predecessor[updated]]);
+    }
+    std::vector&lt;int&gt; cycle;
+    int vertex = updated;
+    do {
+        int edge = predecessor[vertex];
+        cycle.push_back(edge);
+        vertex = std::get&lt;0&gt;(edges[edge]);
+    } while (vertex != updated);
+    std::reverse(cycle.begin(), cycle.end());
+    return cycle;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/shortest_paths.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Weighted adjacency lists and directed edge-list shortest paths."""
+
+from collections import deque
+from collections.abc import Sequence
+from heapq import heappop, heappush
+from typing import NamedTuple
+
+WeightedGraph = Sequence[Sequence[tuple[int, int]]]
+WeightedEdge = tuple[int, int, int]
+
+
+def dijkstra(graph: WeightedGraph, source: int) -&gt; list[int | None]:
+    """Minimize distance from source with nonnegative arc weights."""
+    if not 0 &lt;= source &lt; len(graph):
+        raise IndexError("source is outside the graph")
+    distance: list[int | None] = [None] * len(graph)
+    distance[source] = 0
+    ready = [(0, source)]
+    while ready:
+        current, vertex = heappop(ready)
+        if current != distance[vertex]:
+            continue
+        for neighbor, weight in graph[vertex]:
+            if weight &lt; 0:
+                raise ValueError("Dijkstra requires nonnegative weights")
+            candidate = current + weight
+            old = distance[neighbor]
+            if old is None or candidate &lt; old:
+                distance[neighbor] = candidate
+                heappush(ready, (candidate, neighbor))
+    return distance
+
+
+def dijkstra_dense(graph: WeightedGraph, source: int) -&gt; list[int | None]:
+    """Dense Dijkstra with a linear scan for the next vertex."""
+    n = len(graph)
+    if not 0 &lt;= source &lt; n:
+        raise IndexError("source is outside the graph")
+    distance: list[int | None] = [None] * n
+    settled = [False] * n
+    distance[source] = 0
+    while True:
+        vertex = None
+        for candidate, weight in enumerate(distance):
+            if not settled[candidate] and weight is not None:
+                if vertex is None or weight &lt; distance[vertex]:
+                    vertex = candidate
+        if vertex is None:
+            return distance
+        settled[vertex] = True
+        for neighbor, weight in graph[vertex]:
+            if weight &lt; 0:
+                raise ValueError("Dijkstra requires nonnegative weights")
+            candidate = distance[vertex] + weight
+            if distance[neighbor] is None or candidate &lt; distance[neighbor]:
+                distance[neighbor] = candidate
+
+
+def desopo_pape(graph: WeightedGraph, source: int) -&gt; list[int | None]:
+    """Label-correcting shortest paths with different queue ends for new and old vertices."""
+    if not 0 &lt;= source &lt; len(graph):
+        raise IndexError("source is outside the graph")
+    unseen, queued, processed = range(3)
+    state = [unseen] * len(graph)
+    length = [0] * len(graph)
+    distance: list[int | None] = [None] * len(graph)
+    distance[source] = 0
+    state[source] = queued
+    ready = deque([source])
+    while ready:
+        vertex = ready.popleft()
+        state[vertex] = processed
+        for neighbor, weight in graph[vertex]:
+            candidate = distance[vertex] + weight
+            if distance[neighbor] is not None and candidate &gt;= distance[neighbor]:
+                continue
+            steps = length[vertex] + 1
+            if steps &gt;= len(graph):
+                raise ValueError("reachable negative cycle")
+            length[neighbor] = steps
+            distance[neighbor] = candidate
+            if state[neighbor] == unseen:
+                ready.append(neighbor)
+            if state[neighbor] == processed:
+                ready.appendleft(neighbor)
+            state[neighbor] = queued
+    return distance
+
+
+def zero_one_bfs(graph: WeightedGraph, source: int) -&gt; list[int]:
+    """Return shortest distances for weights zero and one, or -1 if unreachable."""
+    if not 0 &lt;= source &lt; len(graph):
+        raise IndexError("source is outside the graph")
+    distance = [-1] * len(graph)
+    distance[source] = 0
+    ready = deque([(0, source)])
+    while ready:
+        current, vertex = ready.popleft()
+        if current != distance[vertex]:
+            continue
+        for neighbor, weight in graph[vertex]:
+            if weight not in (0, 1):
+                raise ValueError("0-1 BFS requires weights zero or one")
+            candidate = current + weight
+            if distance[neighbor] != -1 and candidate &gt;= distance[neighbor]:
+                continue
+            distance[neighbor] = candidate
+            if weight == 0:
+                ready.appendleft((candidate, neighbor))
+            else:
+                ready.append((candidate, neighbor))
+    return distance
+
+
+class BellmanFordResult(NamedTuple):
+    distance: list[int | None]
+    negative_infinite: list[bool]
+
+
+def bellman_ford(n: int, edges: Sequence[WeightedEdge], source: int) -&gt; BellmanFordResult:
+    """Find finite distances and flag vertices downstream of reachable negative cycles."""
+    if n &lt; 0:
+        raise ValueError("negative vertex count")
+    if not 0 &lt;= source &lt; n:
+        raise IndexError("source is outside the graph")
+    graph = [[] for _ in range(n)]
+    for a, b, _ in edges:
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("edge endpoint is outside the graph")
+        graph[a].append(b)
+
+    distance: list[int | None] = [None] * n
+    distance[source] = 0
+    for _ in range(n - 1):
+        changed = False
+        for a, b, weight in edges:
+            start, old = distance[a], distance[b]
+            if start is not None and (old is None or start + weight &lt; old):
+                distance[b] = start + weight
+                changed = True
+        if not changed:
+            break
+
+    negative = [False] * n
+    queue = []
+    for a, b, weight in edges:
+        start, old = distance[a], distance[b]
+        if start is not None and not negative[b] and (old is None or start + weight &lt; old):
+            negative[b] = True
+            queue.append(b)
+    for vertex in queue:
+        distance[vertex] = None
+        for neighbor in graph[vertex]:
+            if not negative[neighbor]:
+                negative[neighbor] = True
+                queue.append(neighbor)
+    return BellmanFordResult(distance, negative)
+
+
+class FloydWarshallResult(NamedTuple):
+    distance: list[list[int | None]]
+    negative_infinite: list[list[bool]]
+
+
+def floyd_warshall(n: int, edges: Sequence[WeightedEdge]) -&gt; FloydWarshallResult:
+    """Find all-pairs distances and flag pairs whose walks can use a negative cycle."""
+    if n &lt; 0:
+        raise ValueError("negative vertex count")
+    distance: list[list[int | None]] = [[None] * n for _ in range(n)]
+    for vertex in range(n):
+        distance[vertex][vertex] = 0
+    for a, b, weight in edges:
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("edge endpoint is outside the graph")
+        old = distance[a][b]
+        if old is None or weight &lt; old:
+            distance[a][b] = weight
+    for pivot in range(n):
+        for row in distance:
+            if row[pivot] is None:
+                continue
+            for b, end in enumerate(distance[pivot]):
+                if end is None:
+                    continue
+                candidate = row[pivot] + end
+                if row[b] is None or candidate &lt; row[b]:
+                    row[b] = candidate
+
+    negative = [[False] * n for _ in range(n)]
+    for pivot in range(n):
+        if distance[pivot][pivot] &gt;= 0:
+            continue
+        for a in range(n):
+            if distance[a][pivot] is not None:
+                for b in range(n):
+                    if distance[pivot][b] is not None:
+                        negative[a][b] = True
+    for a in range(n):
+        for b in range(n):
+            if negative[a][b]:
+                distance[a][b] = None
+    return FloydWarshallResult(distance, negative)
+
+
+def negative_cycle_edges(n: int, edges: Sequence[WeightedEdge]) -&gt; list[int] | None:
+    """Return edge IDs of one negative cycle anywhere in a directed graph."""
+    if n &lt; 0:
+        raise ValueError("negative vertex count")
+    for a, b, _ in edges:
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("edge endpoint is outside the graph")
+    distance = [0] * n
+    predecessor = [-1] * n
+    updated = -1
+    for _ in range(n):
+        updated = -1
+        for edge, (a, b, weight) in enumerate(edges):
+            candidate = distance[a] + weight
+            if candidate &lt; distance[b]:
+                distance[b] = candidate
+                predecessor[b] = edge
+                updated = b
+        if updated == -1:
+            return None
+    if updated == -1:
+        return None
+    for _ in range(n):
+        updated = edges[predecessor[updated]][0]
+    cycle = [predecessor[updated]]
+    vertex = edges[cycle[-1]][0]
+    while vertex != updated:
+        cycle.append(predecessor[vertex])
+        vertex = edges[cycle[-1]][0]
+    cycle.reverse()
+    return cycle
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/dijkstra_sparse.html">Dijkstra on sparse graphs</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

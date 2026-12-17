@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Dynamic Programming on Broken Profile. Problem &quot;Parquet&quot; · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/dynamic_programming/profile-dynamics.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/profile_dp.html">Broken-profile domino tiling</a></li></ul></div><h1 id="dynamic-programming-on-broken-profile-problem-parquet">Dynamic Programming on Broken Profile. Problem "Parquet"<a class="headerlink" href="#dynamic-programming-on-broken-profile-problem-parquet" title="Permanent link">&para;</a></h1>
+<p>Common problems solved using DP on broken profile include:</p>
+<ul>
+<li>finding number of ways to fully fill an area (e.g. chessboard/grid) with some figures (e.g. dominoes)</li>
+<li>finding a way to fill an area with minimum number of figures</li>
+<li>finding a partial fill with minimum number of unfilled space (or cells, in case of grid)</li>
+<li>finding a partial fill with the minimum number of figures, such that no more figures can be added</li>
+</ul>
+<h2 id="problem-parquet">Problem "Parquet"<a class="headerlink" href="#problem-parquet" title="Permanent link">&para;</a></h2>
+<p><strong>Problem description.</strong> Given a grid of size <span class="arithmatex">\(N \times M\)</span>. Find number of ways to fill the grid with figures of size <span class="arithmatex">\(2 \times 1\)</span> (no cell should be left unfilled, and figures should not overlap each other).</p>
+<p>Let the DP state be: <span class="arithmatex">\(dp[i, mask]\)</span>, where <span class="arithmatex">\(i = 1, \ldots N\)</span> and <span class="arithmatex">\(mask = 0, \ldots 2^M - 1\)</span>.</p>
+<p><span class="arithmatex">\(i\)</span> represents number of rows in the current grid, and <span class="arithmatex">\(mask\)</span> is the state of last row of current grid. If <span class="arithmatex">\(j\)</span>-th bit of <span class="arithmatex">\(mask\)</span> is <span class="arithmatex">\(0\)</span> then the corresponding cell is filled, otherwise it is unfilled.</p>
+<p>Clearly, the answer to the problem will be <span class="arithmatex">\(dp[N, 0]\)</span>.</p>
+<p>We will be building the DP state by iterating over each <span class="arithmatex">\(i = 1, \cdots N\)</span> and each <span class="arithmatex">\(mask = 0, \ldots 2^M - 1\)</span>, and for each <span class="arithmatex">\(mask\)</span> we will be only transitioning forward, that is, we will be <em>adding</em> figures to the current grid.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">int n, m;
+vector &lt; vector&lt;long long&gt; &gt; dp;
+
+
+void calc (int x = 0, int y = 0, int mask = 0, int next_mask = 0)
+{
+    if (x == n)
+        return;
+    if (y &gt;= m)
+        dp[x+1][next_mask] += dp[x][mask];
+    else
+    {
+        int my_mask = 1 &lt;&lt; y;
+        if (mask &amp; my_mask)
+            calc (x, y+1, mask, next_mask);
+        else
+        {
+            calc (x, y+1, mask, next_mask | my_mask);
+            if (y+1 &lt; m &amp;&amp; ! (mask &amp; my_mask) &amp;&amp; ! (mask &amp; (my_mask &lt;&lt; 1)))
+                calc (x, y+2, mask, next_mask);
+        }
+    }
+}
+
+
+int main()
+{
+    cin &gt;&gt; n &gt;&gt; m;
+
+    dp.resize (n+1, vector&lt;long long&gt; (1&lt;&lt;m));
+    dp[0][0] = 1;
+    for (int x=0; x&lt;n; ++x)
+        for (int mask=0; mask&lt;(1&lt;&lt;m); ++mask)
+            calc (x, 0, mask, 0);
+
+    cout &lt;&lt; dp[n][0];
+
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1300">UVA 10359 - Tiling</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1859">UVA 10918 - Tri Tiling</a></li>
+<li><a href="https://www.spoj.com/problems/GNY07H/">SPOJ GNY07H (Four Tiling)</a></li>
+<li><a href="https://www.spoj.com/problems/M5TILE/">SPOJ M5TILE (Five Tiling)</a></li>
+<li><a href="https://www.spoj.com/problems/MNTILE/">SPOJ MNTILE (MxN Tiling)</a></li>
+<li><a href="https://www.spoj.com/problems/DOJ1/">SPOJ DOJ1</a></li>
+<li><a href="https://www.spoj.com/problems/DOJ2/">SPOJ DOJ2</a></li>
+<li><a href="https://www.spoj.com/problems/BTCODE_J/">SPOJ BTCODE_J</a></li>
+<li><a href="https://www.spoj.com/problems/PBOARD/">SPOJ PBOARD</a></li>
+<li><a href="http://acm.hdu.edu.cn/showproblem.php?pid=4285">ACM HDU 4285 - Circuits</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-4608">LiveArchive 4608 - Mosaic</a></li>
+<li><a href="https://acm.timus.ru/problem.aspx?space=1&amp;num=1519">Timus 1519 - Formula 1</a></li>
+<li><a href="https://codeforces.com/problemset/problem/26/C">Codeforces Parquet</a></li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://web.archive.org/web/20180712171735/https://blog.evilbuggy.com/2018/05/broken-profile-dynamic-programming.html">Blog by EvilBunny</a></li>
+<li><a href="https://apps.topcoder.com/forums/?module=Thread&amp;start=0&amp;threadID=697369">TopCoder Recipe by "syg96"</a></li>
+<li><a href="http://sk765.blogspot.com/2012/02/dynamic-programming-with-profile.html">Blogpost by sk765</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/dynamic_programming/profile-dynamics.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

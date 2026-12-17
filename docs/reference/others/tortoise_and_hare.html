@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Tortoise and Hare Algorithm (Linked List cycle detection) · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/others/tortoise_and_hare.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-cycles.html">Floyd cycle detection and Josephus</a></li></ul></div><h1 id="floyds-linked-list-cycle-finding-algorithm">Floyd's Linked List Cycle Finding Algorithm<a class="headerlink" href="#floyds-linked-list-cycle-finding-algorithm" title="Permanent link">&para;</a></h1>
+<p>Given a linked list where the starting point of that linked list is denoted by <strong>head</strong>, and there may or may not be a cycle present. For instance:</p>
+<div>
+  <img src="tortoise_hare_algo.png" alt="">
+</div>
+
+<p>Here we need to find out the point <strong>C</strong>, i.e the starting point of the cycle.</p>
+<h2 id="proposed-algorithm">Proposed algorithm<a class="headerlink" href="#proposed-algorithm" title="Permanent link">&para;</a></h2>
+<p>The algorithm is called <strong>Floyd’s Cycle Algorithm or Tortoise And Hare algorithm</strong>.
+In order to figure out the starting point of the cycle, we need to figure out if a cycle even exists.
+This involves two steps:
+1. Figure out the presence of the cycle.
+2. Find out the starting point of the cycle.</p>
+<h3 id="step-1-presence-of-the-cycle">Step 1: Presence of the cycle<a class="headerlink" href="#step-1-presence-of-the-cycle" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Take two pointers <span class="arithmatex">\(slow\)</span> and <span class="arithmatex">\(fast\)</span>.</li>
+<li>Both of them will point to head of the linked list initially.</li>
+<li><span class="arithmatex">\(slow\)</span> will move one step at a time.</li>
+<li><span class="arithmatex">\(fast\)</span> will move two steps at a time. (twice as speed as <span class="arithmatex">\(slow\)</span> pointer).</li>
+<li>Check if at any point they point to the same node before any one(or both) reach null.</li>
+<li>If they point to the same node at any point of their journey, it indicates that a cycle indeed exists in the linked list.</li>
+<li>If we get null, it indicates that the linked list has no cycle.</li>
+</ol>
+<div>
+  <img src="tortoise_hare_cycle_found.png" alt="">
+</div>
+
+<p>Now, that we have figured out if there is a cycle present in the linked list, for the next step we need to find out the starting point of cycle, i.e., <strong>C</strong>.</p>
+<h3 id="step-2-starting-point-of-the-cycle">Step 2: Starting point of the cycle<a class="headerlink" href="#step-2-starting-point-of-the-cycle" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Reset the <span class="arithmatex">\(slow\)</span> pointer to the <strong>head</strong> of the linked list.</li>
+<li>Move both pointers one step at a time.</li>
+<li>The point they will meet at will be the starting point of the cycle.</li>
+</ol>
+<pre class="highlight"><code class="language-java">// Presence of cycle
+public boolean hasCycle(ListNode head) {
+    ListNode slow = head;
+    ListNode fast = head;
+
+    while(fast != null &amp;&amp; fast.next != null){
+        slow = slow.next;
+        fast = fast.next.next;
+        if(slow==fast){
+            return true;
+        }
+    }
+
+    return false;
+}</code></pre>
+<pre class="highlight"><code class="language-java">// Assuming there is a cycle present and slow and fast are point to their meeting point
+slow = head;
+while(slow!=fast){
+    slow = slow.next;
+    fast = fast.next;
+}
+
+return slow; // the starting point of the cycle.</code></pre>
+<h2 id="why-does-it-work">Why does it work<a class="headerlink" href="#why-does-it-work" title="Permanent link">&para;</a></h2>
+<h3 id="step-1-presence-of-the-cycle_1">Step 1: Presence of the cycle<a class="headerlink" href="#step-1-presence-of-the-cycle_1" title="Permanent link">&para;</a></h3>
+<p>Since the pointer <span class="arithmatex">\(fast\)</span> is moving with twice as speed as <span class="arithmatex">\(slow\)</span>, we can say that at any point of time, <span class="arithmatex">\(fast\)</span> would have covered twice as much distance as <span class="arithmatex">\(slow\)</span>.
+We can also deduce that the difference between the distance covered by both of these pointers is increasing by <span class="arithmatex">\(1\)</span>. 
+<pre class="highlight"><code>slow: 0 --&gt; 1 --&gt; 2 --&gt; 3 --&gt; 4 (distance covered)
+fast: 0 --&gt; 2 --&gt; 4 --&gt; 6 --&gt; 8 (distance covered)
+diff: 0 --&gt; 1 --&gt; 2 --&gt; 3 --&gt; 4 (difference between distance covered by both pointers)</code></pre>
+Let <span class="arithmatex">\(L\)</span> denote the length of the cycle, and <span class="arithmatex">\(a\)</span> represent the number of steps required for the slow pointer to reach the entry of cycle. There exists a positive integer <span class="arithmatex">\(k\)</span> (<span class="arithmatex">\(k &gt; 0\)</span>) such that <span class="arithmatex">\(k \cdot L \geq a\)</span>.
+When the slow pointer has moved <span class="arithmatex">\(k \cdot L\)</span> steps, and the fast pointer has covered <span class="arithmatex">\(2 \cdot k \cdot L\)</span> steps, both pointers find themselves within the cycle. At this point, there is a separation of <span class="arithmatex">\(k \cdot L\)</span> between them. Given that the cycle's length remains <span class="arithmatex">\(L\)</span>, this signifies that they meet at the same point within the cycle, resulting in their encounter.</p>
+<h3 id="step-2-starting-point-of-the-cycle_1">Step 2: Starting point of the cycle<a class="headerlink" href="#step-2-starting-point-of-the-cycle_1" title="Permanent link">&para;</a></h3>
+<p>Let's try to calculate the distance covered by both of the pointers till the point they meet within the cycle.</p>
+<div>
+  <img src="tortoise_hare_proof.png" alt="">
+</div>
+
+<p><span class="arithmatex">\(slowDist = a + xL + b\)</span>            , <span class="arithmatex">\(x\ge0\)</span></p>
+<p><span class="arithmatex">\(fastDist = a + yL + b\)</span>            , <span class="arithmatex">\(y\ge0\)</span></p>
+<ul>
+<li><span class="arithmatex">\(slowDist\)</span> is the total distance covered by slow pointer.</li>
+<li><span class="arithmatex">\(fastDist\)</span> is the total distance covered by fast pointer.</li>
+<li><span class="arithmatex">\(a\)</span> is the number of steps both pointers need to take to enter the cycle.</li>
+<li><span class="arithmatex">\(b\)</span> is the distance between <strong>C</strong> and <strong>G</strong>, i.e., distance between the starting point of cycle and meeting point of both pointers.</li>
+<li><span class="arithmatex">\(x\)</span> is the number of times the slow pointer has looped inside the cycle, starting from and ending at <strong>C</strong>.</li>
+<li><span class="arithmatex">\(y\)</span> is the number of times the fast pointer has looped inside the cycle, starting from and ending at <strong>C</strong>.</li>
+</ul>
+<p><span class="arithmatex">\(fastDist = 2 \cdot (slowDist)\)</span></p>
+<p><span class="arithmatex">\(a + yL + b = 2(a + xL + b)\)</span></p>
+<p>Resolving the formula we get:</p>
+<p><span class="arithmatex">\(a=(y-2x)L-b\)</span></p>
+<p>where <span class="arithmatex">\(y-2x\)</span> is an integer</p>
+<p>This basically means that <span class="arithmatex">\(a\)</span> steps is same as doing some number of full loops in cycle and go <span class="arithmatex">\(b\)</span> steps backwards.
+Since the fast pointer already is <span class="arithmatex">\(b\)</span> steps ahead of the entry of cycle, if fast pointer moves another <span class="arithmatex">\(a\)</span> steps it will end up at the entry of the cycle.
+And since we let the slow pointer start at the start of the linked list, after <span class="arithmatex">\(a\)</span> steps it will also end up at the cycle entry. So, if they both move <span class="arithmatex">\(a\)</span> step they both will meet the entry of cycle.</p>
+<h1 id="problems">Problems:<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h1>
+<ul>
+<li><a href="https://leetcode.com/problems/linked-list-cycle/">Linked List Cycle (EASY)</a></li>
+<li><a href="https://leetcode.com/problems/happy-number/">Happy Number (Easy)</a></li>
+<li><a href="https://leetcode.com/problems/find-the-duplicate-number/">Find the Duplicate Number (Medium)</a></li>
+<li><a href="https://leetcode.com/problems/linked-list-cycle-ii/">Linked List Cycle II</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/others/tortoise_and_hare.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

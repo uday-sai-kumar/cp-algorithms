@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Suffix Array · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/string/suffix-array.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/suffix_array.html">Suffix array and adjacent LCP</a></li></ul></div><h1 id="suffix-array">Suffix Array<a class="headerlink" href="#suffix-array" title="Permanent link">&para;</a></h1>
+<h2 id="definition">Definition<a class="headerlink" href="#definition" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(s\)</span> be a string of length <span class="arithmatex">\(n\)</span>. The <span class="arithmatex">\(i\)</span>-th suffix of <span class="arithmatex">\(s\)</span> is the substring <span class="arithmatex">\(s[i \ldots n - 1]\)</span>.</p>
+<p>A <strong>suffix array</strong> will contain integers that represent the <strong>starting indexes</strong> of the all the suffixes of a given string, after the aforementioned suffixes are sorted.</p>
+<p>As an example look at the string <span class="arithmatex">\(s = abaab\)</span>.
+All suffixes are as follows</p>
+<div class="arithmatex">\[\begin{array}{ll}
+0. &amp; abaab \\
+1. &amp; baab \\
+2. &amp; aab \\
+3. &amp; ab \\
+4. &amp; b
+\end{array}\]</div>
+<p>After sorting these strings:</p>
+<div class="arithmatex">\[\begin{array}{ll}
+2. &amp; aab \\
+3. &amp; ab \\
+0. &amp; abaab \\
+4. &amp; b \\
+1. &amp; baab
+\end{array}\]</div>
+<p>Therefore the suffix array for <span class="arithmatex">\(s\)</span> will be <span class="arithmatex">\((2,~ 3,~ 0,~ 4,~ 1)\)</span>.</p>
+<p>As a data structure it is widely used in areas such as data compression, bioinformatics and, in general, in any area that deals with strings and string matching problems.</p>
+<h2 id="construction">Construction<a class="headerlink" href="#construction" title="Permanent link">&para;</a></h2>
+<h3 id="on2-log-n-approach"><span class="arithmatex">\(O(n^2 \log n)\)</span> approach<a class="headerlink" href="#on2-log-n-approach" title="Permanent link">&para;</a></h3>
+<p>This is the most naive approach.
+Get all the suffixes and sort them using quicksort or mergesort and simultaneously retain their original indices.
+Sorting uses <span class="arithmatex">\(O(n \log n)\)</span> comparisons, and since comparing two strings will additionally take <span class="arithmatex">\(O(n)\)</span> time, we get the final complexity of <span class="arithmatex">\(O(n^2 \log n)\)</span>.</p>
+<h3 id="on-log-n-approach"><span class="arithmatex">\(O(n \log n)\)</span> approach<a class="headerlink" href="#on-log-n-approach" title="Permanent link">&para;</a></h3>
+<p>Strictly speaking the following algorithm will not sort the suffixes, but rather the cyclic shifts of a string.
+However we can very easily derive an algorithm for sorting suffixes from it:
+it is enough to append an arbitrary character to the end of the string which is smaller than any character from the string.
+It is common to use the symbol $.
+Then the order of the sorted cyclic shifts is equivalent to the order of the sorted suffixes, as demonstrated here with the string <span class="arithmatex">\(dabbb\)</span>.</p>
+<div class="arithmatex">\[\begin{array}{lll}
+1. &amp; abbb\$d &amp; abbb \\
+4. &amp; b\$dabb &amp; b \\
+3. &amp; bb\$dab &amp; bb \\
+2. &amp; bbb\$da &amp; bbb \\
+0. &amp; dabbb\$ &amp; dabbb
+\end{array}\]</div>
+<p>Since we are going to sort cyclic shifts, we will consider <strong>cyclic substrings</strong>.
+We will use the notation <span class="arithmatex">\(s[i \dots j]\)</span> for the substring of <span class="arithmatex">\(s\)</span> even if <span class="arithmatex">\(i &gt; j\)</span>.
+In this case we actually mean the string <span class="arithmatex">\(s[i \dots n-1] + s[0 \dots j]\)</span>.
+In addition we will take all indices modulo the length of <span class="arithmatex">\(s\)</span>, and will omit the modulo operation for simplicity.</p>
+<p>The algorithm we discuss will perform <span class="arithmatex">\(\lceil \log n \rceil + 1\)</span> iterations.
+In the <span class="arithmatex">\(k\)</span>-th iteration (<span class="arithmatex">\(k = 0 \dots \lceil \log n \rceil\)</span>) we sort the <span class="arithmatex">\(n\)</span> cyclic substrings of <span class="arithmatex">\(s\)</span> of length <span class="arithmatex">\(2^k\)</span>.
+After the <span class="arithmatex">\(\lceil \log n \rceil\)</span>-th iteration the substrings of length <span class="arithmatex">\(2^{\lceil \log n \rceil} \ge n\)</span> will be sorted, so this is equivalent to sorting the cyclic shifts altogether.</p>
+<p>In each iteration of the algorithm, in addition to the permutation <span class="arithmatex">\(p[0 \dots n-1]\)</span>, where <span class="arithmatex">\(p[i]\)</span> is the index of the <span class="arithmatex">\(i\)</span>-th substring (starting at <span class="arithmatex">\(i\)</span> and with length <span class="arithmatex">\(2^k\)</span>) in the sorted order, we will also maintain an array <span class="arithmatex">\(c[0 \dots n-1]\)</span>, where <span class="arithmatex">\(c[i]\)</span> corresponds to the <strong>equivalence class</strong> to which the substring belongs.
+Because some of the substrings will be identical, and the algorithm needs to treat them equally.
+For convenience the classes will be labeled by numbers started from zero.
+In addition the numbers <span class="arithmatex">\(c[i]\)</span> will be assigned in such a way that they preserve information about the order:
+if one substring is smaller than the other, then it should also have a smaller class label.
+The number of equivalence classes will be stored in a variable <span class="arithmatex">\(\text{classes}\)</span>.</p>
+<p>Let's look at an example.
+Consider the string <span class="arithmatex">\(s = aaba\)</span>.
+The cyclic substrings and the corresponding arrays <span class="arithmatex">\(p[]\)</span> and <span class="arithmatex">\(c[]\)</span> are given for each iteration:</p>
+<div class="arithmatex">\[\begin{array}{cccc}
+0: &amp; (a,~ a,~ b,~ a) &amp; p = (0,~ 1,~ 3,~ 2) &amp; c = (0,~ 0,~ 1,~ 0)\\
+1: &amp; (aa,~ ab,~ ba,~ aa) &amp; p = (0,~ 3,~ 1,~ 2) &amp; c = (0,~ 1,~ 2,~ 0)\\
+2: &amp; (aaba,~ abaa,~ baaa,~ aaab) &amp; p = (3,~ 0,~ 1,~ 2) &amp; c = (1,~ 2,~ 3,~ 0)\\
+\end{array}\]</div>
+<p>It is worth noting that the values of <span class="arithmatex">\(p[]\)</span> can be different.
+For example in the <span class="arithmatex">\(0\)</span>-th iteration the array could also be <span class="arithmatex">\(p = (3,~ 1,~ 0,~ 2)\)</span> or <span class="arithmatex">\(p = (3,~ 0,~ 1,~ 2)\)</span>.
+All these options permutation the substrings into a sorted order.
+So they are all valid.
+At the same time the array <span class="arithmatex">\(c[]\)</span> is fixed, there can be no ambiguities.</p>
+<p>Let us now focus on the implementation of the algorithm.
+We will write a function that takes a string <span class="arithmatex">\(s\)</span> and returns the permutations of the sorted cyclic shifts.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; sort_cyclic_shifts(string const&amp; s) {
+    int n = s.size();
+    const int alphabet = 256;</code></pre>
+<p>At the beginning (in the <strong><span class="arithmatex">\(0\)</span>-th iteration</strong>) we must sort the cyclic substrings of length <span class="arithmatex">\(1\)</span>, that is we have to sort all characters of the string and divide them into equivalence classes (same symbols get assigned to the same class).
+This can be done trivially, for example, by using <strong>counting sort</strong>.
+For each character we count how many times it appears in the string, and then use this information to create the array <span class="arithmatex">\(p[]\)</span>.
+After that we go through the array <span class="arithmatex">\(p[]\)</span> and construct <span class="arithmatex">\(c[]\)</span> by comparing adjacent characters.</p>
+<pre class="highlight"><code class="language-cpp">    vector&lt;int&gt; p(n), c(n), cnt(max(alphabet, n), 0);
+    for (int i = 0; i &lt; n; i++)
+        cnt[s[i]]++;
+    for (int i = 1; i &lt; alphabet; i++)
+        cnt[i] += cnt[i-1];
+    for (int i = 0; i &lt; n; i++)
+        p[--cnt[s[i]]] = i;
+    c[p[0]] = 0;
+    int classes = 1;
+    for (int i = 1; i &lt; n; i++) {
+        if (s[p[i]] != s[p[i-1]])
+            classes++;
+        c[p[i]] = classes - 1;
+    }</code></pre>
+<p>Now we have to talk about the iteration step.
+Let's assume we have already performed the <span class="arithmatex">\(k-1\)</span>-th step and computed the values of the arrays <span class="arithmatex">\(p[]\)</span> and <span class="arithmatex">\(c[]\)</span> for it.
+We want to compute the values for the <span class="arithmatex">\(k\)</span>-th step in <span class="arithmatex">\(O(n)\)</span> time.
+Since we perform this step <span class="arithmatex">\(O(\log n)\)</span> times, the complete algorithm will have a time complexity of <span class="arithmatex">\(O(n \log n)\)</span>.</p>
+<p>To do this, note that the cyclic substrings of length <span class="arithmatex">\(2^k\)</span> consists of two substrings of length <span class="arithmatex">\(2^{k-1}\)</span> which we can compare with each other in <span class="arithmatex">\(O(1)\)</span> using the information from the previous phase - the values of the equivalence classes <span class="arithmatex">\(c[]\)</span>.
+Thus, for two substrings of length <span class="arithmatex">\(2^k\)</span> starting at position <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>, all necessary information to compare them is contained in the pairs <span class="arithmatex">\((c[i],~ c[i + 2^{k-1}])\)</span> and <span class="arithmatex">\((c[j],~ c[j + 2^{k-1}])\)</span>.</p>
+<div class="arithmatex">\[\dots
+\overbrace{
+\underbrace{s_i \dots s_{i+2^{k-1}-1}}_{\text{length} = 2^{k-1},~ \text{class} = c[i]}
+\quad
+\underbrace{s_{i+2^{k-1}} \dots s_{i+2^k-1}}_{\text{length} = 2^{k-1},~ \text{class} = c[i + 2^{k-1}]}
+}^{\text{length} = 2^k}
+\dots
+\overbrace{
+\underbrace{s_j \dots s_{j+2^{k-1}-1}}_{\text{length} = 2^{k-1},~ \text{class} = c[j]}
+\quad
+\underbrace{s_{j+2^{k-1}} \dots s_{j+2^k-1}}_{\text{length} = 2^{k-1},~ \text{class} = c[j + 2^{k-1}]}
+}^{\text{length} = 2^k}
+\dots
+\]</div>
+<p>This gives us a very simple solution:
+<strong>sort</strong> the substrings of length <span class="arithmatex">\(2^k\)</span> <strong>by these pairs of numbers</strong>.
+This will give us the required order <span class="arithmatex">\(p[]\)</span>.
+However a normal sort runs in <span class="arithmatex">\(O(n \log n)\)</span> time, with which we are not satisfied.
+This will only give us an algorithm for constructing a suffix array in <span class="arithmatex">\(O(n \log^2 n)\)</span> times.</p>
+<p>How do we quickly perform such a sorting of the pairs?
+Since the elements of the pairs do not exceed <span class="arithmatex">\(n\)</span>, we can use counting sort again.
+However sorting pairs with counting sort is not the most efficient.
+To achieve a better hidden constant in the complexity, we will use another trick.</p>
+<p>We use here the technique on which <strong>radix sort</strong> is based: to sort the pairs we first sort them by the second element, and then by the first element (with a stable sort, i.e. sorting without breaking the relative order of equal elements).
+However the second elements were already sorted in the previous iteration.
+Thus, in order to sort the pairs by the second elements, we just need to subtract <span class="arithmatex">\(2^{k-1}\)</span> from the indices in <span class="arithmatex">\(p[]\)</span> (e.g. if the smallest substring of length <span class="arithmatex">\(2^{k-1}\)</span> starts at position <span class="arithmatex">\(i\)</span>, then the substring of length <span class="arithmatex">\(2^k\)</span> with the smallest second half starts at <span class="arithmatex">\(i - 2^{k-1}\)</span>).</p>
+<p>So only by simple subtractions we can sort the second elements of the pairs in <span class="arithmatex">\(p[]\)</span>.
+Now we need to perform a stable sort by the first elements.
+As already mentioned, this can be accomplished with counting sort.</p>
+<p>The only thing left is to compute the equivalence classes <span class="arithmatex">\(c[]\)</span>, but as before this can be done by simply iterating over the sorted permutation <span class="arithmatex">\(p[]\)</span> and comparing neighboring pairs.</p>
+<p>Here is the remaining implementation.
+We use temporary arrays <span class="arithmatex">\(pn[]\)</span> and <span class="arithmatex">\(cn[]\)</span> to store the permutation by the second elements and the new equivalent class indices.</p>
+<p><pre class="highlight"><code class="language-cpp">    vector&lt;int&gt; pn(n), cn(n);
+    for (int h = 0; (1 &lt;&lt; h) &lt; n; ++h) {
+        for (int i = 0; i &lt; n; i++) {
+            pn[i] = p[i] - (1 &lt;&lt; h);
+            if (pn[i] &lt; 0)
+                pn[i] += n;
+        }
+        fill(cnt.begin(), cnt.begin() + classes, 0);
+        for (int i = 0; i &lt; n; i++)
+            cnt[c[pn[i]]]++;
+        for (int i = 1; i &lt; classes; i++)
+            cnt[i] += cnt[i-1];
+        for (int i = n-1; i &gt;= 0; i--)
+            p[--cnt[c[pn[i]]]] = pn[i];
+        cn[p[0]] = 0;
+        classes = 1;
+        for (int i = 1; i &lt; n; i++) {
+            pair&lt;int, int&gt; cur = {c[p[i]], c[(p[i] + (1 &lt;&lt; h)) % n]};
+            pair&lt;int, int&gt; prev = {c[p[i-1]], c[(p[i-1] + (1 &lt;&lt; h)) % n]};
+            if (cur != prev)
+                ++classes;
+            cn[p[i]] = classes - 1;
+        }
+        c.swap(cn);
+    }
+    return p;
+}</code></pre>
+The algorithm requires <span class="arithmatex">\(O(n \log n)\)</span> time and <span class="arithmatex">\(O(n)\)</span> memory. For simplicity we used the complete ASCII range as alphabet.</p>
+<p>If it is known that the string only contains a subset of characters, e.g. only lowercase letters, then the implementation can be optimized, but the optimization factor would likely be insignificant, as the size of the alphabet only matters on the first iteration. Every other iteration depends on the number of equivalence classes, which may quickly reach <span class="arithmatex">\(O(n)\)</span> even if initially it was a string over the alphabet of size <span class="arithmatex">\(2\)</span>.</p>
+<p>Also note, that this algorithm only sorts the cycle shifts.
+As mentioned at the beginning of this section we can generate the sorted order of the suffixes by appending a character that is smaller than all other characters of the string, and sorting this resulting string by cycle shifts, e.g. by sorting the cycle shifts of <span class="arithmatex">\(s + \$\)</span>.
+This will obviously give the suffix array of <span class="arithmatex">\(s\)</span>, however prepended with <span class="arithmatex">\(|s|\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; suffix_array_construction(string s) {
+    s += "$";
+    vector&lt;int&gt; sorted_shifts = sort_cyclic_shifts(s);
+    sorted_shifts.erase(sorted_shifts.begin());
+    return sorted_shifts;
+}</code></pre>
+<h2 id="applications">Applications<a class="headerlink" href="#applications" title="Permanent link">&para;</a></h2>
+<h3 id="finding-the-smallest-cyclic-shift">Finding the smallest cyclic shift<a class="headerlink" href="#finding-the-smallest-cyclic-shift" title="Permanent link">&para;</a></h3>
+<p>The algorithm above sorts all cyclic shifts (without appending a character to the string), and therefore <span class="arithmatex">\(p[0]\)</span> gives the position of the smallest cyclic shift. </p>
+<h3 id="finding-a-substring-in-a-string">Finding a substring in a string<a class="headerlink" href="#finding-a-substring-in-a-string" title="Permanent link">&para;</a></h3>
+<p>The task is to find a string <span class="arithmatex">\(s\)</span> inside some text <span class="arithmatex">\(t\)</span> online - we know the text <span class="arithmatex">\(t\)</span> beforehand, but not the string <span class="arithmatex">\(s\)</span>.
+We can create the suffix array for the text <span class="arithmatex">\(t\)</span> in <span class="arithmatex">\(O(|t| \log |t|)\)</span> time.
+Now we can look for the substring <span class="arithmatex">\(s\)</span> in the following way.
+The occurrence of <span class="arithmatex">\(s\)</span> must be a prefix of some suffix from <span class="arithmatex">\(t\)</span>.
+Since we sorted all the suffixes we can perform a binary search for <span class="arithmatex">\(s\)</span> in <span class="arithmatex">\(p\)</span>.
+Comparing the current suffix and the substring <span class="arithmatex">\(s\)</span> within the binary search can be done in <span class="arithmatex">\(O(|s|)\)</span> time, therefore the complexity for finding the substring is <span class="arithmatex">\(O(|s| \log |t|)\)</span>.
+Also notice that if the substring occurs multiple times in <span class="arithmatex">\(t\)</span>, then all occurrences will be next to each other in <span class="arithmatex">\(p\)</span>.
+Therefore the number of occurrences can be found with a second binary search, and all occurrences can be printed easily.</p>
+<h3 id="comparing-two-substrings-of-a-string">Comparing two substrings of a string<a class="headerlink" href="#comparing-two-substrings-of-a-string" title="Permanent link">&para;</a></h3>
+<p>We want to be able to compare two substrings of the same length of a given string <span class="arithmatex">\(s\)</span> in <span class="arithmatex">\(O(1)\)</span> time, i.e. checking if the first substring is smaller than the second one.</p>
+<p>For this we construct the suffix array in <span class="arithmatex">\(O(|s| \log |s|)\)</span> time and store all the intermediate results of the equivalence classes <span class="arithmatex">\(c[]\)</span>.</p>
+<p>Using this information we can compare any two substring whose length is equal to a power of two in O(1):
+for this it is sufficient to compare the equivalence classes of both substrings.
+Now we want to generalize this method to substrings of arbitrary length.</p>
+<p>Let's compare two substrings of length <span class="arithmatex">\(l\)</span> with the starting indices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>.
+We find the largest length of a block that is placed inside a substring of this length: the greatest <span class="arithmatex">\(k\)</span> such that <span class="arithmatex">\(2^k \le l\)</span>.
+Then comparing the two substrings can be replaced by comparing two overlapping blocks of length <span class="arithmatex">\(2^k\)</span>:
+first you need to compare the two blocks starting at <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>, and if these are equal then compare the two blocks ending in positions <span class="arithmatex">\(i + l - 1\)</span> and <span class="arithmatex">\(j + l - 1\)</span>:</p>
+<div class="arithmatex">\[\dots
+\overbrace{\underbrace{s_i \dots s_{i+l-2^k} \dots s_{i+2^k-1}}_{2^k} \dots s_{i+l-1}}^{\text{first}}
+\dots
+\overbrace{\underbrace{s_j \dots s_{j+l-2^k} \dots s_{j+2^k-1}}_{2^k} \dots s_{j+l-1}}^{\text{second}}
+\dots\]</div>
+<div class="arithmatex">\[\dots
+\overbrace{s_i \dots \underbrace{s_{i+l-2^k} \dots s_{i+2^k-1} \dots s_{i+l-1}}_{2^k}}^{\text{first}}
+\dots
+\overbrace{s_j \dots \underbrace{s_{j+l-2^k} \dots s_{j+2^k-1} \dots s_{j+l-1}}_{2^k}}^{\text{second}}
+\dots\]</div>
+<p>Here is the implementation of the comparison.
+Note that it is assumed that the function gets called with the already calculated <span class="arithmatex">\(k\)</span>.
+<span class="arithmatex">\(k\)</span> can be computed with <span class="arithmatex">\(\lfloor \log l \rfloor\)</span>, but it is more efficient to precompute all <span class="arithmatex">\(k\)</span> values for every <span class="arithmatex">\(l\)</span>.
+See for instance the article about the <a href="../data_structures/sparse-table.html">Sparse Table</a>, which uses a similar idea and computes all <span class="arithmatex">\(\log\)</span> values.</p>
+<pre class="highlight"><code class="language-cpp">int compare(int i, int j, int l, int k) {
+    pair&lt;int, int&gt; a = {c[k][i], c[k][(i+l-(1 &lt;&lt; k))%n]};
+    pair&lt;int, int&gt; b = {c[k][j], c[k][(j+l-(1 &lt;&lt; k))%n]};
+    return a == b ? 0 : a &lt; b ? -1 : 1;
+}</code></pre>
+<h3 id="longest-common-prefix-of-two-substrings-with-additional-memory">Longest common prefix of two substrings with additional memory<a class="headerlink" href="#longest-common-prefix-of-two-substrings-with-additional-memory" title="Permanent link">&para;</a></h3>
+<p>For a given string <span class="arithmatex">\(s\)</span> we want to compute the longest common prefix (<strong>LCP</strong>)  of two arbitrary suffixes with position <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>.</p>
+<p>The method described here uses <span class="arithmatex">\(O(|s| \log |s|)\)</span> additional memory.
+A completely different approach that will only use a linear amount of memory is described in the next section.</p>
+<p>We construct the suffix array in <span class="arithmatex">\(O(|s| \log |s|)\)</span> time, and remember the intermediate results of the arrays <span class="arithmatex">\(c[]\)</span> from each iteration.</p>
+<p>Let's compute the LCP for two suffixes starting at <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>.
+We can compare any two substrings with a length equal to a power of two in <span class="arithmatex">\(O(1)\)</span>.
+To do this, we compare the strings by power of twos (from highest to lowest power) and if the substrings of this length are the same, then we add the equal length to the answer and continue checking for the LCP to the right of the equal part, i.e. <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> get added by the current power of two.</p>
+<pre class="highlight"><code class="language-cpp">int lcp(int i, int j) {
+    int ans = 0;
+    for (int k = log_n; k &gt;= 0; k--) {
+        if (c[k][i % n] == c[k][j % n]) {
+            ans += 1 &lt;&lt; k;
+            i += 1 &lt;&lt; k;
+            j += 1 &lt;&lt; k;
+        }
+    }
+    return ans;
+}</code></pre>
+<p>Here <code>log_n</code> denotes a constant that is equal to the logarithm of <span class="arithmatex">\(n\)</span> in base <span class="arithmatex">\(2\)</span> rounded down.</p>
+<h3 id="longest-common-prefix-of-two-substrings-without-additional-memory">Longest common prefix of two substrings without additional memory<a class="headerlink" href="#longest-common-prefix-of-two-substrings-without-additional-memory" title="Permanent link">&para;</a></h3>
+<p>We have the same task as in the previous section.
+We have compute the longest common prefix (<strong>LCP</strong>) for two suffixes of a string <span class="arithmatex">\(s\)</span>.</p>
+<p>Unlike the previous method this one will only use <span class="arithmatex">\(O(|s|)\)</span> memory.
+The result of the preprocessing will be an array (which itself is an important source of information about the string, and therefore also used to solve other tasks).
+LCP queries can be answered by performing RMQ queries (range minimum queries) in this array, so for different implementations it is possible to achieve logarithmic and even constant query time. </p>
+<p>The basis for this algorithm is the following idea:
+we will compute the longest common prefix for each <strong>pair of adjacent suffixes in the sorted order</strong>.
+In other words we construct an array <span class="arithmatex">\(\text{lcp}[0 \dots n-2]\)</span>, where <span class="arithmatex">\(\text{lcp}[i]\)</span> is equal to the length of the longest common prefix of the suffixes starting at <span class="arithmatex">\(p[i]\)</span> and <span class="arithmatex">\(p[i+1]\)</span>.
+This array will give us an answer for any two adjacent suffixes of the string.
+Then the answer for arbitrary two suffixes, not necessarily neighboring ones, can be obtained from this array.
+In fact, let the request be to compute the LCP of the suffixes <span class="arithmatex">\(p[i]\)</span> and <span class="arithmatex">\(p[j]\)</span>.
+Then the answer to this query will be <span class="arithmatex">\(\min(lcp[i],~ lcp[i+1],~ \dots,~ lcp[j-1])\)</span>.</p>
+<p>Thus if we have such an array <span class="arithmatex">\(\text{lcp}\)</span>, then the problem is reduced to the <a href="../sequences/rmq.html">RMQ</a>, which has many wide number of different solutions with different complexities.</p>
+<p>So the main task is to <strong>build</strong> this array <span class="arithmatex">\(\text{lcp}\)</span>.
+We will use <strong>Kasai's algorithm</strong>, which can compute this array in <span class="arithmatex">\(O(n)\)</span> time.</p>
+<p>Let's look at two adjacent suffixes in the sorted order (order of the suffix array).
+Let their starting positions be <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> and their <span class="arithmatex">\(\text{lcp}\)</span> equal to <span class="arithmatex">\(k &gt; 0\)</span>.
+If we remove the first letter of both suffixes - i.e. we take the suffixes <span class="arithmatex">\(i+1\)</span> and <span class="arithmatex">\(j+1\)</span> - then it should be obvious that the <span class="arithmatex">\(\text{lcp}\)</span> of these two is <span class="arithmatex">\(k - 1\)</span>.
+However we cannot use this value and write it in the <span class="arithmatex">\(\text{lcp}\)</span> array, because these two suffixes might not be next to each other in the sorted order.
+The suffix <span class="arithmatex">\(i+1\)</span> will of course be smaller than the suffix <span class="arithmatex">\(j+1\)</span>, but there might be some suffixes between them.
+However, since we know that the LCP between two suffixes is the minimum value of all transitions, we also know that the LCP between any two pairs in that interval has to be at least <span class="arithmatex">\(k-1\)</span>, especially also between <span class="arithmatex">\(i+1\)</span> and the next suffix.
+And possibly it can be bigger.</p>
+<p>Now we already can implement the algorithm.
+We will iterate over the suffixes in order of their length. This way we can reuse the last value <span class="arithmatex">\(k\)</span>, since going from suffix <span class="arithmatex">\(i\)</span> to the suffix <span class="arithmatex">\(i+1\)</span> is exactly the same as removing the first letter.
+We will need an additional array <span class="arithmatex">\(\text{rank}\)</span>, which will give us the position of a suffix in the sorted list of suffixes.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; lcp_construction(string const&amp; s, vector&lt;int&gt; const&amp; p) {
+    int n = s.size();
+    vector&lt;int&gt; rank(n, 0);
+    for (int i = 0; i &lt; n; i++)
+        rank[p[i]] = i;
+
+    int k = 0;
+    vector&lt;int&gt; lcp(n-1, 0);
+    for (int i = 0; i &lt; n; i++) {
+        if (rank[i] == n - 1) {
+            k = 0;
+            continue;
+        }
+        int j = p[rank[i] + 1];
+        while (i + k &lt; n &amp;&amp; j + k &lt; n &amp;&amp; s[i+k] == s[j+k])
+            k++;
+        lcp[rank[i]] = k;
+        if (k)
+            k--;
+    }
+    return lcp;
+}</code></pre>
+<p>It is easy to see, that we decrease <span class="arithmatex">\(k\)</span> at most <span class="arithmatex">\(O(n)\)</span> times (each iteration at most once, except for <span class="arithmatex">\(\text{rank}[i] == n-1\)</span>, where we directly reset it to <span class="arithmatex">\(0\)</span>), and the LCP between two strings is at most <span class="arithmatex">\(n-1\)</span>, we will also increase <span class="arithmatex">\(k\)</span> only <span class="arithmatex">\(O(n)\)</span> times.
+Therefore the algorithm runs in <span class="arithmatex">\(O(n)\)</span> time.</p>
+<h3 id="number-of-different-substrings">Number of different substrings<a class="headerlink" href="#number-of-different-substrings" title="Permanent link">&para;</a></h3>
+<p>We preprocess the string <span class="arithmatex">\(s\)</span> by computing the suffix array and the LCP array.
+Using this information we can compute the number of different substrings in the string.</p>
+<p>To do this, we will think about which <strong>new</strong> substrings begin at position <span class="arithmatex">\(p[0]\)</span>, then at <span class="arithmatex">\(p[1]\)</span>, etc.
+In fact we take the suffixes in sorted order and see what prefixes give new substrings.
+Thus we will not overlook any by accident.</p>
+<p>Because the suffixes are sorted, it is clear that the current suffix <span class="arithmatex">\(p[i]\)</span> will give new substrings for all its prefixes, except for the prefixes that coincide with the suffix <span class="arithmatex">\(p[i-1]\)</span>.
+Thus, all its prefixes except the first <span class="arithmatex">\(\text{lcp}[i-1]\)</span> one.
+Since the length of the current suffix is <span class="arithmatex">\(n - p[i]\)</span>, <span class="arithmatex">\(n - p[i] - \text{lcp}[i-1]\)</span> new prefixes start at <span class="arithmatex">\(p[i]\)</span>.
+Summing over all the suffixes, we get the final answer:</p>
+<div class="arithmatex">\[\sum_{i=0}^{n-1} (n - p[i]) - \sum_{i=0}^{n-2} \text{lcp}[i] = \frac{n^2 + n}{2} - \sum_{i=0}^{n-2} \text{lcp}[i]\]</div>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=24&amp;page=show_problem&amp;problem=701">Uva 760 - DNA Sequencing</a></li>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=24&amp;page=show_problem&amp;problem=3664">Uva 1223 - Editor</a></li>
+<li><a href="https://www.codechef.com/problems/TANDEM">Codechef - Tandem</a></li>
+<li><a href="https://www.codechef.com/problems/ANUSAR">Codechef - Substrings and Repetitions</a></li>
+<li><a href="https://www.codechef.com/problems/TANGLED">Codechef - Entangled Strings</a></li>
+<li><a href="http://codeforces.com/problemset/problem/149/E">Codeforces - Martian Strings</a></li>
+<li><a href="http://codeforces.com/problemset/problem/204/E">Codeforces - Little Elephant and Strings</a></li>
+<li><a href="http://www.spoj.com/problems/ADAPHOTO/">SPOJ - Ada and Terramorphing</a></li>
+<li><a href="http://www.spoj.com/problems/ADASTRNG/">SPOJ - Ada and Substring</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=3668">UVA - 1227 - The longest constant gene</a></li>
+<li><a href="http://www.spoj.com/problems/LCS/en/">SPOJ - Longest Common Substring</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2507">UVA 11512 - GATTACA</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-7502">LA 7502 - Suffixes and Palindromes</a></li>
+<li><a href="http://codeforces.com/gym/100923/problem/D">GYM - Por Costel and the Censorship Committee</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3695">UVA 1254 - Top 10</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3343">UVA 12191 - File Recover</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=3358">UVA 12206 - Stammering Aliens</a></li>
+<li><a href="https://www.codechef.com/problems/INSQ16F">Codechef - Jarvis and LCP</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-3943">LA 3943 - Liking's Letter</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2048">UVA 11107 - Life Forms</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=862&amp;page=show_problem&amp;problem=4853">UVA 12974 - Exquisite Strings</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1467">UVA 10526 - Intellectual Property</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=3760">UVA 12338 - Anti-Rhyme Pairs</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3343">UVA 12191 - File Recover</a></li>
+<li><a href="http://www.spoj.com/problems/SARRAY/">SPOJ - Suffix Array</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-4513">LA 4513 - Stammering Aliens</a></li>
+<li><a href="http://www.spoj.com/problems/LCS2/">SPOJ - LCS2</a></li>
+<li><a href="http://codeforces.com/contest/802/problem/I">Codeforces - Fake News (hard)</a></li>
+<li><a href="http://www.spoj.com/problems/LONGCS/">SPOJ - Longest Commong Substring</a></li>
+<li><a href="http://www.spoj.com/problems/SUBLEX/">SPOJ - Lexicographical Substring Search</a></li>
+<li><a href="http://codeforces.com/contest/873/problem/F">Codeforces - Forbidden Indices</a></li>
+<li><a href="http://codeforces.com/contest/30/problem/E">Codeforces - Tricky and Clever Password</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-6856">LA 6856 - Circle of digits</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/string/suffix-array.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

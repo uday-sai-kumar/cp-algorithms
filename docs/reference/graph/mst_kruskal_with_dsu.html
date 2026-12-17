@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Minimum Spanning Tree - Kruskal with Disjoint Set Union · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/mst_kruskal_with_dsu.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-kruskal.html">Kruskal minimum spanning forest</a></li></ul></div><h1 id="minimum-spanning-tree-kruskal-with-disjoint-set-union">Minimum spanning tree - Kruskal with Disjoint Set Union<a class="headerlink" href="#minimum-spanning-tree-kruskal-with-disjoint-set-union" title="Permanent link">&para;</a></h1>
+<p>For an explanation of the MST problem and the Kruskal algorithm, first see the <a href="mst_kruskal.html">main article on Kruskal's algorithm</a>.</p>
+<p>In this article we will consider the data structure <a href="../data_structures/disjoint_set_union.html">"Disjoint Set Union"</a> for implementing Kruskal's algorithm, which will allow the algorithm to achieve the time complexity of <span class="arithmatex">\(O(M \log N)\)</span>.</p>
+<h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
+<p>Just as in the simple version of the Kruskal algorithm, we sort all the edges of the graph in non-decreasing order of weights.
+Then put each vertex in its own tree (i.e. its set) via calls to the <code>make_set</code> function - it will take a total of <span class="arithmatex">\(O(N)\)</span>.
+We iterate through all the edges (in sorted order) and for each edge determine whether the ends belong to different trees (with two <code>find_set</code> calls in <span class="arithmatex">\(O(1)\)</span> each).
+Finally, we need to perform the union of the two trees (sets), for which the DSU <code>union_sets</code> function will be called - also in <span class="arithmatex">\(O(1)\)</span>.
+So we get the total time complexity of <span class="arithmatex">\(O(M \log N + N + M)\)</span> = <span class="arithmatex">\(O(M \log N)\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here is an implementation of Kruskal's algorithm with Union by Rank.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; parent, rank;
+
+void make_set(int v) {
+    parent[v] = v;
+    rank[v] = 0;
+}
+
+int find_set(int v) {
+    if (v == parent[v])
+        return v;
+    return parent[v] = find_set(parent[v]);
+}
+
+void union_sets(int a, int b) {
+    a = find_set(a);
+    b = find_set(b);
+    if (a != b) {
+        if (rank[a] &lt; rank[b])
+            swap(a, b);
+        parent[b] = a;
+        if (rank[a] == rank[b])
+            rank[a]++;
+    }
+}
+
+struct Edge {
+    int u, v, weight;
+    bool operator&lt;(Edge const&amp; other) {
+        return weight &lt; other.weight;
+    }
+};
+
+int n;
+vector&lt;Edge&gt; edges;
+
+int cost = 0;
+vector&lt;Edge&gt; result;
+parent.resize(n);
+rank.resize(n);
+for (int i = 0; i &lt; n; i++)
+    make_set(i);
+
+sort(edges.begin(), edges.end());
+
+for (Edge e : edges) {
+    if (find_set(e.u) != find_set(e.v)) {
+        cost += e.weight;
+        result.push_back(e);
+        union_sets(e.u, e.v);
+    }
+}</code></pre>
+<p>Notice: since the MST will contain exactly <span class="arithmatex">\(N-1\)</span> edges, we can stop the for loop once we found that many.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<p>See <a href="mst_kruskal.html">main article on Kruskal's algorithm</a> for the list of practice problems on this topic.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/mst_kruskal_with_dsu.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

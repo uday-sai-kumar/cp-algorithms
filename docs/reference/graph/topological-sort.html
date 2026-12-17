@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Topological Sorting · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/topological-sort.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-topological-sort.html">Kahn topological sort</a></li></ul></div><h1 id="topological-sorting">Topological Sorting<a class="headerlink" href="#topological-sorting" title="Permanent link">&para;</a></h1>
+<p>You are given a directed graph with <span class="arithmatex">\(n\)</span> vertices and <span class="arithmatex">\(m\)</span> edges.
+You have to find an <strong>order of the vertices</strong>, so that every edge leads from the vertex with a smaller index to a vertex with a larger one.</p>
+<p>In other words, you want to find a permutation of the vertices (<strong>topological order</strong>) which corresponds to the order defined by all edges of the graph.</p>
+<p>Here is one given graph together with its topological order:</p>
+<div>
+  <img src="topological_1.png" alt="example directed graph">
+  <img src="topological_2.png" alt="one topological order">
+</div>
+
+<p>Topological order can be <strong>non-unique</strong> (for example, if there exist three vertices <span class="arithmatex">\(a\)</span>, <span class="arithmatex">\(b\)</span>, <span class="arithmatex">\(c\)</span> for which there exist paths from <span class="arithmatex">\(a\)</span> to <span class="arithmatex">\(b\)</span> and from <span class="arithmatex">\(a\)</span> to <span class="arithmatex">\(c\)</span> but not paths from <span class="arithmatex">\(b\)</span> to <span class="arithmatex">\(c\)</span> or from <span class="arithmatex">\(c\)</span> to <span class="arithmatex">\(b\)</span>).
+The example graph also has multiple topological orders, a second topological order is the following:</p>
+<div>
+  <img src="topological_3.png" alt="second topological order">
+</div>
+
+<p>A Topological order may <strong>not exist</strong> at all.
+It only exists, if the directed graph contains no cycles.
+Otherwise, there is a contradiction: if there is a cycle containing the vertices <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, then <span class="arithmatex">\(a\)</span> needs to have a smaller index than <span class="arithmatex">\(b\)</span> (since you can reach <span class="arithmatex">\(b\)</span> from <span class="arithmatex">\(a\)</span>) and also a bigger one (as you can reach <span class="arithmatex">\(a\)</span> from <span class="arithmatex">\(b\)</span>).
+The algorithm described in this article also shows by construction, that every acyclic directed graph contains at least one topological order.</p>
+<p>A common problem in which topological sorting occurs is the following. There are <span class="arithmatex">\(n\)</span> variables with unknown values. For some variables, we know that one of them is less than the other. You have to check whether these constraints are contradictory, and if not, output the variables in ascending order (if several answers are possible, output any of them). It is easy to notice that this is exactly the problem of finding the topological order of a graph with <span class="arithmatex">\(n\)</span> vertices.</p>
+<h2 id="the-algorithm">The Algorithm<a class="headerlink" href="#the-algorithm" title="Permanent link">&para;</a></h2>
+<p>To solve this problem, we will use <a href="depth-first-search.html">depth-first search</a>.</p>
+<p>Let's assume that the graph is acyclic. What does the depth-first search do?</p>
+<p>When starting from some vertex <span class="arithmatex">\(v\)</span>, DFS tries to traverse along all edges outgoing from <span class="arithmatex">\(v\)</span>.
+It stops at the edges for which the ends have been already been visited previously, and traverses along the rest of the edges and continues recursively at their ends.</p>
+<p>Thus, by the time of the function call <span class="arithmatex">\(\text{dfs}(v)\)</span> has finished, all vertices that are reachable from <span class="arithmatex">\(v\)</span> have been either directly (via one edge) or indirectly visited by the search.</p>
+<p>Let's append the vertex <span class="arithmatex">\(v\)</span> to a list, when we finish <span class="arithmatex">\(\text{dfs}(v)\)</span>. Since all reachable vertices have already been visited, they will already be in the list when we append <span class="arithmatex">\(v\)</span>.
+Let's do this for every vertex in the graph, with one or multiple depth-first search runs.
+For every directed edge <span class="arithmatex">\(v \rightarrow u\)</span> in the graph, <span class="arithmatex">\(u\)</span> will appear earlier in this list than <span class="arithmatex">\(v\)</span>, because <span class="arithmatex">\(u\)</span> is reachable from <span class="arithmatex">\(v\)</span>.
+So if we just label the vertices in this list with <span class="arithmatex">\(n-1, n-2, \dots, 1, 0\)</span>, we have found a topological order of the graph.
+In other words, the list represents the reversed topological order.</p>
+<p>These explanations can also be presented in terms of exit times of the DFS algorithm.
+The exit time for vertex <span class="arithmatex">\(v\)</span> is the time at which the function call <span class="arithmatex">\(\text{dfs}(v)\)</span> finished (the times can be numbered from <span class="arithmatex">\(0\)</span> to <span class="arithmatex">\(n-1\)</span>).
+It is easy to understand that exit time of any vertex <span class="arithmatex">\(v\)</span> is always greater than the exit time of any vertex reachable from it (since they were visited either before the call <span class="arithmatex">\(\text{dfs}(v)\)</span> or during it). Thus, the desired topological ordering are the vertices in descending order of their exit times.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here is an implementation which assumes that the graph is acyclic, i.e. the desired topological ordering exists. If necessary, you can easily check that the graph is acyclic, as described in the article on <a href="depth-first-search.html">depth-first search</a>.</p>
+<pre class="highlight"><code class="language-cpp">int n; // number of vertices
+vector&lt;vector&lt;int&gt;&gt; adj; // adjacency list of graph
+vector&lt;bool&gt; visited;
+vector&lt;int&gt; ans;
+
+void dfs(int v) {
+    visited[v] = true;
+    for (int u : adj[v]) {
+        if (!visited[u]) {
+            dfs(u);
+        }
+    }
+    ans.push_back(v);
+}
+
+void topological_sort() {
+    visited.assign(n, false);
+    ans.clear();
+    for (int i = 0; i &lt; n; ++i) {
+        if (!visited[i]) {
+            dfs(i);
+        }
+    }
+    reverse(ans.begin(), ans.end());
+}</code></pre>
+<p>The main function of the solution is <code>topological_sort</code>, which initializes DFS variables, launches DFS and receives the answer in the vector <code>ans</code>. It is worth noting that when the graph is not acyclic, <code>topological_sort</code> result would still be somewhat meaningful in a sense that if a vertex <span class="arithmatex">\(u\)</span> is reachable from vertex <span class="arithmatex">\(v\)</span>, but not vice versa, the vertex <span class="arithmatex">\(v\)</span> will always come first in the resulting array. This property of the provided implementation is used in <a href="strongly-connected-components.html">Kosaraju's algorithm</a> to extract strongly connected components and their topological sorting in a directed graph with cycles.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/TOPOSORT/">SPOJ TOPOSORT - Topological Sorting [difficulty: easy]</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1246">UVA 10305 - Ordering Tasks [difficulty: easy]</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=60">UVA 124 - Following Orders [difficulty: easy]</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=136">UVA 200 - Rare Order [difficulty: easy]</a></li>
+<li><a href="http://codeforces.com/problemset/problem/510/C">Codeforces 510C - Fox and Names [difficulty: easy]</a></li>
+<li><a href="https://www.spoj.com/problems/RPLA/">SPOJ RPLA - Answer the boss!</a></li>
+<li><a href="https://cses.fi/problemset/task/1679">CSES - Course Schedule</a></li>
+<li><a href="https://cses.fi/problemset/task/1680">CSES - Longest Flight Route</a></li>
+<li><a href="https://cses.fi/problemset/task/1681">CSES - Game Routes</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/topological-sort.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

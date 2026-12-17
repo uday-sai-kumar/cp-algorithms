@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Closest pair of points · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#geometry">Geometry</a></p>
+<h1>Closest pair of points</h1><p>Divide by x-coordinate, merge in y order, and compare nearby points in the central strip.</p>
+<dl><dt>Input and behavior</dt><dd>Returns the minimum squared Euclidean distance or no result for fewer than two points. Duplicate points give zero. In C++, differences and their squared sums must fit signed 64 bits.</dd>
+<dt>Complexity</dt><dd>O(n log n) time and O(n) auxiliary space, with O(log n) recursion depth.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/closest_pair.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "points.hpp"
+#include &lt;algorithm&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;optional&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+inline std::optional&lt;std::int64_t&gt; closest_pair_squared(std::vector&lt;Point&gt; points) {
+    if (points.size() &lt; 2) return std::nullopt;
+    std::ranges::sort(points);
+    std::vector&lt;Point&gt; scratch(points.size());
+    const auto by_y = [](Point a, Point b) {
+        return a.y != b.y ? a.y &lt; b.y : a.x &lt; b.x;
+    };
+
+    const auto search = [&amp;](auto&amp;&amp; self, std::size_t left, std::size_t right) -&gt; std::int64_t {
+        auto best = std::numeric_limits&lt;std::int64_t&gt;::max();
+        if (right - left &lt;= 3) {
+            for (auto i = left; i &lt; right; ++i) for (auto j = left; j &lt; i; ++j) {
+                auto offset = points[i] - points[j];
+                best = std::min(best, dot(offset, offset));
+            }
+            std::sort(points.begin() + left, points.begin() + right, by_y);
+            return best;
+        }
+        auto middle = left + (right - left) / 2;
+        auto split_x = points[middle].x;
+        auto left_best = self(self, left, middle);
+        auto right_best = self(self, middle, right);
+        best = std::min(left_best, right_best);
+        std::merge(points.begin() + left, points.begin() + middle,
+                   points.begin() + middle, points.begin() + right,
+                   scratch.begin() + left, by_y);
+        std::copy(scratch.begin() + left, scratch.begin() + right, points.begin() + left);
+        std::size_t strip_end = left;
+        for (auto i = left; i &lt; right; ++i) {
+            auto dx = points[i].x - split_x;
+            if (dx * dx &gt;= best) continue;
+            for (auto j = strip_end; j &gt; left; --j) {
+                const auto previous = scratch[j - 1];
+                auto offset = points[i] - previous;
+                if (offset.y * offset.y &gt;= best) break;
+                best = std::min(best, dot(offset, offset));
+            }
+            scratch[strip_end++] = points[i];
+        }
+        return best;
+    };
+    return search(search, 0, points.size());
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/closest_pair.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Divide and conquer on x, then merge the halves in y order."""
+
+from collections.abc import Iterable
+from heapq import merge
+from math import inf
+
+from .points import Point, difference, dot
+
+
+def closest_pair_squared(values: Iterable[Point]) -&gt; int | None:
+    points = sorted(values)
+    if len(points) &lt; 2:
+        return None
+
+    def by_y(p: Point) -&gt; tuple[int, int]:
+        return p.y, p.x
+
+    def search(left: int, right: int) -&gt; int | float:
+        if right - left &lt;= 3:
+            best = inf
+            for i in range(left, right):
+                for j in range(left, i):
+                    delta = difference(points[i], points[j])
+                    best = min(best, dot(delta, delta))
+            points[left:right] = sorted(points[left:right], key=by_y)
+            return best
+
+        middle = (left + right) // 2
+        split_x = points[middle].x
+        best = min(search(left, middle), search(middle, right))
+        points[left:right] = list(merge(points[left:middle], points[middle:right], key=by_y))
+        strip = []
+        for index in range(left, right):
+            p = points[index]
+            if (p.x - split_x) ** 2 &gt;= best:
+                continue
+            for q in reversed(strip):
+                delta = difference(p, q)
+                if delta.y * delta.y &gt;= best:
+                    break
+                best = min(best, dot(delta, delta))
+            strip.append(p)
+        return best
+
+    return int(search(0, len(points)))
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/nearest_points.html">Finding the nearest pair of points</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

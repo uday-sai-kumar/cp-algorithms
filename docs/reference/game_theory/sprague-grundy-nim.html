@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Sprague-Grundy theorem. Nim · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/game_theory/sprague-grundy-nim.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-games.html">Sprague–Grundy values and graph games</a></li></ul></div><h1 id="sprague-grundy-theorem-nim">Sprague-Grundy theorem. Nim<a class="headerlink" href="#sprague-grundy-theorem-nim" title="Permanent link">&para;</a></h1>
+<h2 id="introduction">Introduction<a class="headerlink" href="#introduction" title="Permanent link">&para;</a></h2>
+<p>This theorem describes the so-called <strong>impartial</strong> two-player game,
+i.e. those in which the available moves and winning/losing depends only on the state of the game.
+In other words, the only difference between the two players is that one of them moves first.</p>
+<p>Additionally, we assume that the game has <strong>perfect information</strong>, i.e. no information is hidden from the players (they know the rules and the possible moves).</p>
+<p>It is assumed that the game is <strong>finite</strong>, i.e. after a certain number of moves, one of the players will end up in a losing position — from which they can't move to another position.
+On the other side, the player who set up this position for the opponent wins.
+Understandably, there are no draws in this game.</p>
+<p>Such games can be completely described by a <em>directed acyclic graph</em>: the vertices are game states and the edges are transitions (moves).
+A vertex without outgoing edges is a losing vertex (a player who must make a move from this vertex loses).</p>
+<p>Since there are no draws, we can classify all game states as either <strong>winning</strong> or <strong>losing</strong>.
+Winning states are those from which there is a move that causes inevitable defeat of the other player, even with their best response.
+Losing states are those from which all moves lead to winning states for the other player.
+Summarizing, a state is winning if there is at least one transition to a losing state and is losing if there isn't at least one transition to a losing state.</p>
+<p>Our task is to classify the states of a given game.</p>
+<p>The theory of such games was independently developed by Roland Sprague in 1935 and Patrick Michael Grundy in 1939.</p>
+<h2 id="nim">Nim<a class="headerlink" href="#nim" title="Permanent link">&para;</a></h2>
+<p>This game obeys the restrictions described above.
+Moreover, <em>any</em> perfect-information impartial two-player game can be reduced to the game of Nim.
+Studying this game will allow us to solve all other similar games, but more on that later.</p>
+<p>Historically this game was popular in ancient times.
+Its origin is probably in China — or at least the game <em>Jianshizi</em> is very similar to it.
+In Europe the earliest references to it are from the 16th century.
+The name was given by Charles Bouton, who in 1901 published a full analysis of this game.</p>
+<h3 id="game-description">Game description<a class="headerlink" href="#game-description" title="Permanent link">&para;</a></h3>
+<p>There are several piles, each with several stones.
+In a move a player can take any positive number of stones from any one pile and throw them away.
+A player loses if they can't make a move, which happens when all the piles are empty.</p>
+<p>The game state is unambiguously described by a multiset of positive integers.
+A move consists of strictly decreasing a chosen integer (if it becomes zero, it is removed from the set).</p>
+<h3 id="the-solution">The solution<a class="headerlink" href="#the-solution" title="Permanent link">&para;</a></h3>
+<p>The solution by Charles L. Bouton looks like this:</p>
+<p><strong>Theorem.</strong>
+The current player has a winning strategy if and only if the xor-sum of the pile sizes is non-zero.
+The xor-sum of a sequence <span class="arithmatex">\(a\)</span> is <span class="arithmatex">\(a_1 \oplus a_2 \oplus \ldots \oplus  a_n\)</span>, where <span class="arithmatex">\(\oplus\)</span> is the <em>bitwise exclusive or</em>.</p>
+<p><strong>Proof.</strong>
+The key to the proof is the presence of a <strong>symmetric strategy for the opponent</strong>.
+We show that a once in a position with the xor-sum equal to zero, the player won't be able to make it non-zero in the long term —
+if they transition to a position with a non-zero xor-sum, the opponent will always have a move returning the xor-sum back to zero.</p>
+<p>We will prove the theorem by mathematical induction.</p>
+<p>For an empty Nim (where all the piles are empty i.e. the multiset is empty) the xor-sum is zero and the theorem is true.</p>
+<p>Now suppose we are in a non-empty state.
+Using the assumption of induction (and the acyclicity of the game) we assume that the theorem is proven for all states reachable from the current one.</p>
+<p>Then the proof splits into two parts:
+if for the current position the xor-sum <span class="arithmatex">\(s = 0\)</span>, we have to prove that this state is losing, i.e. all reachable states have xor-sum <span class="arithmatex">\(t \neq 0\)</span>.
+If <span class="arithmatex">\(s \neq 0\)</span>, we have to prove that there is a move leading to a state with <span class="arithmatex">\(t = 0\)</span>.</p>
+<ul>
+<li>
+<p>Let <span class="arithmatex">\(s = 0\)</span> and let's consider any move.
+    This move reduces the size of a pile <span class="arithmatex">\(x\)</span> to a size <span class="arithmatex">\(y\)</span>.
+    Using elementary properties of <span class="arithmatex">\(\oplus\)</span>, we have</p>
+<div class="arithmatex">\[ t = s \oplus x \oplus y = 0 \oplus x \oplus y = x \oplus y \]</div>
+<p>Since <span class="arithmatex">\(y &lt; x\)</span>, <span class="arithmatex">\(y \oplus x\)</span> can't be zero, so <span class="arithmatex">\(t \neq 0\)</span>.
+That means any reachable state is a winning one (by the assumption of induction), so we are in a losing position.</p>
+</li>
+<li>
+<p>Let <span class="arithmatex">\(s \neq 0\)</span>.
+    Consider the binary representation of the number <span class="arithmatex">\(s\)</span>.
+    Let <span class="arithmatex">\(d\)</span> be the index of its leading (biggest value) non-zero bit.
+    Our move will be on a pile whose size's bit number <span class="arithmatex">\(d\)</span> is set (it must exist, otherwise the bit wouldn't be set in <span class="arithmatex">\(s\)</span>).
+    We will reduce its size <span class="arithmatex">\(x\)</span> to <span class="arithmatex">\(y = x \oplus s\)</span>.
+    All bits at positions greater than <span class="arithmatex">\(d\)</span> in <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> match and bit <span class="arithmatex">\(d\)</span> is set in <span class="arithmatex">\(x\)</span> but not set in <span class="arithmatex">\(y\)</span>.
+    Therefore, <span class="arithmatex">\(y &lt; x\)</span>, which is all we need for a move to be legal.
+    Now we have:</p>
+<div class="arithmatex">\[ t = s \oplus x \oplus y = s \oplus x \oplus (s \oplus x) = 0 \]</div>
+<p>This means we found a reachable losing state (by the assumption of induction) and the current state is winning.</p>
+</li>
+</ul>
+<p><strong>Corollary.</strong>
+Any state of Nim can be replaced by an equivalent state as long as the xor-sum doesn't change.
+Moreover, when analyzing a Nim with several piles, we can replace it with a single pile of size <span class="arithmatex">\(s\)</span>.</p>
+<h3 id="misere-game">Misère Game<a class="headerlink" href="#misere-game" title="Permanent link">&para;</a></h3>
+<p>In a <strong>misère game</strong>, the goal of the game is opposite, so the player who removes the last stone loses the game.
+It turns out that the misère nim game can be optimally played almost like a standard nim game.
+ The idea is to first play the misère game like the standard game, but change the strategy at the end of the game.
+ The new strategy will be introduced in a situation where each pile would contain at most one stone after the next move.
+In the standard game, we should choose a move after which there is an even number of piles with one stone. However, in 
+the misère game, we choose a move so that there is an odd number of piles with one stone.
+  This strategy works because a state where the strategy changes always appears in the game, and this state is a 
+  winning state, because it contains exactly one pile that has more than one stone so the nim sum is not 0.</p>
+<h2 id="the-equivalence-of-impartial-games-and-nim-sprague-grundy-theorem">The equivalence of impartial games and Nim (Sprague-Grundy theorem)<a class="headerlink" href="#the-equivalence-of-impartial-games-and-nim-sprague-grundy-theorem" title="Permanent link">&para;</a></h2>
+<p>Now we will learn how to find, for any game state of any impartial game, a corresponding state of Nim.</p>
+<h3 id="lemma-about-nim-with-increases">Lemma about Nim with increases<a class="headerlink" href="#lemma-about-nim-with-increases" title="Permanent link">&para;</a></h3>
+<p>We consider the following modification to Nim: we also allow <strong>adding stones to a chosen pile</strong>.
+The exact rules about how and when increasing is allowed <strong>do not interest us</strong>, however the rules should keep our game <strong>acyclic</strong>. In later sections, example games are considered.</p>
+<p><strong>Lemma.</strong>
+The addition of increasing to Nim doesn't change how winning and losing states are determined.
+In other words, increases are useless, and we don't have to use them in a winning strategy.</p>
+<p><strong>Proof.</strong>
+Suppose a player added stones to a pile. Then his opponent can simply undo his move — decrease the number back to the previous value.
+Since the game is acyclic, sooner or later the current player won't be able to use an increase move and will have to do the usual Nim move.</p>
+<h3 id="sprague-grundy-theorem">Sprague-Grundy theorem<a class="headerlink" href="#sprague-grundy-theorem" title="Permanent link">&para;</a></h3>
+<p>Let's consider a state <span class="arithmatex">\(v\)</span> of a two-player impartial game and let <span class="arithmatex">\(v_i\)</span> be the states reachable from it (where <span class="arithmatex">\(i \in \{ 1, 2, \dots, k \} , k \ge 0\)</span>).
+To this state, we can assign a fully equivalent game of Nim with one pile of size <span class="arithmatex">\(x\)</span>.
+The number <span class="arithmatex">\(x\)</span> is called the Grundy value or nim-value of state <span class="arithmatex">\(v\)</span>.</p>
+<p>Moreover, this number can be found in the following recursive way:</p>
+<div class="arithmatex">\[ x = \text{mex}\ \{ x_1, \ldots, x_k \}, \]</div>
+<p>where <span class="arithmatex">\(x_i\)</span> is the Grundy value for state <span class="arithmatex">\(v_i\)</span> and the function <span class="arithmatex">\(\text{mex}\)</span> (<em>minimum excludant</em>) is the smallest non-negative integer not found in the given set.</p>
+<p>Viewing the game as a graph, we can gradually calculate the Grundy values starting from vertices without outgoing edges.
+Grundy value being equal to zero means a state is losing.</p>
+<p><strong>Proof.</strong>
+We will use a proof by induction.</p>
+<p>For vertices without a move, the value <span class="arithmatex">\(x\)</span> is the <span class="arithmatex">\(\text{mex}\)</span> of an empty set, which is zero.
+That is correct, since an empty Nim is losing.</p>
+<p>Now consider any other vertex <span class="arithmatex">\(v\)</span>.
+By induction, we assume the values <span class="arithmatex">\(x_i\)</span> corresponding to its reachable vertices are already calculated.</p>
+<p>Let <span class="arithmatex">\(p = \text{mex}\ \{ x_1, \ldots, x_k \}\)</span>.
+Then we know that for any integer <span class="arithmatex">\(i \in [0, p)\)</span> there exists a reachable vertex with Grundy value <span class="arithmatex">\(i\)</span>.
+This means <span class="arithmatex">\(v\)</span> is <strong>equivalent to a state of the game of Nim with increases with one pile of size <span class="arithmatex">\(p\)</span></strong>.
+In such a game we have transitions to piles of every size smaller than <span class="arithmatex">\(p\)</span> and possibly transitions to piles with sizes greater than <span class="arithmatex">\(p\)</span>.
+Therefore, <span class="arithmatex">\(p\)</span> is indeed the desired Grundy value for the currently considered state.</p>
+<h2 id="application-of-the-theorem">Application of the theorem<a class="headerlink" href="#application-of-the-theorem" title="Permanent link">&para;</a></h2>
+<p>Finally, we describe an algorithm to determine the win/loss outcome of a game, which is applicable to any impartial two-player game.</p>
+<p>To calculate the Grundy value of a given state you need to:</p>
+<ul>
+<li>
+<p>Get all possible transitions from this state</p>
+</li>
+<li>
+<p>Each transition can lead to a <strong>sum of independent games</strong> (one game in the degenerate case).
+Calculate the Grundy value for each independent game and xor-sum them.
+Of course xor does nothing if there is just one game.</p>
+</li>
+<li>
+<p>After we calculated Grundy values for each transition we find the state's value as the <span class="arithmatex">\(\text{mex}\)</span> of these numbers.</p>
+</li>
+<li>
+<p>If the value is zero, then the current state is losing, otherwise it is winning.</p>
+</li>
+</ul>
+<p>In comparison to the previous section, we take into account the fact that there can be transitions to combined games.
+We consider them a Nim with pile sizes equal to the independent games' Grundy values.
+We can xor-sum them just like usual Nim according to Bouton's theorem.</p>
+<h2 id="patterns-in-grundy-values">Patterns in Grundy values<a class="headerlink" href="#patterns-in-grundy-values" title="Permanent link">&para;</a></h2>
+<p>Very often when solving specific tasks using Grundy values, it may be beneficial to <strong>study the table of the values</strong> in search of patterns.</p>
+<p>In many games, which may seem rather difficult for theoretical analysis,
+the Grundy values turn out to be periodic or of an easily understandable form.
+In the overwhelming majority of cases the observed pattern turns out to be true and can be proved by induction if desired.</p>
+<p>However, Grundy values are far from <em>always</em> containing such regularities and even for some very simple games, the problem asking if those regularities exist is still open (e.g. "Grundy's game").</p>
+<h2 id="example-games">Example games<a class="headerlink" href="#example-games" title="Permanent link">&para;</a></h2>
+<h3 id="crosses-crosses">Crosses-crosses<a class="headerlink" href="#crosses-crosses" title="Permanent link">&para;</a></h3>
+<p><strong>The rules.</strong>
+Consider a checkered strip of size <span class="arithmatex">\(1 \times n\)</span>. In one move, the player must put one cross, but it is forbidden to put two crosses next to each other (in adjacent cells). As usual, the player without a valid move loses.</p>
+<p><strong>The solution.</strong>
+When a player puts a cross in any cell, we can think of the strip being split into two independent parts:
+to the left of the cross and to the right of it.
+In this case, the cell with a cross, as well as its left and right neighbours are destroyed — nothing more can be put in them.
+Therefore, if we number the cells from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(n\)</span> then putting the cross in position <span class="arithmatex">\(1 &lt; i &lt; n\)</span> breaks the strip
+into two strips of length <span class="arithmatex">\(i-2\)</span> and <span class="arithmatex">\(n-i-1\)</span> i.e. we go to the sum of games <span class="arithmatex">\(i-2\)</span> and <span class="arithmatex">\(n-i-1\)</span>.
+For the edge case of the cross being marked on position <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(n\)</span>, we go to the game <span class="arithmatex">\(n-2\)</span>.</p>
+<p>Thus, the Grundy value <span class="arithmatex">\(g(n)\)</span> has the form:</p>
+<div class="arithmatex">\[g(n) = \text{mex} \Bigl( \{ g(n-2) \} \cup \{g(i-2) \oplus g(n-i-1) \mid 2 \leq i \leq n-1\} \Bigr) .\]</div>
+<p>So we've got a <span class="arithmatex">\(O(n^2)\)</span> solution.</p>
+<p>In fact, <span class="arithmatex">\(g(n)\)</span> has a period of length 34 starting with <span class="arithmatex">\(n=52\)</span>.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://open.kattis.com/problems/snim">KATTIS S-Nim</a></li>
+<li><a href="https://codeforces.com/gym/101908/problem/B">CodeForces - Marbles (2018-2019 ACM-ICPC Brazil Subregional)</a></li>
+<li><a href="https://open.kattis.com/problems/cuboidslicinggame">KATTIS - Cuboid Slicing Game</a></li>
+<li><a href="https://www.hackerrank.com/contests/5-days-of-game-theory/challenges/tower-breakers-2">HackerRank - Tower Breakers, Revisited!</a></li>
+<li><a href="https://www.hackerrank.com/contests/5-days-of-game-theory/challenges/tower-breakers-3/problem">HackerRank - Tower Breakers, Again!</a></li>
+<li><a href="https://www.hackerrank.com/contests/5-days-of-game-theory/challenges/a-chessboard-game">HackerRank - Chessboard Game, Again!</a></li>
+<li><a href="https://atcoder.jp/contests/abc368/tasks/abc368_f">Atcoder - ABC368F - Dividing Game</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/game_theory/sprague-grundy-nim.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

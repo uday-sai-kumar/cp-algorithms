@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Simulated Annealing · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/num_methods/simulated_annealing.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/annealing.html">Simulated annealing with seeded proposals</a></li></ul></div><h1 id="simulated-annealing">Simulated Annealing<a class="headerlink" href="#simulated-annealing" title="Permanent link">&para;</a></h1>
+<p><strong>Simulated Annealing (SA)</strong> is a randomized algorithm, which approximates the global optimum of a function. It's called a randomized algorithm, because it employs a certain amount of randomness in its search and thus its output can vary for the same input.</p>
+<h2 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h2>
+<p>We are given a function <span class="arithmatex">\(E(s)\)</span>, which calculates the energy of the state <span class="arithmatex">\(s\)</span>. We are tasked with finding the state <span class="arithmatex">\(s_{best}\)</span> at which <span class="arithmatex">\(E(s)\)</span> is minimized. <strong>SA</strong> is suited for problems where the states are discrete and <span class="arithmatex">\(E(s)\)</span> has multiple local minima. We'll take the example of the <a href="https://en.wikipedia.org/wiki/Travelling_salesman_problem">Travelling Salesman Problem (TSP)</a>. </p>
+<h3 id="travelling-salesman-problem-tsp">Travelling Salesman Problem (TSP)<a class="headerlink" href="#travelling-salesman-problem-tsp" title="Permanent link">&para;</a></h3>
+<p>You are given a set of nodes in 2 dimensional space. Each node is characterised by its <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> coordinates. Your task is to find an ordering of the nodes, which will minimise the distance to be travelled when visiting these nodes in that order.</p>
+<h2 id="motivation">Motivation<a class="headerlink" href="#motivation" title="Permanent link">&para;</a></h2>
+<p>Annealing is a metallurgical process, wherein a material is heated up and allowed to cool, in order to allow the atoms inside to rearrange themselves in an arrangement with minimal internal energy, which in turn causes the material to have different properties. The state is the arrangement of atoms and the internal energy is the function being minimised. We can think of the original state of the atoms, as a local minima for its internal energy. To make the material rearrange its atoms, we need to motivate it to go across a region where its internal energy is not minimised in order to reach the global minima. This motivation is given by heating the material to a higher temperature. </p>
+<p>Simulated annealing, literally, simulates this process. We start off with some random state (material) and set a high temperature (heat it up). Now, the algorithm is ready to accept states which have a higher energy than the current state, as it is motivated by the high temperature. This prevents the algorithm from getting stuck inside local minimas and move towards the global minima. As time progresses, the algorithm cools down and refuses the states with higher energy and moves into the closest minima it has found.</p>
+<h3 id="the-energy-function-es">The energy function E(s)<a class="headerlink" href="#the-energy-function-es" title="Permanent link">&para;</a></h3>
+<p><span class="arithmatex">\(E(s)\)</span> is the function which needs to be minimised (or maximised). It maps every state to a real number. In the case of TSP, <span class="arithmatex">\(E(s)\)</span> returns the distance of travelling one full circle in the order of nodes in the state. </p>
+<h3 id="state">State<a class="headerlink" href="#state" title="Permanent link">&para;</a></h3>
+<p>The state space is the domain of the energy function, <span class="arithmatex">\(E(s)\)</span>, and a state is any element which belongs to the state space. In the case of TSP, all possible paths that we can take to visit all the nodes is the state space, and any single one of these paths can be considered as a state.</p>
+<h3 id="neighbouring-state">Neighbouring state<a class="headerlink" href="#neighbouring-state" title="Permanent link">&para;</a></h3>
+<p>It is a state in the state space which is close to the previous state. This usually means that we can obtain the neighbouring state from the original state using a simple transform. In the case of the Travelling Salesman Problem, a neighbouring state is obtained by randomly choosing 2 nodes, and swapping their positions in the current state. </p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>We start with a random state <span class="arithmatex">\(s\)</span>. In every step, we choose a neighbouring state <span class="arithmatex">\(s_{next}\)</span> of the current state <span class="arithmatex">\(s\)</span>. If <span class="arithmatex">\(E(s_{next}) &lt; E(s)\)</span>, then we update <span class="arithmatex">\(s = s_{next}\)</span>. Otherwise, we use a probability acceptance function <span class="arithmatex">\(P(E(s),E(s_{next}),T)\)</span> which decides whether we should move to <span class="arithmatex">\(s_{next}\)</span> or stay at <span class="arithmatex">\(s\)</span>. T here is the temperature, which is initially set to a high value and decays slowly with every step. The higher the temperature, the more likely it is to move to <span class="arithmatex">\(s_{next}\)</span>. 
+At the same time we also keep a track of the best state <span class="arithmatex">\(s_{best}\)</span> across all iterations. Proceeding till convergence or time runs out.</p>
+<center>
+<img src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Hill_Climbing_with_Simulated_Annealing.gif" width="800px">
+<br>
+<i>A visual representation of simulated annealing, searching for the maxima of this function with multiple local maxima.</i>
+<br>
+</center>
+
+<h3 id="temperaturet-and-decayu">Temperature(T) and decay(u)<a class="headerlink" href="#temperaturet-and-decayu" title="Permanent link">&para;</a></h3>
+<p>The temperature of the system quantifies the willingness of the algorithm to accept a state with a higher energy. The decay is a constant which quantifies the "cooling rate" of the algorithm. A slow cooling rate (larger <span class="arithmatex">\(u\)</span>) is known to give better results.</p>
+<h2 id="probability-acceptance-functionpaf">Probability Acceptance Function(PAF)<a class="headerlink" href="#probability-acceptance-functionpaf" title="Permanent link">&para;</a></h2>
+<p><span class="arithmatex">\(P(E,E_{next},T) = 
+    \begin{cases}
+       \text{True} &amp;\quad\text{if }  \mathcal{U}_{[0,1]} \le \exp(-\frac{E_{next}-E}{T}) \\
+       \text{False} &amp;\quad\text{otherwise}\\
+     \end{cases}\)</span></p>
+<p>Here, <span class="arithmatex">\(\mathcal{U}_{[0,1]}\)</span> is a continuous uniform random value on <span class="arithmatex">\([0,1]\)</span>. This function takes in the current state, the next state and the temperature, returning a boolean value, which tells our search whether it should move to <span class="arithmatex">\(s_{next}\)</span> or stay at <span class="arithmatex">\(s\)</span>. Note that for <span class="arithmatex">\(E_{next} &lt; E\)</span> , this function will always return True, otherwise it can still make the move with probability <span class="arithmatex">\(\exp(-\frac{E_{next}-E}{T})\)</span>, which corresponds to the <a href="https://en.wikipedia.org/wiki/Gibbs_measure">Gibbs measure</a>.</p>
+<pre class="highlight"><code class="language-cpp">bool P(double E,double E_next,double T,mt19937 rng){
+    double prob =  exp(-(E_next-E)/T);
+    if(prob &gt; 1) return true;
+    else{
+        bernoulli_distribution d(prob); 
+        return d(rng);
+    }
+}</code></pre>
+<h2 id="code-template">Code Template<a class="headerlink" href="#code-template" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">class state {
+    public:
+    state() {
+        // Generate the initial state
+    }
+    state next() {
+        state s_next;
+        // Modify s_next to a random neighboring state
+        return s_next;
+    }
+    double E() {
+        // Implement the energy function here
+    };
+};
+
+
+pair&lt;double, state&gt; simAnneal() {
+    state s = state();
+    state best = s;
+    double T = 10000; // Initial temperature
+    double u = 0.995; // decay rate
+    double E = s.E();
+    double E_next;
+    double E_best = E;
+    mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
+    while (T &gt; 1) {
+        state next = s.next();
+        E_next = next.E();
+        if (P(E, E_next, T, rng)) {
+            s = next;
+            if (E_next &lt; E_best) {
+                best = s;
+                E_best = E_next;
+            }
+            E = E_next;
+        }
+        T *= u;
+    }
+    return {E_best, best};
+}
+</code></pre>
+<h2 id="how-to-use">How to use:<a class="headerlink" href="#how-to-use" title="Permanent link">&para;</a></h2>
+<p>Fill in the state class functions as appropriate. If you are trying to find a global maxima and not a minima, ensure that the <span class="arithmatex">\(E()\)</span> function returns negative of the function you are maximizing and print <span class="arithmatex">\(-E_{best}\)</span> in the end. Set the below parameters as per your need.</p>
+<h3 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h3>
+<ul>
+<li><span class="arithmatex">\(T\)</span> : Initial temperature. Set it to a higher value if you want the search to run for a longer time.</li>
+<li><span class="arithmatex">\(u\)</span> : Decay. Decides the rate of cooling. A slower cooling rate (larger value of u) usually gives better results, at the cost of running for a longer time. Ensure <span class="arithmatex">\(u &lt; 1\)</span>. </li>
+</ul>
+<p>The number of iterations the loop will run for is given by the expression</p>
+<p><span class="arithmatex">\(N =   \lceil -\log_{u}{T} \rceil\)</span> </p>
+<p>Tips for choosing <span class="arithmatex">\(T\)</span> and <span class="arithmatex">\(u\)</span> : If there are many local minimas and a wide state space, set <span class="arithmatex">\(u = 0.999\)</span>, for a slow cooling rate, which will allow the algorithm to explore more possibilities. On the other hand, if the state space is narrower, <span class="arithmatex">\(u = 0.99\)</span> should suffice. If you are not sure, play it safe by setting <span class="arithmatex">\(u = 0.998\)</span> or higher. Calculate the time complexity of a single iteration of the algorithm, and use this to approximate a value of <span class="arithmatex">\(N\)</span> which will prevent TLE, then use the below formula to obtain <span class="arithmatex">\(T\)</span>.</p>
+<p><span class="arithmatex">\(T = u^{-N}\)</span></p>
+<h3 id="example-implementation-for-tsp">Example implementation for TSP<a class="headerlink" href="#example-implementation-for-tsp" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">
+class state {
+    public:
+    vector&lt;pair&lt;int, int&gt;&gt; points;
+    std::mt19937 mt{ static_cast&lt;std::mt19937::result_type&gt;(
+        std::chrono::steady_clock::now().time_since_epoch().count()
+        ) };
+    state() {
+        points = {%raw%} {{0,0},{2,2},{0,2},{2,0},{0,1},{1,2},{2,1},{1,0}} {%endraw%};
+    }
+    state next() {
+        state s_next;
+        s_next.points = points;
+        uniform_int_distribution&lt;&gt; choose(0, points.size()-1);
+        int a = choose(mt);
+        int b = choose(mt);
+        s_next.points[a].swap(s_next.points[b]);
+        return s_next;
+    }
+
+    double euclidean(pair&lt;int, int&gt; a, pair&lt;int, int&gt; b) {
+        return hypot(a.first - b.first, a.second - b.second);
+    }
+
+    double E() {
+        double dist = 0;
+        int n = points.size();
+        for (int i = 0;i &lt; n; i++)
+            dist += euclidean(points[i], points[(i+1)%n]);
+        return dist;
+    };
+};
+
+int main() {
+    pair&lt;double, state&gt; res;
+    res = simAnneal();
+    double E_best = res.first;
+    state best = res.second;
+    cout &lt;&lt; "Length of shortest path found : " &lt;&lt; E_best &lt;&lt; "\n";
+    cout &lt;&lt; "Order of points in shortest path : \n";
+    for(auto x: best.points) {
+        cout &lt;&lt; x.first &lt;&lt; " " &lt;&lt; x.second &lt;&lt; "\n";
+    }
+}</code></pre>
+<h2 id="further-modifications-to-the-algorithm">Further modifications to the algorithm:<a class="headerlink" href="#further-modifications-to-the-algorithm" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Add a time based exit condition to the while loop to prevent TLE</li>
+<li>The decay implemented above is an exponential decay. You can always replace this with a decay function as per your needs.</li>
+<li>The Probability acceptance function given above, prefers accepting states which are lower in energy because of the <span class="arithmatex">\(E_{next} - E\)</span> factor in the numerator of the exponent. You can simply remove this factor, to make the PAF independent of the difference in energies.</li>
+<li>The effect of the difference in energies, <span class="arithmatex">\(E_{next} - E\)</span>, on the PAF can be increased/decreased by increasing/decreasing the base of the exponent as shown below: 
+<pre class="highlight"><code class="language-cpp">bool P(double E, double E_next, double T, mt19937 rng) {
+    double e = 2; // set e to any real number greater than 1
+    double prob =  pow(e,-(E_next-E)/T);
+    if (prob &gt; 1)
+        return true;
+    else {
+        bernoulli_distribution d(prob); 
+        return d(rng);
+    }
+}</code></pre></li>
+</ul>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://usaco.org/index.php?page=viewproblem2&amp;cpid=698">USACO Jan 2017 - Subsequence Reversal</a></li>
+<li><a href="https://codeforces.com/contest/1556/problem/H">Deltix Summer 2021 - DIY Tree</a></li>
+<li><a href="https://atcoder.jp/contests/intro-heuristics/tasks/intro_heuristics_a">AtCoder Contest Scheduling</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/num_methods/simulated_annealing.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

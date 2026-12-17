@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Lowest Common Ancestor - Farach-Colton and Bender algorithm · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/lca_farachcoltonbender.html">Original publication</a></div><h1 id="lowest-common-ancestor-farach-colton-and-bender-algorithm">Lowest Common Ancestor - Farach-Colton and Bender Algorithm<a class="headerlink" href="#lowest-common-ancestor-farach-colton-and-bender-algorithm" title="Permanent link">&para;</a></h1>
+<p>Let <span class="arithmatex">\(G\)</span> be a tree.
+For every query of the form <span class="arithmatex">\((u, v)\)</span> we want to find the lowest common ancestor of the nodes <span class="arithmatex">\(u\)</span> and <span class="arithmatex">\(v\)</span>, i.e. we want to find a node <span class="arithmatex">\(w\)</span> that lies on the path from <span class="arithmatex">\(u\)</span> to the root node, that lies on the path from <span class="arithmatex">\(v\)</span> to the root node, and if there are multiple nodes we pick the one that is farthest away from the root node.
+In other words the desired node <span class="arithmatex">\(w\)</span> is the lowest ancestor of <span class="arithmatex">\(u\)</span> and <span class="arithmatex">\(v\)</span>.
+In particular if <span class="arithmatex">\(u\)</span> is an ancestor of <span class="arithmatex">\(v\)</span>, then <span class="arithmatex">\(u\)</span> is their lowest common ancestor.</p>
+<p>The algorithm which will be described in this article was developed by Farach-Colton and Bender.
+It is asymptotically optimal.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>We use the classical reduction of the LCA problem to the RMQ problem.
+We traverse all nodes of the tree with <a href="depth-first-search.html">DFS</a> and keep an array with all visited nodes and the heights of these nodes. 
+The LCA of two nodes <span class="arithmatex">\(u\)</span> and <span class="arithmatex">\(v\)</span> is the node between the occurrences of <span class="arithmatex">\(u\)</span> and <span class="arithmatex">\(v\)</span> in the tour, that has the smallest height.</p>
+<p>In the following picture you can see a possible Euler-Tour of a tree and in the list below you can see the visited nodes and their heights.</p>
+<div>
+  <img src="LCA_Euler.png" alt="LCA_Euler_Tour">
+</div>
+
+<div class="arithmatex">\[\begin{array}{|l|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\text{Nodes:}   &amp; 1 &amp; 2 &amp; 5 &amp; 2 &amp; 6 &amp; 2 &amp; 1 &amp; 3 &amp; 1 &amp; 4 &amp; 7 &amp; 4 &amp; 1 \\ \hline
+\text{Heights:} &amp; 1 &amp; 2 &amp; 3 &amp; 2 &amp; 3 &amp; 2 &amp; 1 &amp; 2 &amp; 1 &amp; 2 &amp; 3 &amp; 2 &amp; 1 \\ \hline
+\end{array}\]</div>
+<p>You can read more about this reduction in the article <a href="lca.html">Lowest Common Ancestor</a>.
+In that article the minimum of a range was either found by sqrt-decomposition in <span class="arithmatex">\(O(\sqrt{N})\)</span> or in <span class="arithmatex">\(O(\log N)\)</span> using a Segment tree.
+In this article we look at how we can solve the given range minimum queries in <span class="arithmatex">\(O(1)\)</span> time, while still only taking <span class="arithmatex">\(O(N)\)</span> time for preprocessing.</p>
+<p>Note that the reduced RMQ problem is very specific:
+any two adjacent elements in the array differ exactly by one (since the elements of the array are nothing more than the heights of the nodes visited in order of traversal, and we either go to a descendant, in which case the next element is one bigger, or go back to the ancestor, in which case the next element is one lower).
+The Farach-Colton and Bender algorithm describes a solution for exactly this specialized RMQ problem.</p>
+<p>Let's denote with <span class="arithmatex">\(A\)</span> the array on which we want to perform the range minimum queries.
+And <span class="arithmatex">\(N\)</span> will be the size of <span class="arithmatex">\(A\)</span>.</p>
+<p>There is an easy data structure that we can use for solving the RMQ problem with <span class="arithmatex">\(O(N \log N)\)</span> preprocessing and <span class="arithmatex">\(O(1)\)</span> for each query: the <a href="../data_structures/sparse-table.html">Sparse Table</a>.
+We create a table <span class="arithmatex">\(T\)</span> where each element <span class="arithmatex">\(T[i][j]\)</span> is equal to the minimum of <span class="arithmatex">\(A\)</span> in the interval <span class="arithmatex">\([i, i + 2^j - 1]\)</span>.
+Obviously <span class="arithmatex">\(0 \leq j \leq \lceil \log N \rceil\)</span>, and therefore the size of the Sparse Table will be <span class="arithmatex">\(O(N \log N)\)</span>.
+You can build the table easily in <span class="arithmatex">\(O(N \log N)\)</span> by noting that <span class="arithmatex">\(T[i][j] = \min(T[i][j-1], T[i+2^{j-1}][j-1])\)</span>.</p>
+<p>How can we answer a query RMQ in <span class="arithmatex">\(O(1)\)</span> using this data structure?
+Let the received query be <span class="arithmatex">\([l, r]\)</span>, then the answer is <span class="arithmatex">\(\min(T[l][\text{sz}], T[r-2^{\text{sz}}+1][\text{sz}])\)</span>, where <span class="arithmatex">\(\text{sz}\)</span> is the biggest exponent such that <span class="arithmatex">\(2^{\text{sz}}\)</span> is not bigger than the range length <span class="arithmatex">\(r-l+1\)</span>. 
+Indeed we can take the range <span class="arithmatex">\([l, r]\)</span> and cover it with two segments of length <span class="arithmatex">\(2^{\text{sz}}\)</span> - one starting in <span class="arithmatex">\(l\)</span> and the other ending in <span class="arithmatex">\(r\)</span>.
+These segments overlap, but this doesn't interfere with our computation.
+To really achieve the time complexity of <span class="arithmatex">\(O(1)\)</span> per query, we need to know the values of <span class="arithmatex">\(\text{sz}\)</span> for all possible lengths from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(N\)</span>.
+But this can be easily precomputed.</p>
+<p>Now we want to improve the complexity of the preprocessing down to <span class="arithmatex">\(O(N)\)</span>.</p>
+<p>We divide the array <span class="arithmatex">\(A\)</span> into blocks of size <span class="arithmatex">\(K = 0.5 \log N\)</span> with <span class="arithmatex">\(\log\)</span> being the logarithm to base 2.
+For each block we calculate the minimum element and store them in an array <span class="arithmatex">\(B\)</span>.
+<span class="arithmatex">\(B\)</span> has the size <span class="arithmatex">\(\frac{N}{K}\)</span>.
+We construct a sparse table from the array <span class="arithmatex">\(B\)</span>.
+The size and the time complexity of it will be:</p>
+<div class="arithmatex">\[\frac{N}{K}\log\left(\frac{N}{K}\right) = \frac{2N}{\log(N)} \log\left(\frac{2N}{\log(N)}\right) =\]</div>
+<div class="arithmatex">\[= \frac{2N}{\log(N)} \left(1 + \log\left(\frac{N}{\log(N)}\right)\right) \leq \frac{2N}{\log(N)} + 2N = O(N)\]</div>
+<p>Now we only have to learn how to quickly answer range minimum queries within each block.
+In fact if the received range minimum query is <span class="arithmatex">\([l, r]\)</span> and <span class="arithmatex">\(l\)</span> and <span class="arithmatex">\(r\)</span> are in different blocks then the answer is the minimum of the following three values:
+the minimum of the suffix of block of <span class="arithmatex">\(l\)</span> starting at <span class="arithmatex">\(l\)</span>, the minimum of the prefix of block of <span class="arithmatex">\(r\)</span> ending at <span class="arithmatex">\(r\)</span>, and the minimum of the blocks between those.
+The minimum of the blocks in between can be answered in <span class="arithmatex">\(O(1)\)</span> using the Sparse Table.
+So this leaves us only the range minimum queries inside blocks.</p>
+<p>Here we will exploit the property of the array.
+Remember that the values in the array - which are just height values in the tree - will always differ by one.
+If we remove the first element of a block, and subtract it from every other item in the block, every block can be identified by a sequence of length <span class="arithmatex">\(K - 1\)</span> consisting of the number <span class="arithmatex">\(+1\)</span> and <span class="arithmatex">\(-1\)</span>.
+Because these blocks are so small, there are only a few different sequences that can occur.
+The number of possible sequences is:</p>
+<div class="arithmatex">\[2^{K-1} = 2^{0.5 \log(N) - 1} = 0.5 \left(2^{\log(N)}\right)^{0.5} = 0.5 \sqrt{N}\]</div>
+<p>Thus the number of different blocks is <span class="arithmatex">\(O(\sqrt{N})\)</span>, and therefore we can precompute the results of range minimum queries inside all different blocks in <span class="arithmatex">\(O(\sqrt{N} K^2) = O(\sqrt{N} \log^2(N)) = O(N)\)</span> time.
+For the implementation we can characterize a block by a bitmask of length <span class="arithmatex">\(K-1\)</span> (which will fit in a standard int) and store the index of the minimum in an array <span class="arithmatex">\(\text{block}[\text{mask}][l][r]\)</span> of size <span class="arithmatex">\(O(\sqrt{N} \log^2(N))\)</span>.</p>
+<p>So we learned how to precompute range minimum queries within each block, as well as range minimum queries over a range of blocks, all in <span class="arithmatex">\(O(N)\)</span>.
+With these precomputations we can answer each query in <span class="arithmatex">\(O(1)\)</span>, by using at most four precomputed values: the minimum of the block containing <code>l</code>, the minimum of the block containing <code>r</code>, and the two minima of the overlapping segments of the blocks between them.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">int n;
+vector&lt;vector&lt;int&gt;&gt; adj;
+
+int block_size, block_cnt;
+vector&lt;int&gt; first_visit;
+vector&lt;int&gt; euler_tour;
+vector&lt;int&gt; height;
+vector&lt;int&gt; log_2;
+vector&lt;vector&lt;int&gt;&gt; st;
+vector&lt;vector&lt;vector&lt;int&gt;&gt;&gt; blocks;
+vector&lt;int&gt; block_mask;
+
+void dfs(int v, int p, int h) {
+    first_visit[v] = euler_tour.size();
+    euler_tour.push_back(v);
+    height[v] = h;
+
+    for (int u : adj[v]) {
+        if (u == p)
+            continue;
+        dfs(u, v, h + 1);
+        euler_tour.push_back(v);
+    }
+}
+
+int min_by_h(int i, int j) {
+    return height[euler_tour[i]] &lt; height[euler_tour[j]] ? i : j;
+}
+
+void precompute_lca(int root) {
+    // get euler tour &amp; indices of first occurrences
+    first_visit.assign(n, -1);
+    height.assign(n, 0);
+    euler_tour.reserve(2 * n);
+    dfs(root, -1, 0);
+
+    // precompute all log values
+    int m = euler_tour.size();
+    log_2.reserve(m + 1);
+    log_2.push_back(-1);
+    for (int i = 1; i &lt;= m; i++)
+        log_2.push_back(log_2[i / 2] + 1);
+
+    block_size = max(1, log_2[m] / 2);
+    block_cnt = (m + block_size - 1) / block_size;
+
+    // precompute minimum of each block and build sparse table
+    st.assign(block_cnt, vector&lt;int&gt;(log_2[block_cnt] + 1));
+    for (int i = 0, j = 0, b = 0; i &lt; m; i++, j++) {
+        if (j == block_size)
+            j = 0, b++;
+        if (j == 0 || min_by_h(i, st[b][0]) == i)
+            st[b][0] = i;
+    }
+    for (int l = 1; l &lt;= log_2[block_cnt]; l++) {
+        for (int i = 0; i &lt; block_cnt; i++) {
+            int ni = i + (1 &lt;&lt; (l - 1));
+            if (ni &gt;= block_cnt)
+                st[i][l] = st[i][l-1];
+            else
+                st[i][l] = min_by_h(st[i][l-1], st[ni][l-1]);
+        }
+    }
+
+    // precompute mask for each block
+    block_mask.assign(block_cnt, 0);
+    for (int i = 0, j = 0, b = 0; i &lt; m; i++, j++) {
+        if (j == block_size)
+            j = 0, b++;
+        if (j &gt; 0 &amp;&amp; (i &gt;= m || min_by_h(i - 1, i) == i - 1))
+            block_mask[b] += 1 &lt;&lt; (j - 1);
+    }
+
+    // precompute RMQ for each unique block
+    int possibilities = 1 &lt;&lt; (block_size - 1);
+    blocks.resize(possibilities);
+    for (int b = 0; b &lt; block_cnt; b++) {
+        int mask = block_mask[b];
+        if (!blocks[mask].empty())
+            continue;
+        blocks[mask].assign(block_size, vector&lt;int&gt;(block_size));
+        for (int l = 0; l &lt; block_size; l++) {
+            blocks[mask][l][l] = l;
+            for (int r = l + 1; r &lt; block_size; r++) {
+                blocks[mask][l][r] = blocks[mask][l][r - 1];
+                if (b * block_size + r &lt; m)
+                    blocks[mask][l][r] = min_by_h(b * block_size + blocks[mask][l][r], 
+                            b * block_size + r) - b * block_size;
+            }
+        }
+    }
+}
+
+int lca_in_block(int b, int l, int r) {
+    return blocks[block_mask[b]][l][r] + b * block_size;
+}
+
+int lca(int v, int u) {
+    int l = first_visit[v];
+    int r = first_visit[u];
+    if (l &gt; r)
+        swap(l, r);
+    int bl = l / block_size;
+    int br = r / block_size;
+    if (bl == br)
+        return euler_tour[lca_in_block(bl, l % block_size, r % block_size)];
+    int ans1 = lca_in_block(bl, l % block_size, block_size - 1);
+    int ans2 = lca_in_block(br, 0, r % block_size);
+    int ans = min_by_h(ans1, ans2);
+    if (bl + 1 &lt; br) {
+        int l = log_2[br - bl - 1];
+        int ans3 = st[bl+1][l];
+        int ans4 = st[br - (1 &lt;&lt; l)][l];
+        ans = min_by_h(ans, min_by_h(ans3, ans4));
+    }
+    return euler_tour[ans];
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/lca_farachcoltonbender.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

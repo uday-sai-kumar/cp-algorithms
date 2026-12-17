@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Burnside&#x27;s lemma / Pólya enumeration theorem · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/combinatorics/burnside.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/counting_patterns.html">Inclusion–exclusion, necklaces and compositions</a></li></ul></div><h1 id="burnsides-lemma-polya-enumeration-theorem">Burnside's lemma / Pólya enumeration theorem<a class="headerlink" href="#burnsides-lemma-polya-enumeration-theorem" title="Permanent link">&para;</a></h1>
+<h2 id="burnsides-lemma">Burnside's lemma<a class="headerlink" href="#burnsides-lemma" title="Permanent link">&para;</a></h2>
+<p><strong>Burnside's lemma</strong> was formulated and proven by <strong>Burnside</strong> in 1897, but historically it was already discovered in 1887 by <strong>Frobenius</strong>, and even earlier in 1845 by <strong>Cauchy</strong>.
+Therefore it is also sometimes named the <strong>Cauchy-Frobenius lemma</strong>.</p>
+<p>Burnside's lemma allows us to count the number of equivalence classes in sets, based on internal symmetry.</p>
+<h3 id="objects-and-representations">Objects and representations<a class="headerlink" href="#objects-and-representations" title="Permanent link">&para;</a></h3>
+<p>We have to clearly distinguish between the number of objects and the number of representations.</p>
+<p>Different representations can correspond to the same objects, but of course any representation corresponds to exactly one object.
+Consequently the set of all representations is divided into equivalence classes.
+Our task is to compute the number of objects, or equivalently, the number of equivalence classes.
+The following example will make the difference between object and representation clearer.</p>
+<h3 id="example-coloring-of-binary-trees">Example: coloring of binary trees<a class="headerlink" href="#example-coloring-of-binary-trees" title="Permanent link">&para;</a></h3>
+<p>Suppose we have the following problem.
+We have to count the number of ways to color a rooted binary tree with <span class="arithmatex">\(n\)</span> vertices with two colors, where at each vertex we do not distinguish between the left and the right children.</p>
+<p>Here the set of objects is the set of different colorings of the tree.</p>
+<p>We now define the set of representations.
+A representation of a coloring is a function <span class="arithmatex">\(f(v)\)</span>, which assigns each vertex a color (here we use the colors <span class="arithmatex">\(0\)</span> and <span class="arithmatex">\(1\)</span>).
+The set of representations is the set containing all possible functions of this kind, and its size is obviously equal to <span class="arithmatex">\(2^n\)</span>.</p>
+<p>At the same time we introduce a partition of this set into equivalence classes.</p>
+<p>For example, suppose <span class="arithmatex">\(n = 3\)</span>, and the tree consists of the root <span class="arithmatex">\(1\)</span> and its two children <span class="arithmatex">\(2\)</span> and <span class="arithmatex">\(3\)</span>.
+Then the following functions <span class="arithmatex">\(f_1\)</span> and <span class="arithmatex">\(f_2\)</span> are considered equivalent.</p>
+<div class="arithmatex">\[\begin{array}{ll}
+f_1(1) = 0 &amp; f_2(1) = 0\\
+f_1(2) = 1 &amp; f_2(2) = 0\\
+f_1(3) = 0 &amp; f_2(3) = 1
+\end{array}\]</div>
+<h3 id="invariant-permutations">Invariant permutations<a class="headerlink" href="#invariant-permutations" title="Permanent link">&para;</a></h3>
+<p>Why do these two function <span class="arithmatex">\(f_1\)</span> and <span class="arithmatex">\(f_2\)</span> belong to the same equivalence class?
+Intuitively this is understandable - we can rearrange the children of vertex <span class="arithmatex">\(1\)</span>, the vertices <span class="arithmatex">\(2\)</span> and <span class="arithmatex">\(3\)</span>, and after such a transformation of the function <span class="arithmatex">\(f_1\)</span> it will coincide with <span class="arithmatex">\(f_2\)</span>.</p>
+<p>But formally this means that there exists an <strong>invariant permutation</strong> <span class="arithmatex">\(\pi\)</span> (i.e. a permutation which does not change the object itself, but only its representation), such that:</p>
+<div class="arithmatex">\[f_2 \pi \equiv f_1\]</div>
+<p>So starting from the definition of objects, we can find all the invariant permutations, i.e. all permutations which do not change the object when applying the permutation to the representation.
+Then we can check whether two functions <span class="arithmatex">\(f_1\)</span> and <span class="arithmatex">\(f_2\)</span> are equivalent (i.e. if they correspond to the same object) by checking the condition <span class="arithmatex">\(f_2 \pi \equiv f_1\)</span> for each invariant permutation (or equivalently <span class="arithmatex">\(f_1 \pi \equiv f_2\)</span>).
+If at least one permutation is found for which the condition is satisfied, then <span class="arithmatex">\(f_1\)</span> and <span class="arithmatex">\(f_2\)</span> are equivalent, otherwise they are not equivalent.</p>
+<p>Finding all such invariant permutations with respect to the object definition is a key step for the application of both Burnside's lemma and the Pólya enumeration theorem.
+It is clear that these invariant permutations depend on the specific problem, and their finding is a purely heuristic process based on intuitive considerations.
+However in most cases it is sufficient to manually find several "basic" permutations, with which all other permutations can be generated (and this part of the work can be shifted to a computer).</p>
+<p>It is not difficult to understand that invariant permutations form a <strong>group</strong>, since the product (composition) of invariant permutations is again an invariant permutation.
+We denote the <strong>group of invariant permutations</strong> by <span class="arithmatex">\(G\)</span>.</p>
+<h3 id="the-statement-of-the-lemma">The statement of the lemma<a class="headerlink" href="#the-statement-of-the-lemma" title="Permanent link">&para;</a></h3>
+<p>For the formulation of the lemma we need one more definition from algebra.
+A <strong>fixed point</strong> <span class="arithmatex">\(f\)</span> for a permutation <span class="arithmatex">\(\pi\)</span> is an element that is invariant under this permutation: <span class="arithmatex">\(f \equiv f \pi\)</span>.
+For example in our example the fixed points are those functions <span class="arithmatex">\(f\)</span>, which correspond to colorings that do not change when the permutation <span class="arithmatex">\(\pi\)</span> is applied to them (i.e. they do not change in the formal sense of the equality of functions).
+We denote by <span class="arithmatex">\(I(\pi)\)</span> the <strong>number of fixed points</strong> for the permutation <span class="arithmatex">\(\pi\)</span>.</p>
+<p>Then <strong>Burnside's lemma</strong> goes as follows:
+the number of equivalence classes is equal to the sum of the numbers of fixed points with respect to all permutations from the group <span class="arithmatex">\(G\)</span>, divided by the size of this group:</p>
+<div class="arithmatex">\[|\text{Classes}| = \frac{1}{|G|} \sum_{\pi \in G} I(\pi)\]</div>
+<p>Although Burnside's lemma itself is not so convenient to use in practice (it is unclear how to quickly look for the value <span class="arithmatex">\(I(\pi)\)</span>, it most clearly reveals the mathematical essence on which the idea of calculating equivalence classes is based.</p>
+<h3 id="proof-of-burnsides-lemma">Proof of Burnside's lemma<a class="headerlink" href="#proof-of-burnsides-lemma" title="Permanent link">&para;</a></h3>
+<p>The proof of Burnside's lemma described here is not important for the practical applications, so it can be skipped on the first reading.</p>
+<p>The proof here is the simplest known, and does not use group theory.
+The proof was published by Kenneth P. Bogart in 1991.</p>
+<p>We need to prove the following statement:</p>
+<div class="arithmatex">\[|\text{Classes}| \cdot |G| = \sum_{\pi \in G} I(\pi)\]</div>
+<p>The value on the right side is nothing more than the number of "invariant pairs" <span class="arithmatex">\((f, \pi)\)</span>, i.e. pairs such that <span class="arithmatex">\(f \pi \equiv f\)</span>.
+It is obvious that we can change the order of summation.
+We let the sum iterate over all elements <span class="arithmatex">\(f\)</span> and sum over the values <span class="arithmatex">\(J(f)\)</span> - the number of permutations for which <span class="arithmatex">\(f\)</span> is a fixed point.</p>
+<div class="arithmatex">\[|\text{Classes}| \cdot |G| = \sum_{f} J(f)\]</div>
+<p>To prove this formula we will compose a table with columns labeled with all functions <span class="arithmatex">\(f_i\)</span> and rows labeled with all permutations <span class="arithmatex">\(\pi_j\)</span>.
+And we fill the cells with <span class="arithmatex">\(f_i \pi_j\)</span>.
+If we look at the columns in this table as sets, then some of them will coincide, and this means that the corresponding functions <span class="arithmatex">\(f\)</span> for these columns are also equivalent.
+Thus the numbers of different (as sets) columns is equal to the number of classes.
+Incidentally, from the standpoint of group theory, the column labeled with <span class="arithmatex">\(f_i\)</span> is the orbit of this element.
+For equivalent elements the orbits coincides, and the number of orbits gives exactly the number of classes.</p>
+<p>Thus the columns of the table decompose into equivalence classes.
+Let us fix a class, and look at the columns in it.
+First, note that these columns can only contain elements <span class="arithmatex">\(f_i\)</span> of the equivalence class (otherwise some permutation <span class="arithmatex">\(\pi_j\)</span> moved one of the functions into a different equivalence class, which is impossible since we only look at invariant permutations).
+Secondly each element <span class="arithmatex">\(f_i\)</span> will occur the same number of times in each column (this also follows from the fact that the columns correspond to equivalent elements).
+From this we can conclude, that all the columns within the same equivalence class coincide with each other as multisets.</p>
+<p>Now fix an arbitrary element <span class="arithmatex">\(f\)</span>.
+On the one hand, it occurs in its column exactly <span class="arithmatex">\(J(f)\)</span> times (by definition).
+On the other hand, all columns within the same equivalence class are the same as multisets.
+Therefore within each column of a given equivalence class any element <span class="arithmatex">\(g\)</span> occurs exactly <span class="arithmatex">\(J(g)\)</span> times.</p>
+<p>Thus if we arbitrarily take one column from each equivalence class, and sum the number of elements in them, we obtain on one hand <span class="arithmatex">\(|\text{Classes}| \cdot |G|\)</span> (simply by multiplying the number of columns by the number of rows), and on the other hand the sum of the quantities <span class="arithmatex">\(J(f)\)</span> for all <span class="arithmatex">\(f\)</span> (this follows from all the previous arguments):</p>
+<div class="arithmatex">\[|\text{Classes}| \cdot |G| = \sum_{f} J(f)\]</div>
+<h2 id="polya-enumeration-theorem">Pólya enumeration theorem<a class="headerlink" href="#polya-enumeration-theorem" title="Permanent link">&para;</a></h2>
+<p>The Pólya enumeration theorem is a generalization of Burnside's lemma, and it also provides a more convenient tool for finding the number of equivalence classes.
+It should be noted that this theorem was already discovered before Pólya by Redfield in 1927, but his publication went unnoticed by mathematicians.
+Pólya independently came to the same results in 1937, and his publication was more successful.</p>
+<p>Here we discuss only a special case of the Pólya enumeration theorem, which will turn out very useful in practice.
+The general formula of the theorem will not be discussed.</p>
+<p>We denote by <span class="arithmatex">\(C(\pi)\)</span> the number of cycles in the permutation <span class="arithmatex">\(\pi\)</span>.
+Then the following formula (a <strong>special case of the Pólya enumeration theorem</strong>) holds:</p>
+<div class="arithmatex">\[|\text{Classes}| = \frac{1}{|G|} \sum_{\pi \in G} k^{C(\pi)}\]</div>
+<p><span class="arithmatex">\(k\)</span> is the number of values that each representation element can take, in the case of the coloring of a binary tree this would be <span class="arithmatex">\(k = 2\)</span>.</p>
+<h3 id="evidence">Evidence<a class="headerlink" href="#evidence" title="Permanent link">&para;</a></h3>
+<p>This formula is a direct consequence of Burnside's lemma.
+To get it, we just need to find an explicit expression for <span class="arithmatex">\(I(\pi)\)</span>, which appears in the lemma.
+Recall, that <span class="arithmatex">\(I(\pi)\)</span> is the number of fixed points in the permutation <span class="arithmatex">\(\pi\)</span>.</p>
+<p>Thus we consider a permutation <span class="arithmatex">\(\pi\)</span> and some element <span class="arithmatex">\(f\)</span>.
+During the application of <span class="arithmatex">\(\pi\)</span>, the elements in <span class="arithmatex">\(f\)</span> move via the cycles in the permutation.
+Since the result should obtain <span class="arithmatex">\(f \equiv f \pi\)</span>, the elements touched by one cycle must all be equal.
+At the same time different cycles are independent.
+Thus for each permutation cycle <span class="arithmatex">\(\pi\)</span> we can choose one value (among <span class="arithmatex">\(k\)</span> possible) and thus we get the number of fixed points:</p>
+<div class="arithmatex">\[I(\pi) = k^{C(\pi)}\]</div>
+<h2 id="application-coloring-necklaces">Application: Coloring necklaces<a class="headerlink" href="#application-coloring-necklaces" title="Permanent link">&para;</a></h2>
+<p>The problem "Necklace" is one of the classical combinatorial problems.
+The task is to count the number of different necklaces from <span class="arithmatex">\(n\)</span> beads, each of which can be painted in one of the <span class="arithmatex">\(k\)</span> colors.
+When comparing two necklaces, they can be rotated, but not reversed (i.e. a cyclic shift is permitted).</p>
+<p>In this problem we can immediately find the group of invariant permutations:</p>
+<div class="arithmatex">\[\begin{align}
+\pi_0 &amp;= 1 2 3 \dots n\\
+\pi_1 &amp;= 2 3 \dots n 1\\
+\pi_2 &amp;= 3 \dots n 12\\
+&amp;\dots\\
+\pi_{n-1} &amp;= n 1 2 3\dots\end{align}\]</div>
+<p>Let us find an explicit formula for calculating <span class="arithmatex">\(C(\pi_i)\)</span>.
+First we note, that the permutation <span class="arithmatex">\(\pi_i\)</span> has at the <span class="arithmatex">\(j\)</span>-th position the value <span class="arithmatex">\(i + j\)</span> (taken modulo <span class="arithmatex">\(n\)</span>).
+If we check the cycle structure for <span class="arithmatex">\(\pi_i\)</span>.
+We see that <span class="arithmatex">\(1\)</span> goes to <span class="arithmatex">\(1 + i\)</span>, <span class="arithmatex">\(1 + i\)</span> goes to <span class="arithmatex">\(1 + 2i\)</span>, which goes to <span class="arithmatex">\(1 + 3i\)</span>, etc., until we come to a number of the form <span class="arithmatex">\(1 + k n\)</span>.
+Similar statements can be made for the remaining elements.
+Hence we see that all cycles have the same length, namely <span class="arithmatex">\(\frac{\text{lcm}(i, n)}{i} = \frac{n}{\gcd(i, n)}\)</span>.
+Thus the number of cycles in <span class="arithmatex">\(\pi_i\)</span> will be equal to <span class="arithmatex">\(\gcd(i, n)\)</span>.</p>
+<p>Substituting these values into the Pólya enumeration theorem, we obtain the solution:</p>
+<div class="arithmatex">\[\frac{1}{n} \sum_{i=1}^n k^{\gcd(i, n)}\]</div>
+<p>You can leave this formula in this form, or you can simplify it even more.
+Let transfer the sum so that it iterates over all divisors of <span class="arithmatex">\(n\)</span>.
+In the original sum there will be many equivalent terms: if <span class="arithmatex">\(i\)</span> is not a divisor of <span class="arithmatex">\(n\)</span>, then such a divisor can be found after computing <span class="arithmatex">\(\gcd(i, n)\)</span>.
+Therefore for each divisor <span class="arithmatex">\(d ~|~ n\)</span> its term <span class="arithmatex">\(k^{\gcd(d, n)} = k^d\)</span> will appear in the sum multiple times, i.e. the answer to the problem can be rewritten as</p>
+<div class="arithmatex">\[\frac{1}{n} \sum_{d ~|~ n} C_d k^d,\]</div>
+<p>where <span class="arithmatex">\(C_d\)</span> is the number of such numbers <span class="arithmatex">\(i\)</span> with <span class="arithmatex">\(\gcd(i, n) = d\)</span>.
+We can find an explicit expression for this value.
+Any such number <span class="arithmatex">\(i\)</span> has the form <span class="arithmatex">\(i = d j\)</span> with <span class="arithmatex">\(\gcd(j, n / d) = 1\)</span> (otherwise <span class="arithmatex">\(\gcd(i, n) &gt; d\)</span>).
+So we can count the number of <span class="arithmatex">\(j\)</span> with this behavior.
+<a href="../algebra/phi-function.html">Euler's phi function</a> gives us the result <span class="arithmatex">\(C_d = \phi(n / d)\)</span>, and therefore we get the answer:</p>
+<div class="arithmatex">\[\frac{1}{n} \sum_{d ~|~ n} \phi\left(\frac{n}{d}\right) k^d\]</div>
+<h2 id="application-coloring-a-torus">Application: Coloring a torus<a class="headerlink" href="#application-coloring-a-torus" title="Permanent link">&para;</a></h2>
+<p>Quite often we cannot obtain an explicit formula for the number of equivalence classes.
+In many problems the number of permutations in a group can be too large for manual calculations and it is not possible to compute analytically the number of cycles in them.</p>
+<p>In that case we should manually find several "basic" permutations, so that they can generate the entire group <span class="arithmatex">\(G\)</span>.
+Next we can write a program that will generate all permutations of the group <span class="arithmatex">\(G\)</span>, count the number of cycles in them, and compute the answer with the formula.</p>
+<p>Consider the example of the problem for coloring a torus.
+There is a checkered sheet of paper <span class="arithmatex">\(n \times m\)</span> (<span class="arithmatex">\(n &lt; m\)</span>), some of the cells are black.
+Then a cylinder is obtained from this sheet by gluing together the two sides with lengths <span class="arithmatex">\(m\)</span>.
+Then a torus is obtained from the cylinder by gluing together the two circles (top and bottom) without twisting.
+The task is to compute the number of different colored tori, assuming that we cannot see the glued lines, and the torus can be turned and turned.</p>
+<p>We again start with a piece of <span class="arithmatex">\(n \times m\)</span> paper.
+It is easy to see that the following types of transformations preserve the equivalence class:
+a cyclic shift of the rows, a cyclic shift of the columns, and a rotation of the sheet by 180 degrees.
+It is also easy to see, that these transformations can generate the entire group of invariant transformations.
+If we somehow number the cells of the paper, then we can write three permutations <span class="arithmatex">\(p_1\)</span>, <span class="arithmatex">\(p_2\)</span>, <span class="arithmatex">\(p_3\)</span> corresponding to these types of transformation.</p>
+<p>Next it only remains to generate all permutations obtained as a product.
+It is obvious that all such permutations have the form <span class="arithmatex">\(p_1^{i_1} p_2^{i_2} p_3^{i_3}\)</span> where <span class="arithmatex">\(i_1 = 0 \dots m-1\)</span>, <span class="arithmatex">\(i_2 = 0 \dots n-1\)</span>, <span class="arithmatex">\(i_3 = 0 \dots 1\)</span>.</p>
+<p>Thus we can write the implementations to this problem.</p>
+<pre class="highlight"><code class="language-cpp">using Permutation = vector&lt;int&gt;;
+
+void operator*=(Permutation&amp; p, Permutation const&amp; q) {
+    Permutation copy = p;
+    for (int i = 0; i &lt; p.size(); i++)
+        p[i] = copy[q[i]];
+}
+
+int count_cycles(Permutation p) {
+    int cnt = 0;
+    for (int i = 0; i &lt; p.size(); i++) {
+        if (p[i] != -1) {
+            cnt++;
+            for (int j = i; p[j] != -1;) {
+                int next = p[j];
+                p[j] = -1;
+                j = next;
+            }
+        }
+    }
+    return cnt;
+}
+
+int solve(int n, int m) {
+    Permutation p(n*m), p1(n*m), p2(n*m), p3(n*m);
+    for (int i = 0; i &lt; n*m; i++) {
+        p[i] = i;
+        p1[i] = (i % n + 1) % n + i / n * n;
+        p2[i] = (i / n + 1) % m * n + i % n;
+        p3[i] = (m - 1 - i / n) * n + (n - 1 - i % n);
+    }
+
+    set&lt;Permutation&gt; s;
+    for (int i1 = 0; i1 &lt; n; i1++) {
+        for (int i2 = 0; i2 &lt; m; i2++) {
+            for (int i3 = 0; i3 &lt; 2; i3++) {
+                s.insert(p);
+                p *= p3;
+            }
+            p *= p2;
+        }
+        p *= p1;
+    }
+
+    int sum = 0;
+    for (Permutation const&amp; p : s) {
+        sum += 1 &lt;&lt; count_cycles(p);
+    }
+    return sum / s.size();
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://cses.fi/problemset/task/2209">CSES - Counting Necklaces</a></li>
+<li><a href="https://cses.fi/problemset/task/2210">CSES - Counting Grids</a></li>
+<li><a href="https://codeforces.com/gym/101873/problem/B">Codeforces - Buildings</a></li>
+<li><a href="https://csacademy.com/contest/beta-round-8/task/cube-coloring/">CS Academy - Cube Coloring</a></li>
+<li><a href="https://codeforces.com/contest/1065/problem/E">Codeforces - Side Transmutations</a></li>
+<li><a href="https://vjudge.net/problem/LightOJ-1419">LightOJ - Necklace</a></li>
+<li><a href="http://poj.org/problem?id=1286">POJ - Necklace of Beads</a></li>
+<li><a href="https://www.codechef.com/problems/DECORATE">CodeChef - Lucy and Flowers</a></li>
+<li><a href="https://www.hackerrank.com/contests/infinitum12/challenges/count-the-necklaces">HackerRank - Count the Necklaces</a></li>
+<li><a href="http://poj.org/problem?id=2888">POJ - Magic Bracelet</a></li>
+<li><a href="https://www.spoj.com/problems/SRTMACH/">SPOJ - Sorting Machine</a></li>
+<li><a href="https://projecteuler.net/problem=281">Project Euler - Pizza Toppings</a></li>
+<li><a href="https://basecamp.eolymp.com/tr/problems/3064">ICPC 2011 SERCP - Alphabet Soup</a></li>
+<li><a href="https://basecamp.eolymp.com/en/problems/11615">GCPC 2017 - Buildings</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/combinatorics/burnside.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

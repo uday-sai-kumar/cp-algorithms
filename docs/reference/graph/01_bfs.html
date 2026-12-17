@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>0-1 BFS · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/01_bfs.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-zero-one-bfs.html">0-1 BFS</a></li></ul></div><h1 id="0-1-bfs">0-1 BFS<a class="headerlink" href="#0-1-bfs" title="Permanent link">&para;</a></h1>
+<p>It is well-known, that you can find the shortest paths between a single source and all other vertices in <span class="arithmatex">\(O(|E|)\)</span> using <a href="breadth-first-search.html">Breadth First Search</a> in an <strong>unweighted graph</strong>, i.e. the distance is the minimal number of edges that you need to traverse from the source to another vertex.
+We can interpret such a graph also as a weighted graph, where every edge has the weight <span class="arithmatex">\(1\)</span>.
+If not all edges in graph have the same weight, then we need a more general algorithm, like <a href="dijkstra.html">Dijkstra</a> which runs in <span class="arithmatex">\(O(|V|^2 + |E|)\)</span> or <span class="arithmatex">\(O(|E| \log |V|)\)</span> time.</p>
+<p>However if the weights are more constrained, we can often do better.
+In this article we demonstrate how we can use BFS to solve the SSSP (single-source shortest path) problem in <span class="arithmatex">\(O(|E|)\)</span>, if the weight of each edge is either <span class="arithmatex">\(0\)</span> or <span class="arithmatex">\(1\)</span>.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>We can develop the algorithm by closely studying Dijkstra's algorithm and thinking about the consequences that our special graph implies.
+The general form of Dijkstra's algorithm is (here a <code>set</code> is used for the priority queue):</p>
+<pre class="highlight"><code class="language-cpp">d.assign(n, INF);
+d[s] = 0;
+set&lt;pair&lt;int, int&gt;&gt; q;
+q.insert({0, s});
+while (!q.empty()) {
+    int v = q.begin()-&gt;second;
+    q.erase(q.begin());
+
+    for (auto edge : adj[v]) {
+        int u = edge.first;
+        int w = edge.second;
+
+        if (d[v] + w &lt; d[u]) {
+            q.erase({d[u], u});
+            d[u] = d[v] + w;
+            q.insert({d[u], u});
+        }
+    }
+}</code></pre>
+<p>We can notice that the difference between the distances between the source <code>s</code> and two other vertices in the queue differs by at most one.
+Especially, we know that <span class="arithmatex">\(d[v] \le d[u] \le d[v] + 1\)</span> for each <span class="arithmatex">\(u \in Q\)</span>.
+The reason for this is, that we only add vertices with equal distance or with distance plus one to the queue during each iteration.
+Assuming there exists a <span class="arithmatex">\(u\)</span> in the queue with <span class="arithmatex">\(d[u] - d[v] &gt; 1\)</span>, then <span class="arithmatex">\(u\)</span> must have been inserted into the queue via a different vertex <span class="arithmatex">\(t\)</span> with <span class="arithmatex">\(d[t] \ge d[u] - 1 &gt; d[v]\)</span>.
+However this is impossible, since Dijkstra's algorithm iterates over the vertices in increasing order.</p>
+<p>This means, that the order of the queue looks like this:</p>
+<div class="arithmatex">\[Q = \underbrace{v}_{d[v]}, \dots, \underbrace{u}_{d[v]}, \underbrace{m}_{d[v]+1} \dots \underbrace{n}_{d[v]+1}\]</div>
+<p>This structure is so simple, that we don't need an actual priority queue, i.e. using a balanced binary tree would be an overkill.
+Since the queue only ever holds two distinct distances, we can keep them in two separate vectors: <span class="arithmatex">\(q_0\)</span> for the vertices at distance <span class="arithmatex">\(d[v]\)</span>, and <span class="arithmatex">\(q_1\)</span> for those at distance <span class="arithmatex">\(d[v] + 1\)</span>.
+An edge of weight <span class="arithmatex">\(0\)</span> appends to <span class="arithmatex">\(q_0\)</span>, an edge of weight <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(q_1\)</span>.
+Once <span class="arithmatex">\(q_0\)</span> runs out, every vertex at the current distance has been processed, so we swap the two vectors and the current distance increases by one.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; d(n, INF);
+d[s] = 0;
+vector&lt;int&gt; q0, q1;
+q0.push_back(s);
+while (!q0.empty()) {
+    int v = q0.back();
+    q0.pop_back();
+    for (auto edge : adj[v]) {
+        int u = edge.first;
+        int w = edge.second;
+        if (d[v] + w &lt; d[u]) {
+            d[u] = d[v] + w;
+            if (w == 0)
+                q0.push_back(u);
+            else
+                q1.push_back(u);
+        }
+    }
+    if (q0.empty())
+        swap(q0, q1);
+}</code></pre>
+<p>Written this way the two levels are explicit: a vertex is appended to <span class="arithmatex">\(q_0\)</span> when it is reached at the current distance and to <span class="arithmatex">\(q_1\)</span> when it is reached one step further, so the structure of <span class="arithmatex">\(Q\)</span> shown above is built into the code rather than maintained by hand.
+A vertex that was appended to <span class="arithmatex">\(q_1\)</span> and is then improved to the current distance leaves its old copy behind, but the stale copy is harmless: when it is finally popped, the test <code>d[v] + w &lt; d[u]</code> finds nothing left to improve.
+Note that <span class="arithmatex">\(q_0\)</span> is used as a stack rather than a queue, which is harmless: all of its vertices share the same distance, so the order in which they are processed does not matter.</p>
+<p>The same algorithm is more commonly written with a single <code>deque</code>, pushing to the front for weight <span class="arithmatex">\(0\)</span> and to the back for weight <span class="arithmatex">\(1\)</span>, so that <code>push_front</code> and <code>push_back</code> play the roles of <span class="arithmatex">\(q_0\)</span> and <span class="arithmatex">\(q_1\)</span>.
+Two vectors are preferable in practice because they avoid the deque's chunked storage: on graphs small enough to stay in cache this measures about <span class="arithmatex">\(1.15\)</span> times faster, falling to roughly <span class="arithmatex">\(1.06\)</span> times on graphs of millions of vertices, where memory latency dominates and the choice of container matters much less (see this <a href="https://github.com/ahhz/zero-one-bfs-queue">benchmark</a>).</p>
+<p>If no edge has weight <span class="arithmatex">\(0\)</span>, the algorithm degenerates into an ordinary BFS, and in that case a plain <a href="breadth-first-search.html">BFS</a> is both simpler and slightly faster.</p>
+<h2 id="dials-algorithm">Dial's algorithm<a class="headerlink" href="#dials-algorithm" title="Permanent link">&para;</a></h2>
+<p>We can extend this even further if we allow the weights of the edges to be even bigger.
+If every edge in the graph has a weight <span class="arithmatex">\(\le k\)</span>, then the distances of vertices in the queue will differ by at most <span class="arithmatex">\(k\)</span> from the distance of <span class="arithmatex">\(v\)</span> to the source.
+So we can keep <span class="arithmatex">\(k + 1\)</span> buckets for the vertices in the queue, and whenever the bucket corresponding to the smallest distance gets empty, we make a cyclic shift to get the bucket with the next higher distance.
+This extension is called <strong>Dial's algorithm</strong>.</p>
+<h2 id="practice-problems">Practice problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/contest/1063/problem/B">Labyrinth</a></li>
+<li><a href="http://www.spoj.com/problems/KATHTHI/">KATHTHI</a></li>
+<li><a href="https://community.topcoder.com/stat?c=problem_statement&amp;pm=10337">DoNotTurn</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=2620">Ocean Currents</a></li>
+<li><a href="https://codeforces.com/problemset/problem/877/D">Olya and Energy Drinks</a></li>
+<li><a href="https://codeforces.com/problemset/problem/590/C">Three States</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2621">Colliding Traffic</a></li>
+<li><a href="https://codeforces.com/problemset/problem/173/B">CHamber of Secrets</a></li>
+<li><a href="https://codeforces.com/problemset/problem/173/C">Spiral Maximum</a></li>
+<li><a href="https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid">Minimum Cost to Make at Least One Valid Path in a Grid</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/01_bfs.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

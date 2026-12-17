@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Sqrt Tree · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/data_structures/sqrt-tree.html">Original publication</a></div><h1 id="sqrt-tree">Sqrt Tree<a class="headerlink" href="#sqrt-tree" title="Permanent link">&para;</a></h1>
+<p>Given an array <span class="arithmatex">\(a\)</span> that contains <span class="arithmatex">\(n\)</span> elements and the operation <span class="arithmatex">\(\circ\)</span> that satisfies associative property: <span class="arithmatex">\((x \circ y) \circ z = x \circ (y \circ z)\)</span> is true for any <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span>, <span class="arithmatex">\(z\)</span>.</p>
+<p>So, such operations as <span class="arithmatex">\(\gcd\)</span>, <span class="arithmatex">\(\min\)</span>, <span class="arithmatex">\(\max\)</span>, <span class="arithmatex">\(+\)</span>, <span class="arithmatex">\(\text{and}\)</span>, <span class="arithmatex">\(\text{or}\)</span>, <span class="arithmatex">\(\text{xor}\)</span>, etc. satisfy these conditions.</p>
+<p>Also we have some queries <span class="arithmatex">\(q(l, r)\)</span>. For each query, we need to compute <span class="arithmatex">\(a_l \circ a_{l+1} \circ \dots \circ a_r\)</span>.</p>
+<p>Sqrt Tree can process such queries in <span class="arithmatex">\(O(1)\)</span> time with <span class="arithmatex">\(O(n \cdot \log \log n)\)</span> preprocessing time and <span class="arithmatex">\(O(n \cdot \log \log n)\)</span> memory.</p>
+<h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
+<h3 id="building-sqrt-decomposition">Building sqrt decomposition<a class="headerlink" href="#building-sqrt-decomposition" title="Permanent link">&para;</a></h3>
+<p>Let's make a <a href="sqrt_decomposition.html">sqrt decomposition</a>. We divide our array in <span class="arithmatex">\(\sqrt{n}\)</span> blocks, each block has size <span class="arithmatex">\(\sqrt{n}\)</span>. For each block, we compute:</p>
+<ol>
+<li>Answers to the queries that lie in the block and begin at the beginning of the block (<span class="arithmatex">\(\text{prefixOp}\)</span>)</li>
+<li>Answers to the queries that lie in the block and end at the end of the block (<span class="arithmatex">\(\text{suffixOp}\)</span>)</li>
+</ol>
+<p>And we'll compute an additional array:</p>
+<ol>
+<li><span class="arithmatex">\(\text{between}_{i, j}\)</span> (for <span class="arithmatex">\(i \le j\)</span>) - answer to the query that begins at the start of block <span class="arithmatex">\(i\)</span> and ends at the end of block <span class="arithmatex">\(j\)</span>. Note that we have <span class="arithmatex">\(\sqrt{n}\)</span> blocks, so the size of this array will be <span class="arithmatex">\(O(\sqrt{n}^2) = O(n)\)</span>.</li>
+</ol>
+<p>Let's see the example.</p>
+<p>Let <span class="arithmatex">\(\circ\)</span> be <span class="arithmatex">\(+\)</span> (we calculate sum on a segment) and we have the following array <span class="arithmatex">\(a\)</span>:</p>
+<p><code>{1, 2, 3, 4, 5, 6, 7, 8, 9}</code></p>
+<p>It will be divided onto three blocks: <code>{1, 2, 3}</code>, <code>{4, 5, 6}</code> and <code>{7, 8, 9}</code>.</p>
+<p>For first block <span class="arithmatex">\(\text{prefixOp}\)</span> is <code>{1, 3, 6}</code> and <span class="arithmatex">\(\text{suffixOp}\)</span> is <code>{6, 5, 3}</code>.</p>
+<p>For second block <span class="arithmatex">\(\text{prefixOp}\)</span> is <code>{4, 9, 15}</code> and <span class="arithmatex">\(\text{suffixOp}\)</span> is <code>{15, 11, 6}</code>.</p>
+<p>For third block <span class="arithmatex">\(\text{prefixOp}\)</span> is <code>{7, 15, 24}</code> and <span class="arithmatex">\(\text{suffixOp}\)</span> is <code>{24, 17, 9}</code>.</p>
+<p><span class="arithmatex">\(\text{between}\)</span> array is:</p>
+<pre class="highlight"><code>{
+    {6, 21, 45},
+    {0, 15, 39},
+    {0, 0,  24}
+}</code></pre>
+<p>(we assume that invalid elements where <span class="arithmatex">\(i &gt; j\)</span> are filled with zeroes)</p>
+<p>It's obvious to see that these arrays can be easily calculated in <span class="arithmatex">\(O(n)\)</span> time and memory.</p>
+<p>We already can answer some queries using these arrays. If the query doesn't fit into one block, we can divide it onto three parts: suffix of a block, then some segment of contiguous blocks and then prefix of some block. We can answer a query by dividing it into three parts and taking our operation of some value from <span class="arithmatex">\(\text{suffixOp}\)</span>, then some value from <span class="arithmatex">\(\text{between}\)</span>, then some value from <span class="arithmatex">\(\text{prefixOp}\)</span>.</p>
+<p>But if we have queries that entirely fit into one block, we cannot process them using these three arrays. So, we need to do something.</p>
+<h3 id="making-a-tree">Making a tree<a class="headerlink" href="#making-a-tree" title="Permanent link">&para;</a></h3>
+<p>We cannot answer only the queries that entirely fit in one block. But what <strong>if we build the same structure as described above for each block?</strong> Yes, we can do it. And we do it recursively, until we reach the block size of <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(2\)</span>. Answers for such blocks can be calculated easily in <span class="arithmatex">\(O(1)\)</span>.</p>
+<p>So, we get a tree. Each node of the tree represents some segment of the array. Node that represents array segment with size <span class="arithmatex">\(k\)</span> has <span class="arithmatex">\(\sqrt{k}\)</span> children -- for each block. Also each node contains the three arrays described above for the segment it contains. The root of the tree represents the entire array. Nodes with segment lengths <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(2\)</span> are leaves.</p>
+<p>Also it's obvious that the height of this tree is <span class="arithmatex">\(O(\log \log n)\)</span>, because if some vertex of the tree represents an array with length <span class="arithmatex">\(k\)</span>, then its children have length <span class="arithmatex">\(\sqrt{k}\)</span>. <span class="arithmatex">\(\log(\sqrt{k}) = \frac{\log{k}}{2}\)</span>, so <span class="arithmatex">\(\log k\)</span> decreases two times every layer of the tree and so its height is <span class="arithmatex">\(O(\log \log n)\)</span>. The time for building and memory usage will be <span class="arithmatex">\(O(n \cdot \log \log n)\)</span>, because every element of the array appears exactly once on each layer of the tree.</p>
+<p>Now we can answer the queries in <span class="arithmatex">\(O(\log \log n)\)</span>. We can go down on the tree until we meet a segment with length <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(2\)</span> (answer for it can be calculated in <span class="arithmatex">\(O(1)\)</span> time) or meet the first segment in which our query doesn't fit entirely into one block. See the first section on how to answer the query in this case.</p>
+<p>OK, now we can do <span class="arithmatex">\(O(\log \log n)\)</span> per query. Can it be done faster?</p>
+<h3 id="optimizing-the-query-complexity">Optimizing the query complexity<a class="headerlink" href="#optimizing-the-query-complexity" title="Permanent link">&para;</a></h3>
+<p>One of the most obvious optimization is to binary search the tree node we need. Using binary search, we can reach the <span class="arithmatex">\(O(\log \log \log n)\)</span> complexity per query. Can we do it even faster?</p>
+<p>The answer is yes. Let's assume the following two things:</p>
+<ol>
+<li>Each block size is a power of two.</li>
+<li>All the blocks are equal on each layer.</li>
+</ol>
+<p>To reach this, we can add some zero elements to our array so that its size becomes a power of two.</p>
+<p>When we use this, some block sizes may become twice larger to be a power of two, but it still be <span class="arithmatex">\(O(\sqrt{k})\)</span> in size and we keep linear complexity for building the arrays in a segment.</p>
+<p>Now, we can easily check if the query fits entirely into a block with size <span class="arithmatex">\(2^k\)</span>. Let's write the ranges of the query, <span class="arithmatex">\(l\)</span> and <span class="arithmatex">\(r\)</span> (we use 0-indexation) in binary form. For instance, let's assume <span class="arithmatex">\(k=4, l=39, r=46\)</span>. The binary representation of <span class="arithmatex">\(l\)</span> and <span class="arithmatex">\(r\)</span> is:</p>
+<p><span class="arithmatex">\(l = 39_{10} = 100111_2\)</span></p>
+<p><span class="arithmatex">\(r = 46_{10} = 101110_2\)</span></p>
+<p>Remember that one layer contains segments of the equal size, and the block on one layer have also equal size (in our case, their size is <span class="arithmatex">\(2^k = 2^4 = 16\)</span>. The blocks cover the array entirely, so the first block covers elements <span class="arithmatex">\((0 - 15)\)</span> (<span class="arithmatex">\((000000_2 - 001111_2)\)</span> in binary), the second one covers elements <span class="arithmatex">\((16 - 31)\)</span> (<span class="arithmatex">\((010000_2 - 011111_2)\)</span> in binary) and so on. We see that the indices of the positions covered by one block may differ only in <span class="arithmatex">\(k\)</span> (in our case, <span class="arithmatex">\(4\)</span>) last bits. In our case <span class="arithmatex">\(l\)</span> and <span class="arithmatex">\(r\)</span> have equal bits except four lowest, so they lie in one block.</p>
+<p>So, we need to check if nothing more that <span class="arithmatex">\(k\)</span> smallest bits differ (or <span class="arithmatex">\(l\ \text{xor}\ r\)</span> doesn't exceed <span class="arithmatex">\(2^k-1\)</span>).</p>
+<p>Using this observation, we can find a layer that is suitable to answer the query quickly. How to do this:</p>
+<ol>
+<li>
+<p>For each <span class="arithmatex">\(i\)</span> that doesn't exceed the array size, we find the highest bit that is equal to <span class="arithmatex">\(1\)</span>. To do this quickly, we use DP and a precalculated array.</p>
+</li>
+<li>
+<p>Now, for each <span class="arithmatex">\(q(l, r)\)</span> we find the highest bit of <span class="arithmatex">\(l\ \text{xor}\ r\)</span> and, using this information, it's easy to choose the layer on which we can process the query easily. We can also use a precalculated array here.</p>
+</li>
+</ol>
+<p>For more details, see the code below.</p>
+<p>So, using this, we can answer the queries in <span class="arithmatex">\(O(1)\)</span> each. Hooray! :)</p>
+<h2 id="updating-elements">Updating elements<a class="headerlink" href="#updating-elements" title="Permanent link">&para;</a></h2>
+<p>We can also update elements in Sqrt Tree. Both single element updates and updates on a segment are supported.</p>
+<h3 id="updating-a-single-element">Updating a single element<a class="headerlink" href="#updating-a-single-element" title="Permanent link">&para;</a></h3>
+<p>Consider a query <span class="arithmatex">\(\text{update}(x, val)\)</span> that does the assignment <span class="arithmatex">\(a_x = val\)</span>. We need to perform this query fast enough.</p>
+<h4 id="naive-approach">Naive approach<a class="headerlink" href="#naive-approach" title="Permanent link">&para;</a></h4>
+<p>First, let's take a look of what is changed in the tree when a single element changes. Consider a tree node with length <span class="arithmatex">\(l\)</span> and its arrays: <span class="arithmatex">\(\text{prefixOp}\)</span>, <span class="arithmatex">\(\text{suffixOp}\)</span> and <span class="arithmatex">\(\text{between}\)</span>. It is easy to see that only <span class="arithmatex">\(O(\sqrt{l})\)</span> elements from <span class="arithmatex">\(\text{prefixOp}\)</span> and <span class="arithmatex">\(\text{suffixOp}\)</span> change (only inside the block with the changed element). <span class="arithmatex">\(O(l)\)</span> elements are changed in <span class="arithmatex">\(\text{between}\)</span>. Therefore, <span class="arithmatex">\(O(l)\)</span> elements in the tree node are updated.</p>
+<p>We remember that any element <span class="arithmatex">\(x\)</span> is present in exactly one tree node at each layer. Root node (layer <span class="arithmatex">\(0\)</span>) has length <span class="arithmatex">\(O(n)\)</span>, nodes on layer <span class="arithmatex">\(1\)</span> have length <span class="arithmatex">\(O(\sqrt{n})\)</span>, nodes on layer <span class="arithmatex">\(2\)</span> have length <span class="arithmatex">\(O(\sqrt{\sqrt{n}})\)</span>, etc. So the time complexity per update is <span class="arithmatex">\(O(n + \sqrt{n} + \sqrt{\sqrt{n}} + \dots) = O(n)\)</span>.</p>
+<p>But it's too slow. Can it be done faster?</p>
+<h4 id="an-sqrt-tree-inside-the-sqrt-tree">An sqrt-tree inside the sqrt-tree<a class="headerlink" href="#an-sqrt-tree-inside-the-sqrt-tree" title="Permanent link">&para;</a></h4>
+<p>Note that the bottleneck of updating is rebuilding <span class="arithmatex">\(\text{between}\)</span> of the root node. To optimize the tree, let's get rid of this array! Instead of <span class="arithmatex">\(\text{between}\)</span> array, we store another sqrt-tree for the root node. Let's call it <span class="arithmatex">\(\text{index}\)</span>. It plays the same role as <span class="arithmatex">\(\text{between}\)</span>&mdash; answers the queries on segments of blocks. Note that the rest of the tree nodes don't have <span class="arithmatex">\(\text{index}\)</span>, they keep their <span class="arithmatex">\(\text{between}\)</span> arrays.</p>
+<p>A sqrt-tree is <em>indexed</em>, if its root node has <span class="arithmatex">\(\text{index}\)</span>. A sqrt-tree with <span class="arithmatex">\(\text{between}\)</span> array in its root node is <em>unindexed</em>. Note that <span class="arithmatex">\(\text{index}\)</span> <strong>is <em>unindexed</em> itself</strong>.</p>
+<p>So, we have the following algorithm for updating an <em>indexed</em> tree:</p>
+<ul>
+<li>
+<p>Update <span class="arithmatex">\(\text{prefixOp}\)</span> and <span class="arithmatex">\(\text{suffixOp}\)</span> in <span class="arithmatex">\(O(\sqrt{n})\)</span>.</p>
+</li>
+<li>
+<p>Update <span class="arithmatex">\(\text{index}\)</span>. It has length <span class="arithmatex">\(O(\sqrt{n})\)</span> and we need to update only one item in it (that represents the changed block). So, the time complexity for this step is <span class="arithmatex">\(O(\sqrt{n})\)</span>. We can use the algorithm described in the beginning of this section (the "slow" one) to do it.</p>
+</li>
+<li>
+<p>Go into the child node that represents the changed block and update it in <span class="arithmatex">\(O(\sqrt{n})\)</span> with the "slow" algorithm.</p>
+</li>
+</ul>
+<p>Note that the query complexity is still <span class="arithmatex">\(O(1)\)</span>: we need to use <span class="arithmatex">\(\text{index}\)</span> in query no more than once, and this will take <span class="arithmatex">\(O(1)\)</span> time.</p>
+<p>So, total time complexity for updating a single element is <span class="arithmatex">\(O(\sqrt{n})\)</span>. Hooray! :)</p>
+<h3 id="updating-a-segment">Updating a segment<a class="headerlink" href="#updating-a-segment" title="Permanent link">&para;</a></h3>
+<p>Sqrt-tree also can do things like assigning an element on a segment. <span class="arithmatex">\(\text{massUpdate}(x, l, r)\)</span> means <span class="arithmatex">\(a_i = x\)</span> for all <span class="arithmatex">\(l \le i \le r\)</span>.</p>
+<p>There are two approaches to do this: one of them does <span class="arithmatex">\(\text{massUpdate}\)</span> in <span class="arithmatex">\(O(\sqrt{n}\cdot \log \log n)\)</span>, keeping <span class="arithmatex">\(O(1)\)</span> per query. The second one does <span class="arithmatex">\(\text{massUpdate}\)</span> in <span class="arithmatex">\(O(\sqrt{n})\)</span>, but the query complexity becomes <span class="arithmatex">\(O(\log \log n)\)</span>.</p>
+<p>We will do lazy propagation in the same way as it is done in segment trees: we mark some nodes as <em>lazy</em>, meaning that we'll push them when it's necessary. But one thing is different from segment trees: pushing a node is expensive, so it cannot be done in queries. On the layer <span class="arithmatex">\(0\)</span>, pushing a node takes <span class="arithmatex">\(O(\sqrt{n})\)</span> time. So, we don't push nodes inside queries, we only look if the current node or its parent are <em>lazy</em>, and just take it into account while performing queries.</p>
+<h4 id="first-approach">First approach<a class="headerlink" href="#first-approach" title="Permanent link">&para;</a></h4>
+<p>In the first approach, we say that only nodes on layer <span class="arithmatex">\(1\)</span> (with length <span class="arithmatex">\(O(\sqrt{n}\)</span>) can be <em>lazy</em>. When pushing such node, it updates all its subtree including itself in <span class="arithmatex">\(O(\sqrt{n}\cdot \log \log n)\)</span>. The <span class="arithmatex">\(\text{massUpdate}\)</span> process is done as follows:</p>
+<ul>
+<li>
+<p>Consider the nodes on layer <span class="arithmatex">\(1\)</span> and blocks corresponding to them.</p>
+</li>
+<li>
+<p>Some blocks are entirely covered by <span class="arithmatex">\(\text{massUpdate}\)</span>. Mark them as <em>lazy</em> in <span class="arithmatex">\(O(\sqrt{n})\)</span>.</p>
+</li>
+<li>
+<p>Some blocks are partially covered. Note there are no more than two blocks of this kind. Rebuild them in <span class="arithmatex">\(O(\sqrt{n}\cdot \log \log n)\)</span>. If they were <em>lazy</em>, take it into account.</p>
+</li>
+<li>
+<p>Update <span class="arithmatex">\(\text{prefixOp}\)</span> and <span class="arithmatex">\(\text{suffixOp}\)</span> for partially covered blocks in <span class="arithmatex">\(O(\sqrt{n})\)</span> (because there are only two such blocks).</p>
+</li>
+<li>
+<p>Rebuild the <span class="arithmatex">\(\text{index}\)</span> in <span class="arithmatex">\(O(\sqrt{n}\cdot \log \log n)\)</span>.</p>
+</li>
+</ul>
+<p>So we can do <span class="arithmatex">\(\text{massUpdate}\)</span> fast. But how lazy propagation affects queries? They will have the following modifications:</p>
+<ul>
+<li>
+<p>If our query entirely lies in a <em>lazy</em> block, calculate it and take <em>lazy</em> into account. <span class="arithmatex">\(O(1)\)</span>.</p>
+</li>
+<li>
+<p>If our query consists of many blocks, some of which are <em>lazy</em>, we need to take care of <em>lazy</em> only on the leftmost and the rightmost block. The rest of the blocks are calculated using <span class="arithmatex">\(\text{index}\)</span>, which already knows the answer on <em>lazy</em> block (because it's rebuilt after each modification). <span class="arithmatex">\(O(1)\)</span>.</p>
+</li>
+</ul>
+<p>The query complexity still remains <span class="arithmatex">\(O(1)\)</span>.</p>
+<h4 id="second-approach">Second approach<a class="headerlink" href="#second-approach" title="Permanent link">&para;</a></h4>
+<p>In this approach, each node can be <em>lazy</em> (except root). Even nodes in <span class="arithmatex">\(\text{index}\)</span> can be <em>lazy</em>. So, while processing a query, we have to look for <em>lazy</em> tags in all the parent nodes, i. e. query complexity will be <span class="arithmatex">\(O(\log \log n)\)</span>.</p>
+<p>But <span class="arithmatex">\(\text{massUpdate}\)</span> becomes faster. It looks in the following way:</p>
+<ul>
+<li>
+<p>Some blocks are fully covered with <span class="arithmatex">\(\text{massUpdate}\)</span>. So, <em>lazy</em> tags are added to them. It is <span class="arithmatex">\(O(\sqrt{n})\)</span>.</p>
+</li>
+<li>
+<p>Update <span class="arithmatex">\(\text{prefixOp}\)</span> and <span class="arithmatex">\(\text{suffixOp}\)</span> for partially covered blocks in <span class="arithmatex">\(O(\sqrt{n})\)</span> (because there are only two such blocks).</p>
+</li>
+<li>
+<p>Do not forget to update the index. It is <span class="arithmatex">\(O(\sqrt{n})\)</span> (we use the same <span class="arithmatex">\(\text{massUpdate}\)</span> algorithm).</p>
+</li>
+<li>
+<p>Update <span class="arithmatex">\(\text{between}\)</span> array for <em>unindexed</em> subtrees. </p>
+</li>
+<li>
+<p>Go into the nodes representing partially covered blocks and call <span class="arithmatex">\(\text{massUpdate}\)</span> recursively.</p>
+</li>
+</ul>
+<p>Note that when we do the recursive call, we do prefix or suffix <span class="arithmatex">\(\text{massUpdate}\)</span>. But for prefix and suffix updates we can have no more than one partially covered child. So, we visit one node on layer <span class="arithmatex">\(1\)</span>, two nodes on layer <span class="arithmatex">\(2\)</span> and two nodes on any deeper level. So, the time complexity is <span class="arithmatex">\(O(\sqrt{n} + \sqrt{\sqrt{n}} + \dots) = O(\sqrt{n})\)</span>. The approach here is similar to the segment tree mass update.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The following implementation of Sqrt Tree can perform the following operations: build in <span class="arithmatex">\(O(n \cdot \log \log n)\)</span>, answer queries in <span class="arithmatex">\(O(1)\)</span> and update an element in <span class="arithmatex">\(O(\sqrt{n})\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">SqrtTreeItem op(const SqrtTreeItem &amp;a, const SqrtTreeItem &amp;b);
+
+inline int log2Up(int n) {
+    int res = 0;
+    while ((1 &lt;&lt; res) &lt; n) {
+        res++;
+    }
+    return res;
+}
+
+class SqrtTree {
+private:
+    int n, lg, indexSz;
+    vector&lt;SqrtTreeItem&gt; v;
+    vector&lt;int&gt; clz, layers, onLayer;
+    vector&lt; vector&lt;SqrtTreeItem&gt; &gt; pref, suf, between;
+
+    inline void buildBlock(int layer, int l, int r) {
+        pref[layer][l] = v[l];
+        for (int i = l+1; i &lt; r; i++) {
+            pref[layer][i] = op(pref[layer][i-1], v[i]);
+        }
+        suf[layer][r-1] = v[r-1];
+        for (int i = r-2; i &gt;= l; i--) {
+            suf[layer][i] = op(v[i], suf[layer][i+1]);
+        }
+    }
+
+    inline void buildBetween(int layer, int lBound, int rBound, int betweenOffs) {
+        int bSzLog = (layers[layer]+1) &gt;&gt; 1;
+        int bCntLog = layers[layer] &gt;&gt; 1;
+        int bSz = 1 &lt;&lt; bSzLog;
+        int bCnt = (rBound - lBound + bSz - 1) &gt;&gt; bSzLog;
+        for (int i = 0; i &lt; bCnt; i++) {
+            SqrtTreeItem ans;
+            for (int j = i; j &lt; bCnt; j++) {
+                SqrtTreeItem add = suf[layer][lBound + (j &lt;&lt; bSzLog)];
+                ans = (i == j) ? add : op(ans, add);
+                between[layer-1][betweenOffs + lBound + (i &lt;&lt; bCntLog) + j] = ans;
+            }
+        }
+    }
+
+    inline void buildBetweenZero() {
+        int bSzLog = (lg+1) &gt;&gt; 1;
+        for (int i = 0; i &lt; indexSz; i++) {
+            v[n+i] = suf[0][i &lt;&lt; bSzLog];
+        }
+        build(1, n, n + indexSz, (1 &lt;&lt; lg) - n);
+    }
+
+    inline void updateBetweenZero(int bid) {
+        int bSzLog = (lg+1) &gt;&gt; 1;
+        v[n+bid] = suf[0][bid &lt;&lt; bSzLog];
+        update(1, n, n + indexSz, (1 &lt;&lt; lg) - n, n+bid);
+    }
+
+    void build(int layer, int lBound, int rBound, int betweenOffs) {
+        if (layer &gt;= (int)layers.size()) {
+            return;
+        }
+        int bSz = 1 &lt;&lt; ((layers[layer]+1) &gt;&gt; 1);
+        for (int l = lBound; l &lt; rBound; l += bSz) {
+            int r = min(l + bSz, rBound);
+            buildBlock(layer, l, r);
+            build(layer+1, l, r, betweenOffs);
+        }
+        if (layer == 0) {
+            buildBetweenZero();
+        } else {
+            buildBetween(layer, lBound, rBound, betweenOffs);
+        }
+    }
+
+    void update(int layer, int lBound, int rBound, int betweenOffs, int x) {
+        if (layer &gt;= (int)layers.size()) {
+            return;
+        }
+        int bSzLog = (layers[layer]+1) &gt;&gt; 1;
+        int bSz = 1 &lt;&lt; bSzLog;
+        int blockIdx = (x - lBound) &gt;&gt; bSzLog;
+        int l = lBound + (blockIdx &lt;&lt; bSzLog);
+        int r = min(l + bSz, rBound);
+        buildBlock(layer, l, r);
+        if (layer == 0) {
+            updateBetweenZero(blockIdx);
+        } else {
+            buildBetween(layer, lBound, rBound, betweenOffs);
+        }
+        update(layer+1, l, r, betweenOffs, x);
+    }
+
+    inline SqrtTreeItem query(int l, int r, int betweenOffs, int base) {
+        if (l == r) {
+            return v[l];
+        }
+        if (l + 1 == r) {
+            return op(v[l], v[r]);
+        }
+        int layer = onLayer[clz[(l - base) ^ (r - base)]];
+        int bSzLog = (layers[layer]+1) &gt;&gt; 1;
+        int bCntLog = layers[layer] &gt;&gt; 1;
+        int lBound = (((l - base) &gt;&gt; layers[layer]) &lt;&lt; layers[layer]) + base;
+        int lBlock = ((l - lBound) &gt;&gt; bSzLog) + 1;
+        int rBlock = ((r - lBound) &gt;&gt; bSzLog) - 1;
+        SqrtTreeItem ans = suf[layer][l];
+        if (lBlock &lt;= rBlock) {
+            SqrtTreeItem add = (layer == 0) ? (
+                query(n + lBlock, n + rBlock, (1 &lt;&lt; lg) - n, n)
+            ) : (
+                between[layer-1][betweenOffs + lBound + (lBlock &lt;&lt; bCntLog) + rBlock]
+            );
+            ans = op(ans, add);
+        }
+        ans = op(ans, pref[layer][r]);
+        return ans;
+    }
+public:
+    inline SqrtTreeItem query(int l, int r) {
+        return query(l, r, 0, 0);
+    }
+
+    inline void update(int x, const SqrtTreeItem &amp;item) {
+        v[x] = item;
+        update(0, 0, n, 0, x);
+    }
+
+    SqrtTree(const vector&lt;SqrtTreeItem&gt;&amp; a)
+        : n((int)a.size()), lg(log2Up(n)), v(a), clz(1 &lt;&lt; lg), onLayer(lg+1) {
+        clz[0] = 0;
+        for (int i = 1; i &lt; (int)clz.size(); i++) {
+            clz[i] = clz[i &gt;&gt; 1] + 1;
+        }
+        int tlg = lg;
+        while (tlg &gt; 1) {
+            onLayer[tlg] = (int)layers.size();
+            layers.push_back(tlg);
+            tlg = (tlg+1) &gt;&gt; 1;
+        }
+        for (int i = lg-1; i &gt;= 0; i--) {
+            onLayer[i] = max(onLayer[i], onLayer[i+1]);
+        }
+        int betweenLayers = max(0, (int)layers.size() - 1);
+        int bSzLog = (lg+1) &gt;&gt; 1;
+        int bSz = 1 &lt;&lt; bSzLog;
+        indexSz = (n + bSz - 1) &gt;&gt; bSzLog;
+        v.resize(n + indexSz);
+        pref.assign(layers.size(), vector&lt;SqrtTreeItem&gt;(n + indexSz));
+        suf.assign(layers.size(), vector&lt;SqrtTreeItem&gt;(n + indexSz));
+        between.assign(betweenLayers, vector&lt;SqrtTreeItem&gt;((1 &lt;&lt; lg) + bSz));
+        build(0, 0, n, 0);
+    }
+};
+</code></pre>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<p><a href="https://www.codechef.com/NOV17/problems/SEGPROD">CodeChef - SEGPROD</a></p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/data_structures/sqrt-tree.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

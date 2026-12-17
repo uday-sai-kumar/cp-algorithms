@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Containers and priority queues · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
+<h1>Containers and priority queues</h1><p>Count keys, track membership, push at either end, and extract a minimum.</p></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/containers.cpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#include &lt;array&gt;
+#include &lt;deque&gt;
+#include &lt;functional&gt;
+#include &lt;iostream&gt;
+#include &lt;queue&gt;
+#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+#include &lt;unordered_set&gt;
+#include &lt;vector&gt;
+
+int main() {
+    const std::array words{"red", "blue", "red", "green"};
+    std::unordered_map&lt;std::string, int&gt; counts;
+    std::unordered_set&lt;std::string&gt; distinct;
+    for (const char* word : words) {
+        ++counts[word];
+        distinct.insert(word);
+    }
+    std::deque&lt;int&gt; work{6, 9};
+    work.push_front(3);
+    int first = work.front();
+    work.pop_front();
+
+    std::priority_queue&lt;int, std::vector&lt;int&gt;, std::greater&lt;&gt;&gt; smallest;
+    for (int value : work) smallest.push(value);
+    std::cout &lt;&lt; counts.at("red") &lt;&lt; ' ' &lt;&lt; distinct.size() &lt;&lt; '\n';
+    std::cout &lt;&lt; first &lt;&lt; ' ' &lt;&lt; smallest.top() &lt;&lt; '\n';
+}
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/containers.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">from collections import Counter, deque
+from heapq import heapify
+
+
+def main() -&gt; None:
+    words = ["red", "blue", "red", "green"]
+    counts = Counter(words)
+    distinct = set(words)
+    work = deque([6, 9])
+    work.appendleft(3)
+    first = work.popleft()
+
+    smallest = list(work)
+    heapify(smallest)
+    print(counts["red"], len(distinct))
+    print(first, smallest[0])
+
+
+if __name__ == "__main__":
+    main()
+</code></pre></section></div><p role="status" id="copy-status"></p>
+<section class="prose"><h2>Expected output in both languages</h2><pre><code>2 3
+3 6
+</code></pre><h2>What to know</h2><ul><li>Use std::vector or list for a resizable array. C++ vector&lt;bool&gt; packs bits. Python bytearray is compact when each position needs a value from 0 to 255.</li><li>C++ unordered_map and unordered_set offer average constant-time lookup. Python dict and set serve the same roles. C++ map and set keep keys sorted with logarithmic operations.</li><li>Counter returns zero on a missing subscript. C++ map subscripting creates a value if the key is absent. Use contains, find, or at when you need an explicit lookup policy.</li><li>Use deque for a FIFO queue and a list or vector as an end-only stack. Both heaps in the example use minimum-first order. The heap top is constant time and a push or pop is logarithmic.</li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

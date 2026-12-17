@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Finding Power of Factorial Divisor · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/factorial-divisors.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/factorial_mod_prime.html">Factorial unit modulo a prime</a></li><li><a href="../../algorithms/combinatorial_counts.html">Binomial, Catalan and factorial valuations</a></li></ul></div><h1 id="finding-power-of-factorial-divisor">Finding Power of Factorial Divisor<a class="headerlink" href="#finding-power-of-factorial-divisor" title="Permanent link">&para;</a></h1>
+<p>You are given two numbers <span class="arithmatex">\(n\)</span> and <span class="arithmatex">\(k\)</span>. Find the largest integer <span class="arithmatex">\(x\)</span> such that <span class="arithmatex">\(k^x\)</span> divides <span class="arithmatex">\(n!\)</span>.</p>
+<h2 id="prime-k">Prime <span class="arithmatex">\(k\)</span><a class="headerlink" href="#prime-k" title="Permanent link">&para;</a></h2>
+<p>Let's first consider the case of prime <span class="arithmatex">\(k\)</span>. The explicit expression for factorial</p>
+<div class="arithmatex">\[n! = 1 \cdot 2 \cdot 3 \ldots (n-1) \cdot n\]</div>
+<p>Note that every <span class="arithmatex">\(k\)</span>-th element of the product is divisible by <span class="arithmatex">\(k\)</span>, i.e. adds <span class="arithmatex">\(+1\)</span> to the answer; the number of such elements is <span class="arithmatex">\(\Bigl\lfloor\dfrac{n}{k}\Bigr\rfloor\)</span>.</p>
+<p>Next, every <span class="arithmatex">\(k^2\)</span>-th element is divisible by <span class="arithmatex">\(k^2\)</span>, i.e. adds another <span class="arithmatex">\(+1\)</span> to the answer (the first power of <span class="arithmatex">\(k\)</span> has already been counted in the previous paragraph). The number of such elements is <span class="arithmatex">\(\Bigl\lfloor\dfrac{n}{k^2}\Bigr\rfloor\)</span>.</p>
+<p>And so on, for every <span class="arithmatex">\(i\)</span> each <span class="arithmatex">\(k^i\)</span>-th element adds another <span class="arithmatex">\(+1\)</span> to the answer, and there are <span class="arithmatex">\(\Bigl\lfloor\dfrac{n}{k^i}\Bigr\rfloor\)</span> such elements.</p>
+<p>The final answer is</p>
+<div class="arithmatex">\[\Bigl\lfloor\dfrac{n}{k}\Bigr\rfloor + \Bigl\lfloor\dfrac{n}{k^2}\Bigr\rfloor + \ldots + \Bigl\lfloor\dfrac{n}{k^i}\Bigr\rfloor + \ldots\]</div>
+<p>This result is also known as <a href="https://en.wikipedia.org/wiki/Legendre%27s_formula">Legendre's formula</a>.
+The sum is of course finite, since only approximately the first <span class="arithmatex">\(\log_k n\)</span> elements are not zeros. Thus, the runtime of this algorithm is <span class="arithmatex">\(O(\log_k n)\)</span>.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">
+int fact_pow (int n, int k) {
+    int res = 0;
+    while (n) {
+        n /= k;
+        res += n;
+    }
+    return res;
+}
+</code></pre>
+<h2 id="composite-k">Composite <span class="arithmatex">\(k\)</span><a class="headerlink" href="#composite-k" title="Permanent link">&para;</a></h2>
+<p>The same idea can't be applied directly. Instead we can factor <span class="arithmatex">\(k\)</span>, representing it as <span class="arithmatex">\(k = k_1^{p_1} \cdot \ldots \cdot k_m^{p_m}\)</span>. For each <span class="arithmatex">\(k_i\)</span>, we find the number of times it is present in <span class="arithmatex">\(n!\)</span> using the algorithm described above - let's call this value <span class="arithmatex">\(a_i\)</span>. The answer for composite <span class="arithmatex">\(k\)</span> will be</p>
+<div class="arithmatex">\[\min_ {i=1 \ldots m} \left\lfloor \dfrac{a_i}{p_i} \right\rfloor\]</div><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/factorial-divisors.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

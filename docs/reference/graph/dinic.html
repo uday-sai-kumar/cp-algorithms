@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Maximum flow - Dinic&#x27;s algorithm · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/dinic.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-dinic.html">Dinic maximum flow and minimum cut</a></li></ul></div><h1 id="maximum-flow-dinics-algorithm">Maximum flow - Dinic's algorithm<a class="headerlink" href="#maximum-flow-dinics-algorithm" title="Permanent link">&para;</a></h1>
+<p>Dinic's algorithm solves the maximum flow problem in <span class="arithmatex">\(O(V^2E)\)</span>. The maximum flow problem is defined in this article <a href="edmonds_karp.html">Maximum flow - Ford-Fulkerson and Edmonds-Karp</a>. This algorithm was discovered by Yefim Dinitz in 1970.</p>
+<h2 id="definitions">Definitions<a class="headerlink" href="#definitions" title="Permanent link">&para;</a></h2>
+<p>A <strong>residual network</strong> <span class="arithmatex">\(G^R\)</span> of network <span class="arithmatex">\(G\)</span> is a network which contains two edges for each edge <span class="arithmatex">\((v, u)\in G\)</span>:<br></p>
+<ul>
+<li><span class="arithmatex">\((v, u)\)</span> with capacity <span class="arithmatex">\(c_{vu}^R = c_{vu} - f_{vu}\)</span></li>
+<li><span class="arithmatex">\((u, v)\)</span> with capacity <span class="arithmatex">\(c_{uv}^R = f_{vu}\)</span></li>
+</ul>
+<p>A <strong>blocking flow</strong> of some network is such a flow that every path from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span> contains at least one edge which is saturated by this flow. Note that a blocking flow is not necessarily maximal.</p>
+<p>A <strong>layered network</strong> of a network <span class="arithmatex">\(G\)</span> is a network built in the following way. Firstly, for each vertex <span class="arithmatex">\(v\)</span> we calculate <span class="arithmatex">\(level[v]\)</span> - the shortest path (unweighted) from <span class="arithmatex">\(s\)</span> to this vertex using only edges with positive capacity. Then we keep only those edges <span class="arithmatex">\((v, u)\)</span> for which <span class="arithmatex">\(level[v] + 1 = level[u]\)</span>. Obviously, this network is acyclic.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>The algorithm consists of several phases. On each phase we construct the layered network of the residual network of <span class="arithmatex">\(G\)</span>. Then we find an arbitrary blocking flow in the layered network and add it to the current flow.</p>
+<h2 id="proof-of-correctness">Proof of correctness<a class="headerlink" href="#proof-of-correctness" title="Permanent link">&para;</a></h2>
+<p>Let's show that if the algorithm terminates, it finds the maximum flow.</p>
+<p>If the algorithm terminated, it couldn't find a blocking flow in the layered network. It means that the layered network doesn't have any path from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span>.  It means that the residual network doesn't have any path from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span>. It means that the flow is maximum.</p>
+<h2 id="number-of-phases">Number of phases<a class="headerlink" href="#number-of-phases" title="Permanent link">&para;</a></h2>
+<p>The algorithm terminates in less than <span class="arithmatex">\(V\)</span> phases. To prove this, we must firstly prove two lemmas.</p>
+<p><strong>Lemma 1.</strong> The distances from <span class="arithmatex">\(s\)</span> to each vertex don't decrease after each iteration, i. e. <span class="arithmatex">\(level_{i+1}[v] \ge level_i[v]\)</span>.</p>
+<p><strong>Proof.</strong> Fix a phase <span class="arithmatex">\(i\)</span> and a vertex <span class="arithmatex">\(v\)</span>. Consider any shortest path <span class="arithmatex">\(P\)</span> from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(v\)</span> in <span class="arithmatex">\(G_{i+1}^R\)</span>. The length of <span class="arithmatex">\(P\)</span> equals <span class="arithmatex">\(level_{i+1}[v]\)</span>. Note that <span class="arithmatex">\(G_{i+1}^R\)</span> can only contain edges from <span class="arithmatex">\(G_i^R\)</span> and back edges for edges from <span class="arithmatex">\(G_i^R\)</span>. If <span class="arithmatex">\(P\)</span> has no back edges for <span class="arithmatex">\(G_i^R\)</span>, then <span class="arithmatex">\(level_{i+1}[v] \ge level_i[v]\)</span> because <span class="arithmatex">\(P\)</span> is also a path in <span class="arithmatex">\(G_i^R\)</span>. Now, suppose that <span class="arithmatex">\(P\)</span> has at least one back edge. Let the first such edge be <span class="arithmatex">\((u, w)\)</span>.Then <span class="arithmatex">\(level_{i+1}[u] \ge level_i[u]\)</span> (because of the first case). The edge <span class="arithmatex">\((u, w)\)</span> doesn't belong to <span class="arithmatex">\(G_i^R\)</span>, so the edge <span class="arithmatex">\((w, u)\)</span> was affected by the blocking flow on the previous iteration. It means that <span class="arithmatex">\(level_i[u] = level_i[w] + 1\)</span>. Also, <span class="arithmatex">\(level_{i+1}[w] = level_{i+1}[u] + 1\)</span>. From these two equations and <span class="arithmatex">\(level_{i+1}[u] \ge level_i[u]\)</span> we obtain <span class="arithmatex">\(level_{i+1}[w] \ge level_i[w] + 2\)</span>. Now we can use the same idea for the rest of the path.</p>
+<p><strong>Lemma 2.</strong> <span class="arithmatex">\(level_{i+1}[t] &gt; level_i[t]\)</span></p>
+<p><strong>Proof.</strong> From the previous lemma, <span class="arithmatex">\(level_{i+1}[t] \ge level_i[t]\)</span>. Suppose that <span class="arithmatex">\(level_{i+1}[t] = level_i[t]\)</span>. Note that <span class="arithmatex">\(G_{i+1}^R\)</span> can only contain edges from <span class="arithmatex">\(G_i^R\)</span> and back edges for edges from <span class="arithmatex">\(G_i^R\)</span>. It means that there is a shortest path in <span class="arithmatex">\(G_i^R\)</span> which wasn't blocked by the blocking flow. It's a contradiction.</p>
+<p>From these two lemmas we conclude that there are less than <span class="arithmatex">\(V\)</span> phases because <span class="arithmatex">\(level[t]\)</span> increases, but it can't be greater than <span class="arithmatex">\(V - 1\)</span>.</p>
+<h2 id="finding-blocking-flow">Finding blocking flow<a class="headerlink" href="#finding-blocking-flow" title="Permanent link">&para;</a></h2>
+<p>In order to find the blocking flow on each iteration, we may simply try pushing flow with DFS from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span> in the layered network while it can be pushed. In order to do it more quickly, we must remove the edges which can't be used to push anymore. To do this we can keep a pointer in each vertex which points to the next edge which can be used.</p>
+<p>A single DFS run takes <span class="arithmatex">\(O(k+V)\)</span> time, where <span class="arithmatex">\(k\)</span> is the number of pointer advances on this run. Summed up over all runs, number of pointer advances can not exceed <span class="arithmatex">\(E\)</span>. On the other hand, total number of runs won't exceed <span class="arithmatex">\(E\)</span>, as every run saturates at least one edge. In this way, total running time of finding a blocking flow is <span class="arithmatex">\(O(VE)\)</span>.</p>
+<h2 id="complexity">Complexity<a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h2>
+<p>There are less than <span class="arithmatex">\(V\)</span> phases, so the total complexity is <span class="arithmatex">\(O(V^2E)\)</span>.</p>
+<h2 id="unit-networks">Unit networks<a class="headerlink" href="#unit-networks" title="Permanent link">&para;</a></h2>
+<p>A <strong>unit network</strong> is a network in which for any vertex except <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> <strong>either incoming or outgoing edge is unique and has unit capacity</strong>. That's exactly the case with the network we build to solve the maximum matching problem with flows.</p>
+<p>On unit networks Dinic's algorithm works in <span class="arithmatex">\(O(E\sqrt{V})\)</span>. Let's prove this.</p>
+<p>Firstly, each phase now works in <span class="arithmatex">\(O(E)\)</span> because each edge will be considered at most once.</p>
+<p>Secondly, suppose there have already been <span class="arithmatex">\(\sqrt{V}\)</span> phases. Then all the augmenting paths with the length <span class="arithmatex">\(\le\sqrt{V}\)</span> have been found. Let <span class="arithmatex">\(f\)</span> be the current flow, <span class="arithmatex">\(f'\)</span> be the maximum flow. Consider their difference <span class="arithmatex">\(f' - f\)</span>. It is a flow in <span class="arithmatex">\(G^R\)</span> of value <span class="arithmatex">\(|f'| - |f|\)</span> and on each edge it is either <span class="arithmatex">\(0\)</span> or <span class="arithmatex">\(1\)</span>. It can be decomposed into <span class="arithmatex">\(|f'| - |f|\)</span> paths from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span> and possibly cycles. As the network is unit, they can't have common vertices, so the total number of vertices is <span class="arithmatex">\(\ge (|f'| - |f|)\sqrt{V}\)</span>, but it is also <span class="arithmatex">\(\le V\)</span>, so in another <span class="arithmatex">\(\sqrt{V}\)</span> iterations we will definitely find the maximum flow.</p>
+<h3 id="unit-capacities-networks">Unit capacities networks<a class="headerlink" href="#unit-capacities-networks" title="Permanent link">&para;</a></h3>
+<p>In a more generic settings when all edges have unit capacities, <em>but the number of incoming and outgoing edges is unbounded</em>, the paths can't have common edges rather than common vertices. In a similar way it allows to prove the bound of <span class="arithmatex">\(\sqrt E\)</span> on the number of iterations, hence the running time of Dinic algorithm on such networks is at most <span class="arithmatex">\(O(E \sqrt E)\)</span>.</p>
+<p>Finally, it is also possible to prove that the number of phases on unit capacity networks doesn't exceed <span class="arithmatex">\(O(V^{2/3})\)</span>, providing an alternative estimate of <span class="arithmatex">\(O(EV^{2/3})\)</span> on the networks with particularly large number of edges.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">struct FlowEdge {
+    int v, u;
+    long long cap, flow = 0;
+    FlowEdge(int v, int u, long long cap) : v(v), u(u), cap(cap) {}
+};
+
+struct Dinic {
+    const long long flow_inf = 1e18;
+    vector&lt;FlowEdge&gt; edges;
+    vector&lt;vector&lt;int&gt;&gt; adj;
+    int n, m = 0;
+    int s, t;
+    vector&lt;int&gt; level, ptr;
+    queue&lt;int&gt; q;
+
+    Dinic(int n, int s, int t) : n(n), s(s), t(t) {
+        adj.resize(n);
+        level.resize(n);
+        ptr.resize(n);
+    }
+
+    void add_edge(int v, int u, long long cap) {
+        edges.emplace_back(v, u, cap);
+        edges.emplace_back(u, v, 0);
+        adj[v].push_back(m);
+        adj[u].push_back(m + 1);
+        m += 2;
+    }
+
+    bool bfs() {
+        while (!q.empty()) {
+            int v = q.front();
+            q.pop();
+            for (int id : adj[v]) {
+                if (edges[id].cap == edges[id].flow)
+                    continue;
+                if (level[edges[id].u] != -1)
+                    continue;
+                level[edges[id].u] = level[v] + 1;
+                q.push(edges[id].u);
+            }
+        }
+        return level[t] != -1;
+    }
+
+    long long dfs(int v, long long pushed) {
+        if (pushed == 0)
+            return 0;
+        if (v == t)
+            return pushed;
+        for (int&amp; cid = ptr[v]; cid &lt; (int)adj[v].size(); cid++) {
+            int id = adj[v][cid];
+            int u = edges[id].u;
+            if (level[v] + 1 != level[u])
+                continue;
+            long long tr = dfs(u, min(pushed, edges[id].cap - edges[id].flow));
+            if (tr == 0)
+                continue;
+            edges[id].flow += tr;
+            edges[id ^ 1].flow -= tr;
+            return tr;
+        }
+        return 0;
+    }
+
+    long long flow() {
+        long long f = 0;
+        while (true) {
+            fill(level.begin(), level.end(), -1);
+            level[s] = 0;
+            q.push(s);
+            if (!bfs())
+                break;
+            fill(ptr.begin(), ptr.end(), 0);
+            while (long long pushed = dfs(s, flow_inf)) {
+                f += pushed;
+            }
+        }
+        return f;
+    }
+};</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.spoj.com/problems/FASTFLOW/">SPOJ: FASTFLOW</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/dinic.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

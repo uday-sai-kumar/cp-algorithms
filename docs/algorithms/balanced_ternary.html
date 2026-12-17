@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Balanced ternary conversion · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Balanced ternary conversion</h1><p>Convert signed integers into base three with digits T, 0, and 1. T represents minus one.</p>
+<dl><dt>Input and behavior</dt><dd>C++ accepts and produces int64_t, including its minimum value. Decoding invalid digits or an out-of-range value throws. Python uses arbitrary-precision integers.</dd>
+<dt>Complexity</dt><dd>O(d) steps and storage for d digits.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/balanced_ternary.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;string_view&gt;
+
+namespace cp {
+// 'T' represents -1, and '0' and '1' retain their usual values.
+inline std::string to_balanced_ternary(std::int64_t value) {
+    if (value == 0) return "0";
+    std::string digits;
+    while (value != 0) {
+        auto digit = value % 3;
+        value /= 3;
+        if (digit == 2) {
+            digit = -1;
+            ++value;
+        } else if (digit == -2) {
+            digit = 1;
+            --value;
+        }
+        digits.push_back(digit &lt; 0 ? 'T' : static_cast&lt;char&gt;('0' + digit));
+    }
+    std::ranges::reverse(digits);
+    return digits;
+}
+
+inline std::int64_t from_balanced_ternary(std::string_view digits) {
+    if (digits.empty()) throw std::invalid_argument("empty balanced ternary input");
+    constexpr auto limit = std::numeric_limits&lt;std::int64_t&gt;::max();
+    std::uint64_t magnitude = 0;
+    bool negative = false;
+    for (const auto ch : digits) {
+        if (ch != 'T' &amp;&amp; ch != '0' &amp;&amp; ch != '1') throw std::invalid_argument("bad digit");
+        auto digit = ch == 'T' ? -1 : ch - '0';
+        if (magnitude == 0) negative = digit &lt; 0;
+        if (negative) digit = -digit;
+        const auto cap = static_cast&lt;std::uint64_t&gt;(limit) + negative;
+        const auto before_digit = digit &lt; 0 ? cap + 1 : cap - static_cast&lt;unsigned&gt;(digit);
+        if (magnitude &gt; before_digit / 3) throw std::overflow_error("value exceeds int64_t");
+        magnitude *= 3;
+        if (digit &lt; 0) --magnitude;
+        else magnitude += static_cast&lt;unsigned&gt;(digit);
+    }
+    if (negative &amp;&amp; magnitude &gt; static_cast&lt;std::uint64_t&gt;(limit)) {
+        return std::numeric_limits&lt;std::int64_t&gt;::min();
+    }
+    const auto result = static_cast&lt;std::int64_t&gt;(magnitude);
+    return negative ? -result : result;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/balanced_ternary.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Balanced ternary with digit T representing minus one."""
+
+
+def to_balanced_ternary(value: int) -&gt; str:
+    if value == 0:
+        return "0"
+    digits = []
+    while value:
+        value, digit = divmod(value, 3)
+        if digit == 2:
+            digits.append("T")
+            value += 1
+        else:
+            digits.append(str(digit))
+    return "".join(reversed(digits))
+
+
+def from_balanced_ternary(digits: str) -&gt; int:
+    if not digits:
+        raise ValueError("empty balanced ternary input")
+    value = 0
+    for ch in digits:
+        if ch not in "T01":
+            raise ValueError("bad digit")
+        value = 3 * value + (-1 if ch == "T" else int(ch))
+    return value
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/balanced-ternary.html">Balanced Ternary</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

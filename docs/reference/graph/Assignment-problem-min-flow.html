@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Assignment problem · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/Assignment-problem-min-flow.html">Original publication</a></div><h1 id="solving-assignment-problem-using-min-cost-flow">Solving assignment problem using min-cost-flow<a class="headerlink" href="#solving-assignment-problem-using-min-cost-flow" title="Permanent link">&para;</a></h1>
+<p>The <strong>assignment problem</strong> has two equivalent statements:</p>
+<ul>
+<li>Given a square matrix <span class="arithmatex">\(A[1..N, 1..N]\)</span>, you need to select <span class="arithmatex">\(N\)</span> elements in it so that exactly one element is selected in each row and column, and the sum of the values of these elements is the smallest.</li>
+<li>There are <span class="arithmatex">\(N\)</span> orders and <span class="arithmatex">\(N\)</span> machines. The cost of manufacturing on each machine is known for each order.  Only one order can be performed on each machine. It is required to assign all orders to the machines so that the total cost is minimized.</li>
+</ul>
+<p>Here we will consider the solution of the problem based on the algorithm for finding the <a href="min_cost_flow.html">minimum cost flow (min-cost-flow)</a>, solving the assignment problem in <span class="arithmatex">\(\mathcal{O}(N^3)\)</span>.</p>
+<h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
+<p>Let's build a bipartite network: there is a source <span class="arithmatex">\(S\)</span>, a drain <span class="arithmatex">\(T\)</span>, in the first part there are <span class="arithmatex">\(N\)</span> vertices (corresponding to rows of the matrix, or orders), in the second there are also <span class="arithmatex">\(N\)</span> vertices (corresponding to the columns of the matrix, or machines). Between each vertex <span class="arithmatex">\(i\)</span> of the first set and each vertex <span class="arithmatex">\(j\)</span> of the second set, we draw an edge with bandwidth 1 and cost <span class="arithmatex">\(A_{ij}\)</span>. From the source <span class="arithmatex">\(S\)</span> we draw edges to all vertices <span class="arithmatex">\(i\)</span> of the first set with bandwidth 1 and cost 0. We draw an edge with bandwidth 1 and cost 0 from each vertex of the second set <span class="arithmatex">\(j\)</span> to the drain <span class="arithmatex">\(T\)</span>.</p>
+<p>We find in the resulting network the maximum flow of the minimum cost. Obviously, the value of the flow will be <span class="arithmatex">\(N\)</span>. Further, for each vertex <span class="arithmatex">\(i\)</span> of the first segment there is exactly one vertex <span class="arithmatex">\(j\)</span> of the second segment, such that the flow <span class="arithmatex">\(F_{ij}\)</span> = 1. Finally, this is a one-to-one correspondence between the vertices of the first segment and the vertices of the second part, which is the solution to the problem (since the found flow has a minimal cost, then the sum of the costs of the selected edges will be the lowest possible, which is the optimality criterion).</p>
+<p>The complexity of this solution of the assignment problem depends on the algorithm by which the search for the maximum flow of the minimum cost is performed. The complexity will be <span class="arithmatex">\(\mathcal{O}(N^3)\)</span> using <a href="dijkstra.html">Dijkstra</a> or <span class="arithmatex">\(\mathcal{O}(N^4)\)</span> using <a href="bellman_ford.html">Bellman-Ford</a>. This is due to the fact that the flow is of size <span class="arithmatex">\(O(N)\)</span> and each iteration of Dijkstra algorithm can be performed in <span class="arithmatex">\(O(N^2)\)</span>, while it is <span class="arithmatex">\(O(N^3)\)</span> for Bellman-Ford.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The implementation given here is long, it can probably be significantly reduced.
+It uses the <a href="bellman_ford.html">SPFA algorithm</a> for finding shortest paths.</p>
+<pre class="highlight"><code class="language-cpp">const int INF = 1000 * 1000 * 1000;
+
+vector&lt;int&gt; assignment(vector&lt;vector&lt;int&gt;&gt; a) {
+    int n = a.size();
+    int m = n * 2 + 2;
+    vector&lt;vector&lt;int&gt;&gt; f(m, vector&lt;int&gt;(m));
+    int s = m - 2, t = m - 1;
+    int cost = 0;
+    while (true) {
+        vector&lt;int&gt; dist(m, INF);
+        vector&lt;int&gt; p(m);
+        vector&lt;bool&gt; inq(m, false);
+        queue&lt;int&gt; q;
+        dist[s] = 0;
+        p[s] = -1;
+        q.push(s);
+        while (!q.empty()) {
+            int v = q.front();
+            q.pop();
+            inq[v] = false;
+            if (v == s) {
+                for (int i = 0; i &lt; n; ++i) {
+                    if (f[s][i] == 0) {
+                        dist[i] = 0;
+                        p[i] = s;
+                        inq[i] = true;
+                        q.push(i);
+                    }
+                }
+            } else {
+                if (v &lt; n) {
+                    for (int j = n; j &lt; n + n; ++j) {
+                        if (f[v][j] &lt; 1 &amp;&amp; dist[j] &gt; dist[v] + a[v][j - n]) {
+                            dist[j] = dist[v] + a[v][j - n];
+                            p[j] = v;
+                            if (!inq[j]) {
+                                q.push(j);
+                                inq[j] = true;
+                            }
+                        }
+                    }
+                } else {
+                    for (int j = 0; j &lt; n; ++j) {
+                        if (f[v][j] &lt; 0 &amp;&amp; dist[j] &gt; dist[v] - a[j][v - n]) {
+                            dist[j] = dist[v] - a[j][v - n];
+                            p[j] = v;
+                            if (!inq[j]) {
+                                q.push(j);
+                                inq[j] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        int curcost = INF;
+        for (int i = n; i &lt; n + n; ++i) {
+            if (f[i][t] == 0 &amp;&amp; dist[i] &lt; curcost) {
+                curcost = dist[i];
+                p[t] = i;
+            }
+        }
+        if (curcost == INF)
+            break;
+        cost += curcost;
+        for (int cur = t; cur != -1; cur = p[cur]) {
+            int prev = p[cur];
+            if (prev != -1)
+                f[cur][prev] = -(f[prev][cur] = 1);
+        }
+    }
+
+    vector&lt;int&gt; answer(n);
+    for (int i = 0; i &lt; n; ++i) {
+        for (int j = 0; j &lt; n; ++j) {
+            if (f[i][j + n] == 1)
+                answer[i] = j;
+        }
+    }
+    return answer;
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/Assignment-problem-min-flow.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

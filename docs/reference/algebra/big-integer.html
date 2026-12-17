@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Arbitrary-Precision Arithmetic · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/big-integer.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/decimal_arithmetic.html">Arbitrary-precision decimal arithmetic</a></li></ul></div><h1 id="arbitrary-precision-arithmetic">Arbitrary-Precision Arithmetic<a class="headerlink" href="#arbitrary-precision-arithmetic" title="Permanent link">&para;</a></h1>
+<p>Arbitrary-Precision arithmetic, also known as "bignum" or simply "long arithmetic" is a set of data structures and algorithms which allows to process much greater numbers than can be fit in standard data types. Here are several types of arbitrary-precision arithmetic.</p>
+<h2 id="classical-integer-long-arithmetic">Classical Integer Long Arithmetic<a class="headerlink" href="#classical-integer-long-arithmetic" title="Permanent link">&para;</a></h2>
+<p>The main idea is that the number is stored as an array of its "digits" in some base. Several most frequently used bases are decimal, powers of decimal (<span class="arithmatex">\(10^4\)</span> or <span class="arithmatex">\(10^9\)</span>) and binary.</p>
+<p>Operations on numbers in this form are performed using "school" algorithms of column addition, subtraction, multiplication and division. It's also possible to use fast multiplication algorithms: fast Fourier transform and Karatsuba algorithm.</p>
+<p>Here we describe long arithmetic for only non-negative integers. To extend the algorithms to handle negative integers one has to introduce and maintain additional "negative number" flag or use two's complement integer representation.</p>
+<h3 id="data-structure">Data Structure<a class="headerlink" href="#data-structure" title="Permanent link">&para;</a></h3>
+<p>We'll store numbers as a <code>vector&lt;int&gt;</code>, in which each element is a single "digit" of the number.</p>
+<pre class="highlight"><code class="language-cpp">typedef vector&lt;int&gt; lnum;</code></pre>
+<p>To improve performance we'll use <span class="arithmatex">\(10^9\)</span> as the base, so that each "digit" of the long number contains 9 decimal digits at once.</p>
+<pre class="highlight"><code class="language-cpp">const int base = 1000*1000*1000;</code></pre>
+<p>Digits will be stored in order from least to most significant. All operations will be implemented so that after each of them the result doesn't have any leading zeros, as long as operands didn't have any leading zeros either. All operations which might result in a number with leading zeros should be followed by code which removes them. Note that in this representation there are two valid notations for number zero: an empty vector, and a vector with a single zero digit.</p>
+<h3 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h3>
+<p>Printing the long integer is the easiest operation. First we print the last element of the vector (or 0 if the vector is empty), followed by the rest of the elements padded with leading zeros if necessary so that they are exactly 9 digits long.</p>
+<pre class="highlight"><code class="language-cpp">printf ("%d", a.empty() ? 0 : a.back());
+for (int i=(int)a.size()-2; i&gt;=0; --i)
+    printf ("%09d", a[i]);</code></pre>
+<p>Note that we cast <code>a.size()</code> to integer to avoid unsigned integer underflow if vector contains less than 2 elements.</p>
+<h3 id="input">Input<a class="headerlink" href="#input" title="Permanent link">&para;</a></h3>
+<p>To read a long integer, read its notation into a <code>string</code> and then convert it to "digits":</p>
+<pre class="highlight"><code class="language-cpp">for (int i=(int)s.length(); i&gt;0; i-=9)
+    if (i &lt; 9)
+        a.push_back (atoi (s.substr (0, i).c_str()));
+    else
+        a.push_back (atoi (s.substr (i-9, 9).c_str()));</code></pre>
+<p>If we use an array of <code>char</code> instead of a <code>string</code>, the code will be even shorter:</p>
+<pre class="highlight"><code class="language-cpp">for (int i=(int)strlen(s); i&gt;0; i-=9) {
+    s[i] = 0;
+    a.push_back (atoi (i&gt;=9 ? s+i-9 : s));
+}</code></pre>
+<p>If the input can contain leading zeros, they can be removed as follows:</p>
+<pre class="highlight"><code class="language-cpp">while (a.size() &gt; 1 &amp;&amp; a.back() == 0)
+    a.pop_back();</code></pre>
+<h3 id="addition">Addition<a class="headerlink" href="#addition" title="Permanent link">&para;</a></h3>
+<p>Increment long integer <span class="arithmatex">\(a\)</span> by <span class="arithmatex">\(b\)</span> and store result in <span class="arithmatex">\(a\)</span>:</p>
+<pre class="highlight"><code class="language-cpp">int carry = 0;
+for (size_t i=0; i&lt;max(a.size(),b.size()) || carry; ++i) {
+    if (i == a.size())
+        a.push_back (0);
+    a[i] += carry + (i &lt; b.size() ? b[i] : 0);
+    carry = a[i] &gt;= base;
+    if (carry)  a[i] -= base;
+}</code></pre>
+<h3 id="subtraction">Subtraction<a class="headerlink" href="#subtraction" title="Permanent link">&para;</a></h3>
+<p>Decrement long integer <span class="arithmatex">\(a\)</span> by <span class="arithmatex">\(b\)</span> (<span class="arithmatex">\(a \ge b\)</span>) and store result in <span class="arithmatex">\(a\)</span>:</p>
+<pre class="highlight"><code class="language-cpp">int carry = 0;
+for (size_t i=0; i&lt;b.size() || carry; ++i) {
+    a[i] -= carry + (i &lt; b.size() ? b[i] : 0);
+    carry = a[i] &lt; 0;
+    if (carry)  a[i] += base;
+}
+while (a.size() &gt; 1 &amp;&amp; a.back() == 0)
+    a.pop_back();</code></pre>
+<p>Note that after performing subtraction we remove leading zeros to keep up with the premise that our long integers don't have leading zeros.</p>
+<h3 id="multiplication-by-short-integer">Multiplication by short integer<a class="headerlink" href="#multiplication-by-short-integer" title="Permanent link">&para;</a></h3>
+<p>Multiply long integer <span class="arithmatex">\(a\)</span> by short integer <span class="arithmatex">\(b\)</span> (<span class="arithmatex">\(b &lt; base\)</span>) and store result in <span class="arithmatex">\(a\)</span>:</p>
+<pre class="highlight"><code class="language-cpp">int carry = 0;
+for (size_t i=0; i&lt;a.size() || carry; ++i) {
+    if (i == a.size())
+        a.push_back (0);
+    long long cur = carry + a[i] * 1ll * b;
+    a[i] = int (cur % base);
+    carry = int (cur / base);
+}
+while (a.size() &gt; 1 &amp;&amp; a.back() == 0)
+    a.pop_back();</code></pre>
+<p>Additional optimization: If runtime is extremely important, you can try to replace two divisions with one by finding only integer result of division (variable <code>carry</code>) and then use it to find modulo using multiplication. This usually makes the code faster, though not dramatically.</p>
+<h3 id="multiplication-by-long-integer">Multiplication by long integer<a class="headerlink" href="#multiplication-by-long-integer" title="Permanent link">&para;</a></h3>
+<p>Multiply long integers <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> and store result in <span class="arithmatex">\(c\)</span>:</p>
+<pre class="highlight"><code class="language-cpp">lnum c (a.size()+b.size());
+for (size_t i=0; i&lt;a.size(); ++i)
+    for (int j=0, carry=0; j&lt;(int)b.size() || carry; ++j) {
+        long long cur = c[i+j] + a[i] * 1ll * (j &lt; (int)b.size() ? b[j] : 0) + carry;
+        c[i+j] = int (cur % base);
+        carry = int (cur / base);
+    }
+while (c.size() &gt; 1 &amp;&amp; c.back() == 0)
+    c.pop_back();</code></pre>
+<h3 id="division-by-short-integer">Division by short integer<a class="headerlink" href="#division-by-short-integer" title="Permanent link">&para;</a></h3>
+<p>Divide long integer <span class="arithmatex">\(a\)</span> by short integer <span class="arithmatex">\(b\)</span> (<span class="arithmatex">\(b &lt; base\)</span>), store integer result in <span class="arithmatex">\(a\)</span> and remainder in <code>carry</code>:</p>
+<pre class="highlight"><code class="language-cpp">int carry = 0;
+for (int i=(int)a.size()-1; i&gt;=0; --i) {
+    long long cur = a[i] + carry * 1ll * base;
+    a[i] = int (cur / b);
+    carry = int (cur % b);
+}
+while (a.size() &gt; 1 &amp;&amp; a.back() == 0)
+    a.pop_back();</code></pre>
+<h2 id="long-integer-arithmetic-for-factorization-representation">Long Integer Arithmetic for Factorization Representation<a class="headerlink" href="#long-integer-arithmetic-for-factorization-representation" title="Permanent link">&para;</a></h2>
+<p>The idea is to store the integer as its factorization, i.e. the powers of primes which divide it.</p>
+<p>This approach is very easy to implement, and allows to do multiplication and division easily (asymptotically faster than the classical method), but not addition or subtraction. It is also very memory-efficient compared to the classical approach.</p>
+<p>This method is often used for calculations modulo non-prime number M; in this case a number is stored as powers of divisors of M which divide the number, plus the remainder modulo M.</p>
+<h2 id="long-integer-arithmetic-in-prime-modulos-garner-algorithm">Long Integer Arithmetic in prime modulos (Garner Algorithm)<a class="headerlink" href="#long-integer-arithmetic-in-prime-modulos-garner-algorithm" title="Permanent link">&para;</a></h2>
+<p>The idea is to choose a set of prime numbers (typically they are small enough to fit into standard integer data type) and to store an integer as a vector of remainders from division of the integer by each of those primes.</p>
+<p>Chinese remainder theorem states that this representation is sufficient to uniquely restore any number from 0 to product of these primes minus one. <a href="garners-algorithm.html">Garner algorithm</a> allows to restore the number from such representation to normal integer.</p>
+<p>This method allows to save memory compared to the classical approach (though the savings are not as dramatic as in factorization representation). Besides, it allows to perform fast addition, subtraction and multiplication in time proportional to the number of prime numbers used as modulos (see <a href="chinese-remainder-theorem.html">Chinese remainder theorem</a> article for implementation).</p>
+<p>The tradeoff is that converting the integer back to normal form is rather laborious and requires implementing classical arbitrary-precision arithmetic with multiplication. Besides, this method doesn't support division.</p>
+<h2 id="fractional-arbitrary-precision-arithmetic">Fractional Arbitrary-Precision Arithmetic<a class="headerlink" href="#fractional-arbitrary-precision-arithmetic" title="Permanent link">&para;</a></h2>
+<p>Fractions occur in programming competitions less frequently than integers, and long arithmetic is much trickier to implement for fractions, so programming competitions feature only a small subset of fractional long arithmetic.</p>
+<h3 id="arithmetic-in-irreducible-fractions">Arithmetic in Irreducible Fractions<a class="headerlink" href="#arithmetic-in-irreducible-fractions" title="Permanent link">&para;</a></h3>
+<p>A number is represented as an irreducible fraction <span class="arithmatex">\(\frac{a}{b}\)</span>, where <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> are integers. All operations on fractions can be represented as operations on integer numerators and denominators of these fractions. Usually this requires using classical arbitrary-precision arithmetic for storing numerator and denominator, but sometimes a built-in 64-bit integer data type suffices.</p>
+<h3 id="storing-floating-point-position-as-separate-type">Storing Floating Point Position as Separate Type<a class="headerlink" href="#storing-floating-point-position-as-separate-type" title="Permanent link">&para;</a></h3>
+<p>Sometimes a problem requires handling very small or very large numbers without allowing overflow or underflow. Built-in double data type uses 8-10 bytes and allows values of the exponent in <span class="arithmatex">\([-308; 308]\)</span> range, which sometimes might be insufficient.</p>
+<p>The approach is very simple: a separate integer variable is used to store the value of the exponent, and after each operation the floating-point number is normalized, i.e. returned to <span class="arithmatex">\([0.1; 1)\)</span> interval by adjusting the exponent accordingly. </p>
+<p>When two such numbers are multiplied or divided, their exponents should be added or subtracted, respectively. When numbers are added or subtracted, they have to be brought to common exponent first by multiplying one of them by 10 raised to the power equal to the difference of exponent values.</p>
+<p>As a final note, the exponent base doesn't have to equal 10. Based on the internal representation of floating-point numbers, it makes most sense to use 2 as the exponent base.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1124">UVA - How Many Fibs?</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1047">UVA - Product</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=728">UVA - Maximum Sub-sequence Product</a></li>
+<li><a href="http://www.spoj.com/problems/MUL/en/">SPOJ - Fast Multiplication</a></li>
+<li><a href="http://www.spoj.com/problems/GCD2/">SPOJ - GCD2</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1024">UVA - Division</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=436">UVA - Fibonacci Freeze</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1866">UVA - Krakovia</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1755">UVA - Simplifying Fractions</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=564">UVA - 500!</a></li>
+<li><a href="https://www.hackerrank.com/contests/projecteuler/challenges/euler020/problem">Hackerrank - Factorial digit sum</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=4803">UVA - Immortal Rabbits</a></li>
+<li><a href="http://www.spoj.com/problems/IWGBS/">SPOJ - 0110SS</a></li>
+<li><a href="http://codeforces.com/contest/17/problem/D">Codeforces - Notepad</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/big-integer.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

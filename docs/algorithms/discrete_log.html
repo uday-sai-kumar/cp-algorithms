@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Coprime discrete logarithm · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Coprime discrete logarithm</h1><p>Baby-step giant-step finds the smallest nonnegative exponent that reaches a residue.</p>
+<dl><dt>Input and behavior</dt><dd>Positive modulus m and a base coprime to it. No solution returns None or nullopt. Large moduli can make the table impractical.</dd>
+<dt>Complexity</dt><dd>Expected O(sqrt(m)) hash operations and modular products, O(sqrt(m)) storage.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/discrete_log.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "congruences.hpp"
+
+#include &lt;cstdint&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;unordered_map&gt;
+
+namespace cp {
+// Return the smallest x &gt;= 0 satisfying base^x == target (mod modulus).
+// The base must be a unit modulo modulus. Practical limits are memory-bound.
+inline std::optional&lt;std::uint64_t&gt; discrete_log_coprime(
+    std::uint64_t base, std::uint64_t target, std::uint64_t modulus) {
+    if (modulus == 0) throw std::invalid_argument("zero modulus");
+    if (modulus == 1) return 0;
+    base %= modulus;
+    target %= modulus;
+    const auto inverse = mod_inverse(base, modulus);
+    if (!inverse) throw std::invalid_argument("base and modulus must be coprime");
+    if (target == 1) return 0;
+    if (gcd_euclid(target, modulus) != 1) return std::nullopt;
+
+    std::uint64_t low = 0, high = std::uint64_t{1} &lt;&lt; 32;
+    while (high - low &gt; 1) {
+        const auto mid = low + (high - low) / 2;
+        if (mid &lt;= modulus / mid) low = mid;
+        else high = mid;
+    }
+    const auto step = low * low == modulus ? low : low + 1;
+    std::unordered_map&lt;std::uint64_t, std::uint64_t&gt; baby;
+    std::uint64_t value = 1;
+    for (std::uint64_t j = 0; j &lt; step; ++j) {
+        baby.try_emplace(value, j);
+        value = mul_mod(value, base, modulus);
+    }
+    const auto jump = pow_mod(*inverse, step, modulus);
+    value = target;
+    for (std::uint64_t i = 0; i &lt;= (modulus - 1) / step; ++i) {
+        const auto offset = i * step;
+        const auto found = baby.find(value);
+        if (found != baby.end() &amp;&amp; found-&gt;second &lt;= modulus - 1 - offset) {
+            return offset + found-&gt;second;
+        }
+        value = mul_mod(value, jump, modulus);
+    }
+    return std::nullopt;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/discrete_log.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Coprime baby-step giant-step discrete logarithm."""
+
+from math import gcd, isqrt
+
+
+def discrete_log_coprime(base: int, target: int, modulus: int) -&gt; int | None:
+    if modulus &lt;= 0:
+        raise ValueError("modulus must be positive")
+    if modulus == 1:
+        return 0
+    base %= modulus
+    target %= modulus
+    if gcd(base, modulus) != 1:
+        raise ValueError("base and modulus must be coprime")
+    if target == 1:
+        return 0
+    if gcd(target, modulus) != 1:
+        return None
+    step = isqrt(modulus - 1) + 1
+    baby = {}
+    value = 1
+    for j in range(step):
+        baby.setdefault(value, j)
+        value = value * base % modulus
+    jump = pow(pow(base, -1, modulus), step, modulus)
+    value = target
+    for offset in range(0, modulus, step):
+        if value in baby and offset + baby[value] &lt; modulus:
+            return offset + baby[value]
+        value = value * jump % modulus
+    return None
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/discrete-log.html">Discrete Log</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

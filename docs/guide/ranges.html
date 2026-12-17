@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Ranges, generators, and prefix sums · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
+<h1>Ranges, generators, and prefix sums</h1><p>Filter and transform lazily, then answer a range-sum query in constant time.</p></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/ranges.cpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#include &lt;algorithm&gt;
+#include &lt;array&gt;
+#include &lt;iostream&gt;
+#include &lt;numeric&gt;
+#include &lt;ranges&gt;
+
+int main() {
+    const std::array values{3, 1, 4, 1, 5};
+    auto squares = values
+        | std::views::filter([](int value) { return value % 2 == 1; })
+        | std::views::transform([](int value) { return value * value; });
+
+    for (int square : squares) std::cout &lt;&lt; square &lt;&lt; '\n';
+
+    std::array&lt;int, values.size() + 1&gt; prefix{};
+    std::partial_sum(values.begin(), values.end(), prefix.begin() + 1);
+    // Sum of the half-open interval [1, 4).
+    std::cout &lt;&lt; prefix[4] - prefix[1] &lt;&lt; '\n';
+}
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/ranges.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">from itertools import accumulate
+
+
+def main() -&gt; None:
+    values = [3, 1, 4, 1, 5]
+    squares = (value * value for value in values if value % 2 == 1)
+    for square in squares:
+        print(square)
+
+    prefix = list(accumulate(values, initial=0))
+    # Sum of the half-open interval [1, 4).
+    print(prefix[4] - prefix[1])
+
+
+if __name__ == "__main__":
+    main()
+</code></pre></section></div><p role="status" id="copy-status"></p>
+<section class="prose"><h2>Expected output in both languages</h2><pre><code>9
+1
+1
+25
+6
+</code></pre><h2>What to know</h2><ul><li>C++ views compose with pipelines and may refer to storage that must stay alive. This filter view can cache its first match, so the view variable is mutable. Python generator expressions produce values as iteration requests them and are consumed by that loop.</li><li>Use a named variable for an intermediate result you will reuse. In Python, materialize a generator into a list if you need repeated iteration or indexing.</li><li>With a leading zero, prefix[i] is the total before index i. A range sum on [left, right) is prefix[right] minus prefix[left]. The build takes O(n) time and space.</li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

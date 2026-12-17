@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Extended Euclidean Algorithm · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/extended-euclid-algorithm.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/euclid.html">Euclidean algorithms and Bezout coefficients</a></li></ul></div><h1 id="extended-euclidean-algorithm">Extended Euclidean Algorithm<a class="headerlink" href="#extended-euclidean-algorithm" title="Permanent link">&para;</a></h1>
+<p>While the <a href="euclid-algorithm.html">Euclidean algorithm</a> calculates only the greatest common divisor (GCD) of two non-negative integers <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, the extended version also finds a way to represent GCD in terms of <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, i.e. coefficients <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> for which:</p>
+<div class="arithmatex">\[a \cdot x + b \cdot y = \gcd(a, b)\]</div>
+<p>It's important to note that by <a href="https://en.wikipedia.org/wiki/B%C3%A9zout%27s_identity">Bézout's identity</a> we can always find such a representation. For instance, <span class="arithmatex">\(\gcd(55, 80) = 5\)</span>, therefore we can represent <span class="arithmatex">\(5\)</span> as a linear combination with the terms <span class="arithmatex">\(55\)</span> and <span class="arithmatex">\(80\)</span>: <span class="arithmatex">\(55 \cdot 3 + 80 \cdot (-2) = 5\)</span> </p>
+<p>A more general form of that problem is discussed in the article about <a href="linear-diophantine-equation.html">Linear Diophantine Equations</a>.
+It will build upon this algorithm.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>We will denote the GCD of <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> with <span class="arithmatex">\(g\)</span> in this section.</p>
+<p>The changes to the original algorithm are very simple.
+If we recall the algorithm, we can see that the algorithm ends with <span class="arithmatex">\(b = 0\)</span> and <span class="arithmatex">\(a = g\)</span>.
+For these parameters we can easily find coefficients, namely <span class="arithmatex">\(g \cdot 1 + 0 \cdot 0 = g\)</span>.</p>
+<p>Starting from these coefficients <span class="arithmatex">\((x, y) = (1, 0)\)</span>, we can go backwards up the recursive calls.
+All we need to do is to figure out how the coefficients <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> change during the transition from <span class="arithmatex">\((a, b)\)</span> to <span class="arithmatex">\((b, a \bmod b)\)</span>.</p>
+<p>Let us assume we found the coefficients <span class="arithmatex">\((x_1, y_1)\)</span> for <span class="arithmatex">\((b, a \bmod b)\)</span>:</p>
+<div class="arithmatex">\[b \cdot x_1 + (a \bmod b) \cdot y_1 = g\]</div>
+<p>and we want to find the pair <span class="arithmatex">\((x, y)\)</span> for <span class="arithmatex">\((a, b)\)</span>:</p>
+<div class="arithmatex">\[ a \cdot x + b \cdot y = g\]</div>
+<p>We can represent <span class="arithmatex">\(a \bmod b\)</span> as:</p>
+<div class="arithmatex">\[ a \bmod b = a - \left\lfloor \frac{a}{b} \right\rfloor \cdot b\]</div>
+<p>Substituting this expression in the coefficient equation of <span class="arithmatex">\((x_1, y_1)\)</span> gives:</p>
+<div class="arithmatex">\[ g = b \cdot x_1 + (a \bmod b) \cdot y_1 = b \cdot x_1 + \left(a - \left\lfloor \frac{a}{b} \right\rfloor \cdot b \right) \cdot y_1\]</div>
+<p>and after rearranging the terms:</p>
+<div class="arithmatex">\[g = a \cdot y_1 + b \cdot \left( x_1 - y_1 \cdot \left\lfloor \frac{a}{b} \right\rfloor \right)\]</div>
+<p>We found the values of <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span>:</p>
+<div class="arithmatex">\[\begin{cases}
+x = y_1 \\
+y = x_1 - y_1 \cdot \left\lfloor \frac{a}{b} \right\rfloor
+\end{cases} \]</div>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">int gcd(int a, int b, int&amp; x, int&amp; y) {
+    if (b == 0) {
+        x = 1;
+        y = 0;
+        return a;
+    }
+    int x1, y1;
+    int d = gcd(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - y1 * (a / b);
+    return d;
+}</code></pre>
+<p>The recursive function above returns the GCD and the values of coefficients to <code>x</code> and <code>y</code> (which are passed by reference to the function).</p>
+<p>This implementation of extended Euclidean algorithm produces correct results for negative integers as well.</p>
+<h2 id="iterative-version">Iterative version<a class="headerlink" href="#iterative-version" title="Permanent link">&para;</a></h2>
+<p>It's also possible to write the Extended Euclidean algorithm in an iterative way.
+Because it avoids recursion, the code will run a little bit faster than the recursive one.</p>
+<pre class="highlight"><code class="language-cpp">int gcd(int a, int b, int&amp; x, int&amp; y) {
+    x = 1, y = 0;
+    int x1 = 0, y1 = 1, a1 = a, b1 = b;
+    while (b1) {
+        int q = a1 / b1;
+        tie(x, x1) = make_tuple(x1, x - q * x1);
+        tie(y, y1) = make_tuple(y1, y - q * y1);
+        tie(a1, b1) = make_tuple(b1, a1 - q * b1);
+    }
+    return a1;
+}</code></pre>
+<p>If you look closely at the variables <code>a1</code> and <code>b1</code>, you can notice that they take exactly the same values as in the iterative version of the normal <a href="euclid-algorithm.html#implementation">Euclidean algorithm</a>. So the algorithm will at least compute the correct GCD.</p>
+<p>To see why the algorithm computes the correct coefficients, consider that the following invariants hold at any given time (before the while loop begins and at the end of each iteration):</p>
+<div class="arithmatex">\[x \cdot a + y \cdot b = a_1\]</div>
+<div class="arithmatex">\[x_1 \cdot a + y_1 \cdot b = b_1\]</div>
+<p>Let the values at the end of an iteration be denoted by a prime (<span class="arithmatex">\('\)</span>), and assume <span class="arithmatex">\(q = \frac{a_1}{b_1}\)</span>. From the <a href="euclid-algorithm.html">Euclidean algorithm</a>, we have:</p>
+<div class="arithmatex">\[a_1' = b_1\]</div>
+<div class="arithmatex">\[b_1' = a_1 - q \cdot b_1\]</div>
+<p>For the first invariant to hold, the following should be true:</p>
+<div class="arithmatex">\[x' \cdot a + y' \cdot b = a_1' = b_1\]</div>
+<div class="arithmatex">\[x' \cdot a + y' \cdot b = x_1 \cdot a + y_1 \cdot b\]</div>
+<p>Similarly for the second invariant, the following should hold:</p>
+<div class="arithmatex">\[x_1' \cdot a + y_1' \cdot b = a_1 - q \cdot b_1\]</div>
+<div class="arithmatex">\[x_1' \cdot a + y_1' \cdot b = (x - q \cdot x_1) \cdot a + (y - q \cdot y_1) \cdot b\]</div>
+<p>By comparing the coefficients of <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, the update equations for each variable can be derived, ensuring that the invariants are maintained throughout the algorithm.</p>
+<p>At the end we know that <span class="arithmatex">\(a_1\)</span> contains the GCD, so <span class="arithmatex">\(x \cdot a + y \cdot b = g\)</span>.
+Which means that we have found the required coefficients.</p>
+<p>You can even optimize the code more, and remove the variable <span class="arithmatex">\(a_1\)</span> and <span class="arithmatex">\(b_1\)</span> from the code, and just reuse <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>.
+However if you do so, you lose the ability to argue about the invariants.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1045">UVA - 10104 - Euclid Problem</a></li>
+<li><a href="http://codeforces.com/gym/100963">GYM - (J) Once Upon A Time</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=4628">UVA - 12775 - Gift Dilemma</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/extended-euclid-algorithm.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

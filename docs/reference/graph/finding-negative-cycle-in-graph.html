@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Finding a Negative Cycle in the Graph · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/finding-negative-cycle-in-graph.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-negative-cycle.html">Bellman–Ford negative cycle reconstruction</a></li></ul></div><h1 id="finding-a-negative-cycle-in-the-graph">Finding a negative cycle in the graph<a class="headerlink" href="#finding-a-negative-cycle-in-the-graph" title="Permanent link">&para;</a></h1>
+<p>You are given a directed weighted graph <span class="arithmatex">\(G\)</span> with <span class="arithmatex">\(N\)</span> vertices and <span class="arithmatex">\(M\)</span> edges. Find any cycle of negative weight in it, if such a cycle exists.</p>
+<p>In another formulation of the problem you have to find all pairs of vertices which have a path of arbitrarily small weight between them.</p>
+<p>It is convenient to use different algorithms to solve these two variations of the problem, so we'll discuss both of them here.</p>
+<h2 id="using-bellman-ford-algorithm">Using Bellman-Ford algorithm<a class="headerlink" href="#using-bellman-ford-algorithm" title="Permanent link">&para;</a></h2>
+<p>Bellman-Ford algorithm allows you to check whether there exists a cycle of negative weight in the graph, and if it does, find one of these cycles.</p>
+<p>The details of the algorithm are described in the article on the <a href="bellman_ford.html">Bellman-Ford</a> algorithm.
+Here we'll describe only its application to this problem.</p>
+<p>The standard implementation of Bellman-Ford looks for a negative cycle reachable from some starting vertex <span class="arithmatex">\(v\)</span> ; however, the algorithm can be modified to just look for any negative cycle in the graph. 
+For this we need to put all the distance  <span class="arithmatex">\(d[i]\)</span>  to zero and not infinity — as if we are looking for the shortest path from all vertices simultaneously; the validity of the detection of a negative cycle is not affected.</p>
+<p>Do <span class="arithmatex">\(N\)</span> iterations of Bellman-Ford algorithm. If there were no changes on the last iteration, there is no cycle of negative weight in the graph. Otherwise take a vertex the distance to which has changed, and go from it via its ancestors until a cycle is found. This cycle will be the desired cycle of negative weight.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">struct Edge {
+    int a, b, cost;
+};
+
+int n;
+vector&lt;Edge&gt; edges;
+const int INF = 1000000000;
+
+void solve() {
+    vector&lt;int&gt; d(n, 0);
+    vector&lt;int&gt; p(n, -1);
+    int x;
+
+    for (int i = 0; i &lt; n; ++i) {
+        x = -1;
+        for (Edge e : edges) {
+            if (d[e.a] + e.cost &lt; d[e.b]) {
+                d[e.b] = max(-INF, d[e.a] + e.cost);
+                p[e.b] = e.a;
+                x = e.b;
+            }
+        }
+    }
+
+    if (x == -1) {
+        cout &lt;&lt; "No negative cycle found.";
+    } else {
+        for (int i = 0; i &lt; n; ++i)
+            x = p[x];
+
+        vector&lt;int&gt; cycle;
+        for (int v = x;; v = p[v]) {
+            cycle.push_back(v);
+            if (v == x &amp;&amp; cycle.size() &gt; 1)
+                break;
+        }
+        reverse(cycle.begin(), cycle.end());
+
+        cout &lt;&lt; "Negative cycle: ";
+        for (int v : cycle)
+            cout &lt;&lt; v &lt;&lt; ' ';
+        cout &lt;&lt; endl;
+    }
+}</code></pre>
+<h2 id="using-floyd-warshall-algorithm">Using Floyd-Warshall algorithm<a class="headerlink" href="#using-floyd-warshall-algorithm" title="Permanent link">&para;</a></h2>
+<p>The Floyd-Warshall algorithm allows to solve the second variation of the problem - finding all pairs of vertices <span class="arithmatex">\((i, j)\)</span> which don't have a shortest path between them (i.e. a path of arbitrarily small weight exists).</p>
+<p>Again, the details can be found in the <a href="all-pair-shortest-path-floyd-warshall.html">Floyd-Warshall</a> article, and here we describe only its application.</p>
+<p>Run Floyd-Warshall algorithm on the graph.
+Initially <span class="arithmatex">\(d[v][v] = 0\)</span> for each <span class="arithmatex">\(v\)</span>.
+But after running the algorithm <span class="arithmatex">\(d[v][v]\)</span> will be smaller than <span class="arithmatex">\(0\)</span> if there exists a negative length path from <span class="arithmatex">\(v\)</span> to <span class="arithmatex">\(v\)</span>.
+We can use this to also find all pairs of vertices that don't have a shortest path between them.
+We iterate over all pairs of vertices <span class="arithmatex">\((i, j)\)</span> and for each pair we check whether they have a shortest path between them.
+To do this try all possibilities for an intermediate vertex <span class="arithmatex">\(t\)</span>.
+<span class="arithmatex">\((i, j)\)</span> doesn't have a shortest path, if one of the intermediate vertices <span class="arithmatex">\(t\)</span> has <span class="arithmatex">\(d[t][t] &lt; 0\)</span> (i.e. <span class="arithmatex">\(t\)</span> is part of a cycle of negative weight), <span class="arithmatex">\(t\)</span> can be reached from <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> can be reached from <span class="arithmatex">\(t\)</span>.
+Then the path from <span class="arithmatex">\(i\)</span> to <span class="arithmatex">\(j\)</span> can have arbitrarily small weight.
+We will denote this with <code>-INF</code>.</p>
+<h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">for (int i = 0; i &lt; n; ++i) {
+    for (int j = 0; j &lt; n; ++j) {
+        for (int t = 0; t &lt; n; ++t) {
+            if (d[i][t] &lt; INF &amp;&amp; d[t][t] &lt; 0 &amp;&amp; d[t][j] &lt; INF)
+                d[i][j] = - INF; 
+        }
+    }
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=499">UVA: Wormholes</a></li>
+<li><a href="http://www.spoj.com/problems/UCV2013B/">SPOJ: Alice in Amsterdam, I mean Wonderland</a></li>
+<li><a href="http://www.spoj.com/problems/JHNSN/">SPOJ: Johnsons Algorithm</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/finding-negative-cycle-in-graph.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

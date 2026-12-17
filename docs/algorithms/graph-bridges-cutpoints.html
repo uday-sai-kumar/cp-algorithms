@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Bridges and articulation vertices · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Bridges and articulation vertices</h1><p>Propagate low-link values through an explicit traversal stack.</p>
+<dl><dt>Input and behavior</dt><dd>Zero-based undirected edge pairs, including parallel edges and loops. C++ vertex and edge counts fit int. Bridge IDs are input positions. Cut vertices are returned in vertex order.</dd>
+<dt>Complexity</dt><dd>O(V + E) time and space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/lowlink.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct LowlinkResult {
+    std::vector&lt;int&gt; bridge_ids;
+    std::vector&lt;int&gt; cut_vertices;
+};
+
+// Input edge positions serve as IDs, so parallel edges remain distinct.
+inline LowlinkResult bridges_and_cut_vertices(
+        int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges) {
+    if (n &lt; 0) throw std::invalid_argument("negative vertex count");
+    std::vector&lt;std::vector&lt;std::pair&lt;int, int&gt;&gt;&gt; graph(n);
+    for (int id = 0; id &lt; static_cast&lt;int&gt;(edges.size()); ++id) {
+        auto [a, b] = edges[id];
+        graph.at(a).emplace_back(b, id);
+        graph.at(b).emplace_back(a, id);
+    }
+
+    LowlinkResult result;
+    std::vector&lt;int&gt; entered(n, -1), low(n), parent(n, -1);
+    std::vector&lt;int&gt; parent_edge(n, -1), children(n);
+    std::vector&lt;std::size_t&gt; cursor(n);
+    std::vector&lt;bool&gt; cut(n);
+    std::vector&lt;int&gt; stack;
+    int timer = 0;
+    for (int root = 0; root &lt; n; ++root) {
+        if (entered[root] != -1) continue;
+        entered[root] = low[root] = timer++;
+        stack.push_back(root);
+        while (!stack.empty()) {
+            int vertex = stack.back();
+            if (cursor[vertex] &lt; graph[vertex].size()) {
+                auto [next, edge] = graph[vertex][cursor[vertex]++];
+                if (edge == parent_edge[vertex]) continue;
+                if (entered[next] != -1) {
+                    low[vertex] = std::min(low[vertex], entered[next]);
+                } else {
+                    ++children[vertex];
+                    parent[next] = vertex;
+                    parent_edge[next] = edge;
+                    entered[next] = low[next] = timer++;
+                    stack.push_back(next);
+                }
+                continue;
+            }
+
+            stack.pop_back();
+            int up = parent[vertex];
+            if (up == -1) {
+                cut[vertex] = children[vertex] &gt; 1;
+                continue;
+            }
+            if (low[vertex] &gt; entered[up]) {
+                result.bridge_ids.push_back(parent_edge[vertex]);
+            }
+            if (parent[up] != -1 &amp;&amp; low[vertex] &gt;= entered[up]) cut[up] = true;
+            low[up] = std::min(low[up], low[vertex]);
+        }
+    }
+    for (int vertex = 0; vertex &lt; n; ++vertex) {
+        if (cut[vertex]) result.cut_vertices.push_back(vertex);
+    }
+    return result;
+}
+
+// Orient each edge of a connected bridgeless graph to make it strongly connected.
+inline std::optional&lt;std::vector&lt;std::pair&lt;int, int&gt;&gt;&gt; strong_orientation(
+        int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges) {
+    if (!bridges_and_cut_vertices(n, edges).bridge_ids.empty()) return std::nullopt;
+    if (n == 0) return std::vector&lt;std::pair&lt;int, int&gt;&gt;{};
+    std::vector&lt;std::vector&lt;std::pair&lt;int, std::size_t&gt;&gt;&gt; graph(n);
+    for (std::size_t id = 0; id &lt; edges.size(); ++id) {
+        auto [a, b] = edges[id];
+        graph[a].emplace_back(b, id);
+        graph[b].emplace_back(a, id);
+    }
+    std::vector&lt;std::pair&lt;int, int&gt;&gt; direction(edges.size());
+    std::vector&lt;bool&gt; oriented(edges.size()), seen(n);
+    std::vector&lt;std::pair&lt;int, std::size_t&gt;&gt; frames{{0, 0}};
+    int reached = 1;
+    seen[0] = true;
+    while (!frames.empty()) {
+        auto&amp; [vertex, position] = frames.back();
+        if (position == graph[vertex].size()) {
+            frames.pop_back();
+            continue;
+        }
+        auto [next, edge] = graph[vertex][position++];
+        if (oriented[edge]) continue;
+        oriented[edge] = true;
+        direction[edge] = {vertex, next};
+        if (!seen[next]) {
+            seen[next] = true;
+            ++reached;
+            frames.emplace_back(next, 0);
+        }
+    }
+    if (reached != n) return std::nullopt;
+    return direction;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/lowlink.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Iterative low-link analysis of undirected multigraphs."""
+
+from collections.abc import Sequence
+from typing import NamedTuple
+
+
+class LowlinkResult(NamedTuple):
+    bridge_ids: list[int]
+    cut_vertices: list[int]
+
+
+def bridges_and_cut_vertices(
+    n: int, edges: Sequence[tuple[int, int]]
+) -&gt; LowlinkResult:
+    """Return bridges by edge position and articulation vertices by vertex ID."""
+    if n &lt; 0:
+        raise ValueError("negative vertex count")
+    graph = [[] for _ in range(n)]
+    for edge, (a, b) in enumerate(edges):
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("edge endpoint is outside the graph")
+        graph[a].append((b, edge))
+        graph[b].append((a, edge))
+
+    entered = [-1] * n
+    low = [0] * n
+    parent = [-1] * n
+    parent_edge = [-1] * n
+    children = [0] * n
+    cursor = [0] * n
+    cut = [False] * n
+    bridges = []
+    timer = 0
+
+    for root in range(n):
+        if entered[root] != -1:
+            continue
+        entered[root] = low[root] = timer
+        timer += 1
+        stack = [root]
+        while stack:
+            vertex = stack[-1]
+            if cursor[vertex] &lt; len(graph[vertex]):
+                neighbor, edge = graph[vertex][cursor[vertex]]
+                cursor[vertex] += 1
+                if edge == parent_edge[vertex]:
+                    continue
+                if entered[neighbor] != -1:
+                    low[vertex] = min(low[vertex], entered[neighbor])
+                else:
+                    children[vertex] += 1
+                    parent[neighbor] = vertex
+                    parent_edge[neighbor] = edge
+                    entered[neighbor] = low[neighbor] = timer
+                    timer += 1
+                    stack.append(neighbor)
+                continue
+
+            stack.pop()
+            up = parent[vertex]
+            if up == -1:
+                cut[vertex] = children[vertex] &gt; 1
+                continue
+            if low[vertex] &gt; entered[up]:
+                bridges.append(parent_edge[vertex])
+            if parent[up] != -1 and low[vertex] &gt;= entered[up]:
+                cut[up] = True
+            low[up] = min(low[up], low[vertex])
+
+    return LowlinkResult(bridges, [vertex for vertex, yes in enumerate(cut) if yes])
+
+
+def strong_orientation(
+    n: int, edges: Sequence[tuple[int, int]]
+) -&gt; list[tuple[int, int]] | None:
+    """Orient each edge in input order, or return None if a strong orientation is impossible."""
+    if bridges_and_cut_vertices(n, edges).bridge_ids:
+        return None
+    if n == 0:
+        return []
+    graph = [[] for _ in range(n)]
+    for edge, (a, b) in enumerate(edges):
+        graph[a].append((b, edge))
+        graph[b].append((a, edge))
+    direction = [(-1, -1)] * len(edges)
+    seen = [False] * n
+    seen[0] = True
+    reached = 1
+    stack = [(0, iter(graph[0]))]
+    while stack:
+        vertex, row = stack[-1]
+        item = next(row, None)
+        if item is None:
+            stack.pop()
+            continue
+        neighbor, edge = item
+        if direction[edge][0] != -1:
+            continue
+        direction[edge] = (vertex, neighbor)
+        if not seen[neighbor]:
+            seen[neighbor] = True
+            reached += 1
+            stack.append((neighbor, iter(graph[neighbor])))
+    return direction if reached == n else None
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/bridge-searching.html">Finding Bridges in O(N+M)</a></li><li><a href="../reference/graph/cutpoints.html">Finding Articulation Points in O(N+M)</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

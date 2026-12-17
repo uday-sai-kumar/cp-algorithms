@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Circle-Line Intersection · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/circle-line-intersection.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/circle-line-intersection.html">Circle and line intersection</a></li></ul></div><h1 id="circle-line-intersection">Circle-Line Intersection<a class="headerlink" href="#circle-line-intersection" title="Permanent link">&para;</a></h1>
+<p>Given the coordinates of the center of a circle and its radius, and the equation of a line, you're required to find the points of intersection.</p>
+<h2 id="solution">Solution<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
+<p>Instead of solving the system of two equations, we will approach the problem geometrically. This way we get a more accurate solution from the point of view of numerical stability.</p>
+<p>We assume without loss of generality that the circle is centered at the origin. If it's not, we translate it there and correct the <span class="arithmatex">\(C\)</span> constant in the line equation. So we have a circle centered at <span class="arithmatex">\((0,0)\)</span> of radius <span class="arithmatex">\(r\)</span> and a line with equation <span class="arithmatex">\(Ax+By+C=0\)</span>.</p>
+<p>Let's start by finding the point on the line which is closest to the origin <span class="arithmatex">\((x_0, y_0)\)</span>. First, it has to be at a distance</p>
+<div class="arithmatex">\[ d_0 = \frac{|C|}{\sqrt{A^2+B^2}} \]</div>
+<p>Second, since the vector <span class="arithmatex">\((A, B)\)</span> is perpendicular to the line, the coordinates of the point must be proportional to the coordinates of this vector. Since we know the distance of the point to the origin, we just need to scale the vector <span class="arithmatex">\((A, B)\)</span> to this length, and we'll get:</p>
+<div class="arithmatex">\[\begin{align}
+x_0 &amp;= - \frac{AC}{A^2 + B^2} \\
+y_0 &amp;= - \frac{BC}{A^2 + B^2} 
+\end{align}\]</div>
+<p>The minus signs are not obvious, but they can be easily verified by substituting <span class="arithmatex">\(x_0\)</span> and <span class="arithmatex">\(y_0\)</span> in the equation of the line.</p>
+<p>At this stage we can determine the number of intersection points, and even find the solution when there is one or zero points. Indeed, if the distance from <span class="arithmatex">\((x_0, y_0)\)</span> to the origin <span class="arithmatex">\(d_0\)</span> is greater than the radius <span class="arithmatex">\(r\)</span>, the answer is <strong>zero points</strong>. If <span class="arithmatex">\(d_0=r\)</span>, the answer is <strong>one point</strong> <span class="arithmatex">\((x_0, y_0)\)</span>. If <span class="arithmatex">\(d_0&lt;r\)</span>, there are two points of intersection, and now we have to find their coordinates.</p>
+<p>So, we know that the point <span class="arithmatex">\((x_0, y_0)\)</span> is inside the circle. The two points of intersection, <span class="arithmatex">\((a_x, a_y)\)</span> and <span class="arithmatex">\((b_x, b_y)\)</span>, must belong to the line <span class="arithmatex">\(Ax+By+C=0\)</span> and must be at the same distance <span class="arithmatex">\(d\)</span> from <span class="arithmatex">\((x_0, y_0)\)</span>, and this distance is easy to find:</p>
+<div class="arithmatex">\[ d = \sqrt{r^2 - \frac{C^2}{A^2 + B^2}} \]</div>
+<p>Note that the vector <span class="arithmatex">\((-B, A)\)</span> is collinear to the line, and thus we can find the points in question by adding and subtracting the vector <span class="arithmatex">\((-B,A)\)</span>, scaled to the length <span class="arithmatex">\(d\)</span>, to the point <span class="arithmatex">\((x_0, y_0)\)</span>. </p>
+<p>Finally, the equations of the two points of intersection are:</p>
+<div class="arithmatex">\[\begin{align}
+m &amp;= \sqrt{\frac{d^2}{A^2 + B^2}} \\
+a_x &amp;= x_0 + B \cdot m, a_y = y_0 - A \cdot m \\
+b_x &amp;= x_0 - B \cdot m, b_y = y_0 + A \cdot m
+\end{align}\]</div>
+<p>Had we solved the original system of equations using algebraic methods, we would likely get an answer in a different form with a larger error. The geometric method described here is more intuitive and more accurate.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>As indicated at the outset, we assume that the circle is centered at the origin, and therefore the input to the program is the radius <span class="arithmatex">\(r\)</span> of the circle and the parameters <span class="arithmatex">\(A\)</span>, <span class="arithmatex">\(B\)</span> and <span class="arithmatex">\(C\)</span> of the equation of the line.</p>
+<pre class="highlight"><code class="language-cpp">double r, a, b, c; // given as input
+double x0 = -a*c/(a*a+b*b), y0 = -b*c/(a*a+b*b);
+if (c*c &gt; r*r*(a*a+b*b)+EPS)
+    puts ("no points");
+else if (abs (c*c - r*r*(a*a+b*b)) &lt; EPS) {
+    puts ("1 point");
+    cout &lt;&lt; x0 &lt;&lt; ' ' &lt;&lt; y0 &lt;&lt; '\n';
+}
+else {
+    double d = r*r - c*c/(a*a+b*b);
+    double mult = sqrt (d / (a*a+b*b));
+    double ax, ay, bx, by;
+    ax = x0 + b * mult;
+    bx = x0 - b * mult;
+    ay = y0 - a * mult;
+    by = y0 + a * mult;
+    puts ("2 points");
+    cout &lt;&lt; ax &lt;&lt; ' ' &lt;&lt; ay &lt;&lt; '\n' &lt;&lt; bx &lt;&lt; ' ' &lt;&lt; by &lt;&lt; '\n';
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.codechef.com/problems/ANDOOR">CODECHEF: ANDOOR</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/circle-line-intersection.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Simulated annealing with seeded proposals · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#numerical-methods">Numerical Methods</a></p>
+<h1>Simulated annealing with seeded proposals</h1><p>Search for a low-energy state with caller-defined proposals, a cooling schedule and occasional uphill moves.</p>
+<dl><dt>Input and behavior</dt><dd>Finite initial energy and positive finite cooling temperatures in decreasing order. Proposals must leave the prior state intact. Returns the best visited state without an optimality guarantee.</dd>
+<dt>Complexity</dt><dd>O(steps) energy and proposal calls, with a current state and a best state retained.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/annealing.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cmath&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;random&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+
+namespace cp {
+template&lt;class State&gt;
+struct AnnealingResult {
+    State best;
+    double energy;
+};
+
+// A proposal receives the current state by const reference and the RNG by reference.
+template&lt;class State, class Energy, class Proposal&gt;
+AnnealingResult&lt;State&gt; simulated_annealing(
+    State current, Energy energy, Proposal proposal, std::size_t steps,
+    double start_temperature, double stop_temperature, std::uint64_t seed) {
+    if (!std::isfinite(start_temperature) || !std::isfinite(stop_temperature) ||
+        stop_temperature &lt;= 0 || start_temperature &lt; stop_temperature) {
+        throw std::invalid_argument("need positive finite temperatures in cooling order");
+    }
+    auto score = static_cast&lt;double&gt;(energy(current));
+    if (!std::isfinite(score)) throw std::invalid_argument("initial energy must be finite");
+    AnnealingResult&lt;State&gt; result{current, score};
+    std::mt19937_64 generator(seed);
+    std::uniform_real_distribution&lt;double&gt; uniform(0, 1);
+    const auto start = std::log(start_temperature);
+    const auto stop = std::log(stop_temperature);
+    for (std::size_t step = 0; step &lt; steps; ++step) {
+        const auto fraction = steps &lt;= 1 ? 0.0 :
+            static_cast&lt;double&gt;(step) / static_cast&lt;double&gt;(steps - 1);
+        const auto temperature = std::exp(std::lerp(start, stop, fraction));
+        auto candidate = proposal(std::as_const(current), generator);
+        const auto candidate_score = static_cast&lt;double&gt;(energy(candidate));
+        if (!std::isfinite(candidate_score)) continue;
+        if (candidate_score &lt;= score ||
+            uniform(generator) &lt; std::exp((score - candidate_score) / temperature)) {
+            current = std::move(candidate);
+            score = candidate_score;
+            if (score &lt; result.energy) result = {current, score};
+        }
+    }
+    return result;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/annealing.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Seeded minimization by simulated annealing with exponential cooling."""
+
+from collections.abc import Callable
+from math import exp, isfinite, log
+from random import Random
+from typing import TypeVar
+
+State = TypeVar("State")
+
+
+def simulated_annealing(
+    current: State, energy: Callable[[State], float],
+    proposal: Callable[[State, Random], State], steps: int,
+    start_temperature: float, stop_temperature: float, seed: int,
+) -&gt; tuple[State, float]:
+    """Return the best state seen. proposal must leave the old state intact."""
+    if (steps &lt; 0 or not isfinite(start_temperature) or not isfinite(stop_temperature)
+            or not 0 &lt; stop_temperature &lt;= start_temperature):
+        raise ValueError("need nonnegative steps and positive temperatures in cooling order")
+    score = float(energy(current))
+    if not isfinite(score):
+        raise ValueError("initial energy must be finite")
+    best, best_score = current, score
+    generator = Random(seed)
+    start, stop = log(start_temperature), log(stop_temperature)
+    for step in range(steps):
+        fraction = step / (steps - 1) if steps &gt; 1 else 0
+        temperature = exp(start * (1 - fraction) + stop * fraction)
+        candidate = proposal(current, generator)
+        candidate_score = float(energy(candidate))
+        if not isfinite(candidate_score):
+            continue
+        if candidate_score &lt;= score or generator.random() &lt; exp((score - candidate_score) / temperature):
+            current, score = candidate, candidate_score
+            if score &lt; best_score:
+                best, best_score = current, score
+    return best, best_score
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/num_methods/simulated_annealing.html">Simulated Annealing</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

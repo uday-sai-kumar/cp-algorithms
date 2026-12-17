@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Optimal schedule of jobs given their deadlines and durations · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/schedules/schedule-with-completion-duration.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-scheduling.html">Greedy scheduling in four models</a></li></ul></div><h1 id="optimal-schedule-of-jobs-given-their-deadlines-and-durations">Optimal schedule of jobs given their deadlines and durations<a class="headerlink" href="#optimal-schedule-of-jobs-given-their-deadlines-and-durations" title="Permanent link">&para;</a></h1>
+<p>Suppose, we have a set of jobs, and we are aware of every job’s deadline and its duration. The execution of a job cannot be interrupted prior to its ending. It is required to create such a schedule to accomplish the biggest number of jobs.</p>
+<h2 id="solving">Solving<a class="headerlink" href="#solving" title="Permanent link">&para;</a></h2>
+<p>The algorithm of the solving is <strong>greedy</strong>. Let’s sort all the jobs by their deadlines and look at them in descending order. Also, let’s create a queue <span class="arithmatex">\(q\)</span>, in which we’ll gradually put the jobs and extract one with the least run-time (for instance, we can use set or priority_queue). Initially, <span class="arithmatex">\(q\)</span> is empty.</p>
+<p>Suppose, we’re looking at the <span class="arithmatex">\(i\)</span>-th job. First of all, let’s put it into <span class="arithmatex">\(q\)</span>. Let’s consider the period of time between the deadline of <span class="arithmatex">\(i\)</span>-th job and the deadline of <span class="arithmatex">\(i-1\)</span>-th job. That is the segment of some length <span class="arithmatex">\(T\)</span>. We will extract jobs from <span class="arithmatex">\(q\)</span> (in their left duration ascending order) and execute them until the whole segment <span class="arithmatex">\(T\)</span> is filled. Important: if at any moment of time the extracted job can only be partly executed until segment <span class="arithmatex">\(T\)</span> is filled, then we execute this job partly just as far as possible, i.e., during the <span class="arithmatex">\(T\)</span>-time, and we put the remaining part of a job back into <span class="arithmatex">\(q\)</span>.</p>
+<p>On the algorithm’s completion we’ll choose the optimal solution (or, at least, one of several solutions). The running time of algorithm is <span class="arithmatex">\(O(n \log n)\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The following function takes a vector of jobs (consisting of a deadline, a duration, and the job's index) and computes a vector containing all indices of the used jobs in the optimal schedule.
+Notice that you still need to sort these jobs by their deadline, if you want to write down the plan explicitly.</p>
+<pre class="highlight"><code class="language-cpp">struct Job {
+    int deadline, duration, idx;
+
+    bool operator&lt;(Job o) const {
+        return deadline &lt; o.deadline;
+    }
+};
+
+vector&lt;int&gt; compute_schedule(vector&lt;Job&gt; jobs) {
+    sort(jobs.begin(), jobs.end());
+
+    set&lt;pair&lt;int,int&gt;&gt; s;
+    vector&lt;int&gt; schedule;
+    for (int i = jobs.size()-1; i &gt;= 0; i--) {
+        int t = jobs[i].deadline - (i ? jobs[i-1].deadline : 0);
+        s.insert(make_pair(jobs[i].duration, jobs[i].idx));
+        while (t &amp;&amp; !s.empty()) {
+            auto it = s.begin();
+            if (it-&gt;first &lt;= t) {
+                t -= it-&gt;first;
+                schedule.push_back(it-&gt;second);
+            } else {
+                s.insert(make_pair(it-&gt;first - t, it-&gt;second));
+                t = 0;
+            }
+            s.erase(it);
+        }
+    }
+    return schedule;
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/schedules/schedule-with-completion-duration.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

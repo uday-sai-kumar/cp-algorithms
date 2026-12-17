@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Montgomery Multiplication · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/montgomery_multiplication.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/montgomery.html">Montgomery multiplication</a></li></ul></div><h1 id="montgomery-multiplication">Montgomery Multiplication<a class="headerlink" href="#montgomery-multiplication" title="Permanent link">&para;</a></h1>
+<p>Many algorithms in number theory, like <a href="primality_tests.html">prime testing</a> or <a href="factorization.html">integer factorization</a>, and in cryptography, like RSA, require lots of operations modulo a large number.
+A multiplications like <span class="arithmatex">\(x y \bmod{n}\)</span> is quite slow to compute with the typical algorithms, since it requires a division to know how many times <span class="arithmatex">\(n\)</span> has to be subtracted from the product.
+And division is a really expensive operation, especially with big numbers.</p>
+<p>The <strong>Montgomery (modular) multiplication</strong> is a method that allows computing such multiplications faster.
+Instead of dividing the product and subtracting <span class="arithmatex">\(n\)</span> multiple times, it adds multiples of <span class="arithmatex">\(n\)</span> to cancel out the lower bits and then just discards the lower bits.</p>
+<h2 id="montgomery-representation">Montgomery representation<a class="headerlink" href="#montgomery-representation" title="Permanent link">&para;</a></h2>
+<p>However the Montgomery multiplication doesn't come for free.
+The algorithm works only in the <strong>Montgomery space</strong>.
+And we need to transform our numbers into that space, before we can start multiplying.</p>
+<p>For the space we need a positive integer <span class="arithmatex">\(r \ge n\)</span> coprime to <span class="arithmatex">\(n\)</span>, i.e. <span class="arithmatex">\(\gcd(n, r) = 1\)</span>.
+In practice we always choose <span class="arithmatex">\(r\)</span> to be <span class="arithmatex">\(2^m\)</span> for a positive integer <span class="arithmatex">\(m\)</span>, since multiplications, divisions and modulo <span class="arithmatex">\(r\)</span> operations can then be efficiently implemented using shifts and other bit operations.
+<span class="arithmatex">\(n\)</span> will be an odd number in pretty much all applications, since it is not hard to factorize an even number.
+So every power of <span class="arithmatex">\(2\)</span> will be coprime to <span class="arithmatex">\(n\)</span>.</p>
+<p>The representative <span class="arithmatex">\(\bar{x}\)</span> of a number <span class="arithmatex">\(x\)</span> in the Montgomery space is defined as: </p>
+<div class="arithmatex">\[\bar{x} := x \cdot r \bmod n\]</div>
+<p>Notice, the transformation is actually such a multiplication that we want to optimize.
+So this is still an expensive operation.
+However you only need to transform a number once into the space.
+As soon as you are in the Montgomery space, you can perform as many operations as you want efficiently.
+And at the end you transform the final result back.
+So as long as you are doing lots of operations modulo <span class="arithmatex">\(n\)</span>, this will be no problem.</p>
+<p>Inside the Montgomery space you can still perform most operations as usual.
+You can add two elements (<span class="arithmatex">\(x \cdot r + y \cdot r \equiv (x + y) \cdot r \bmod n\)</span>), subtract, check for equality, and even compute the greatest common divisor of a number with <span class="arithmatex">\(n\)</span> (since <span class="arithmatex">\(\gcd(n, r) = 1\)</span>).
+All with the usual algorithms.</p>
+<p>However this is not the case for multiplication.</p>
+<p>We expect the result to be:</p>
+<div class="arithmatex">\[\bar{x} * \bar{y} = \overline{x \cdot y} = (x \cdot y) \cdot r \bmod n.\]</div>
+<p>But the normal multiplication will give us:</p>
+<div class="arithmatex">\[\bar{x} \cdot \bar{y} = (x \cdot y) \cdot r \cdot r \bmod n.\]</div>
+<p>Therefore the multiplication in the Montgomery space is defined as:</p>
+<div class="arithmatex">\[\bar{x} * \bar{y} := \bar{x} \cdot \bar{y} \cdot r^{-1} \bmod n.\]</div>
+<h2 id="montgomery-reduction">Montgomery reduction<a class="headerlink" href="#montgomery-reduction" title="Permanent link">&para;</a></h2>
+<p>The multiplication of two numbers in the Montgomery space requires an efficient computation of <span class="arithmatex">\(x \cdot r^{-1} \bmod n\)</span>.
+This operation is called the <strong>Montgomery reduction</strong>, and is also known as the algorithm <strong>REDC</strong>.</p>
+<p>Because <span class="arithmatex">\(\gcd(n, r) = 1\)</span>, we know that there are two numbers <span class="arithmatex">\(r^{-1}\)</span> and <span class="arithmatex">\(n^{\prime}\)</span> with <span class="arithmatex">\(0 &lt; r^{-1}, n^{\prime} &lt; n\)</span> with</p>
+<div class="arithmatex">\[r \cdot r^{-1} + n \cdot n^{\prime} = 1.\]</div>
+<p>Both <span class="arithmatex">\(r^{-1}\)</span> and <span class="arithmatex">\(n^{\prime}\)</span> can be computed using the <a href="extended-euclid-algorithm.html">Extended Euclidean algorithm</a>.</p>
+<p>Using this identity we can write <span class="arithmatex">\(x \cdot r^{-1}\)</span> as:</p>
+<div class="arithmatex">\[\begin{aligned}
+x \cdot r^{-1} &amp;= x \cdot r \cdot r^{-1} / r = x \cdot (-n \cdot n^{\prime} + 1) / r \\
+&amp;= (-x \cdot n \cdot n^{\prime} + x) / r \equiv (-x \cdot n \cdot n^{\prime} + l \cdot r \cdot n + x) / r \bmod n\\
+&amp;\equiv ((-x \cdot n^{\prime} + l \cdot r) \cdot n + x) / r \bmod n
+\end{aligned}\]</div>
+<p>The equivalences hold for any arbitrary integer <span class="arithmatex">\(l\)</span>.
+This means, that we can add or subtract an arbitrary multiple of <span class="arithmatex">\(r\)</span> to <span class="arithmatex">\(x \cdot n^{\prime}\)</span>, or in other words, we can compute <span class="arithmatex">\(q := x \cdot n^{\prime}\)</span> modulo <span class="arithmatex">\(r\)</span>.</p>
+<p>This gives us the following algorithm to compute <span class="arithmatex">\(x \cdot r^{-1} \bmod n\)</span>:</p>
+<pre class="highlight"><code class="language-text">function reduce(x):
+    q = (x mod r) * n' mod r
+    a = (x - q * n) / r
+    if a &lt; 0:
+        a += n
+    return a</code></pre>
+<p>Since <span class="arithmatex">\(x &lt; n \cdot n &lt; r \cdot n\)</span> (even if <span class="arithmatex">\(x\)</span> is the product of a multiplication) and <span class="arithmatex">\(q \cdot n &lt; r \cdot n\)</span> we know that <span class="arithmatex">\(-n &lt; (x - q \cdot n) / r &lt; n\)</span>.
+Therefore the final modulo operation is implemented using a single check and one addition.</p>
+<p>As we see, we can perform the Montgomery reduction without any heavy modulo operations.
+If we choose <span class="arithmatex">\(r\)</span> as a power of <span class="arithmatex">\(2\)</span>, the modulo operations and divisions in the algorithm can be computed using bitmasking and shifting.</p>
+<p>A second application of the Montgomery reduction is to transfer a number back from the Montgomery space into the normal space.</p>
+<h2 id="fast-inverse-trick">Fast inverse trick<a class="headerlink" href="#fast-inverse-trick" title="Permanent link">&para;</a></h2>
+<p>For computing the inverse <span class="arithmatex">\(n^{\prime} := n^{-1} \bmod r\)</span> efficiently, we can use the following trick (which is inspired from the Newton's method):</p>
+<div class="arithmatex">\[a \cdot x \equiv 1 \bmod 2^k \Longrightarrow a \cdot x \cdot (2 - a \cdot x) \equiv 1 \bmod 2^{2k}\]</div>
+<p>This can easily be proven.
+If we have <span class="arithmatex">\(a \cdot x = 1 + m \cdot 2^k\)</span>, then we have:</p>
+<div class="arithmatex">\[\begin{aligned}
+a \cdot x \cdot (2 - a \cdot x) &amp;= 2 \cdot a \cdot x - (a \cdot x)^2 \\
+&amp;= 2 \cdot (1 + m \cdot 2^k) - (1 + m \cdot 2^k)^2 \\
+&amp;= 2 + 2 \cdot m \cdot 2^k - 1 - 2 \cdot m \cdot 2^k - m^2 \cdot 2^{2k} \\
+&amp;= 1 - m^2 \cdot 2^{2k} \\
+&amp;\equiv 1 \bmod 2^{2k}.
+\end{aligned}\]</div>
+<p>This means we can start with <span class="arithmatex">\(x = 1\)</span> as the inverse of <span class="arithmatex">\(a\)</span> modulo <span class="arithmatex">\(2^1\)</span>, apply the trick a few times and in each iteration we double the number of correct bits of <span class="arithmatex">\(x\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Using the GCC compiler we can compute <span class="arithmatex">\(x \cdot y \bmod n\)</span> still efficiently, when all three numbers are 64 bit integer, since the compiler supports 128 bit integer with the types <code>__int128</code> and <code>__uint128</code>.</p>
+<pre class="highlight"><code class="language-cpp">long long result = (__int128)x * y % n;</code></pre>
+<p>However there is no type for 256 bit integer.
+Therefore we will here show an implementation for a 128 bit multiplication.</p>
+<pre class="highlight"><code class="language-cpp">using u64 = uint64_t;
+using u128 = __uint128_t;
+using i128 = __int128_t;
+
+struct u256 {
+    u128 high, low;
+
+    static u256 mult(u128 x, u128 y) {
+        u64 a = x &gt;&gt; 64, b = x;
+        u64 c = y &gt;&gt; 64, d = y;
+        // (a*2^64 + b) * (c*2^64 + d) =
+        // (a*c) * 2^128 + (a*d + b*c)*2^64 + (b*d)
+        u128 ac = (u128)a * c;
+        u128 ad = (u128)a * d;
+        u128 bc = (u128)b * c;
+        u128 bd = (u128)b * d;
+        u128 carry = (u128)(u64)ad + (u128)(u64)bc + (bd &gt;&gt; 64u);
+        u128 high = ac + (ad &gt;&gt; 64u) + (bc &gt;&gt; 64u) + (carry &gt;&gt; 64u);
+        u128 low = (ad &lt;&lt; 64u) + (bc &lt;&lt; 64u) + bd;
+        return {high, low};
+    }
+};
+
+struct Montgomery {
+    Montgomery(u128 n) : mod(n), inv(1) {
+        for (int i = 0; i &lt; 7; i++)
+            inv *= 2 - n * inv;
+    }
+
+    u128 init(u128 x) {
+        x %= mod;
+        for (int i = 0; i &lt; 128; i++) {
+            x &lt;&lt;= 1;
+            if (x &gt;= mod)
+                x -= mod;
+        }
+        return x;
+    }
+
+    u128 reduce(u256 x) {
+        u128 q = x.low * inv;
+        i128 a = x.high - u256::mult(q, mod).high;
+        if (a &lt; 0)
+            a += mod;
+        return a;
+    }
+
+    u128 mult(u128 a, u128 b) {
+        return reduce(u256::mult(a, b));
+    }
+
+    u128 mod, inv;
+};</code></pre>
+<h2 id="fast-transformation">Fast transformation<a class="headerlink" href="#fast-transformation" title="Permanent link">&para;</a></h2>
+<p>The current method of transforming a number into Montgomery space is pretty slow.
+There are faster ways.</p>
+<p>You can notice the following relation:</p>
+<div class="arithmatex">\[\bar{x} := x \cdot r \bmod n = x \cdot r^2 / r = x * r^2\]</div>
+<p>Transforming a number into the space is just a multiplication inside the space of the number with <span class="arithmatex">\(r^2\)</span>.
+Therefore we can precompute <span class="arithmatex">\(r^2 \bmod n\)</span> and just perform a multiplication instead of shifting the number 128 times.</p>
+<p>In the following code we initialize <code>r2</code> with <code>-n % n</code>, which is equivalent to <span class="arithmatex">\(r - n \equiv r \bmod n\)</span>, shift it 4 times to get <span class="arithmatex">\(r \cdot 2^4 \bmod n\)</span>.
+This number can be interpreted as <span class="arithmatex">\(2^4\)</span> in Montgomery space.
+If we square it <span class="arithmatex">\(5\)</span> times, we get <span class="arithmatex">\((2^4)^{2^5} = (2^4)^{32} = 2^{128} = r\)</span> in Montgomery space, which is exactly <span class="arithmatex">\(r^2 \bmod n\)</span>.</p>
+<pre class="highlight"><code>struct Montgomery {
+    Montgomery(u128 n) : mod(n), inv(1), r2(-n % n) {
+        for (int i = 0; i &lt; 7; i++)
+            inv *= 2 - n * inv;
+
+        for (int i = 0; i &lt; 4; i++) {
+            r2 &lt;&lt;= 1;
+            if (r2 &gt;= mod)
+                r2 -= mod;
+        }
+        for (int i = 0; i &lt; 5; i++)
+            r2 = mul(r2, r2);
+    }
+
+    u128 init(u128 x) {
+        return mult(x, r2);
+    }
+
+    u128 mod, inv, r2;
+};</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/montgomery_multiplication.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

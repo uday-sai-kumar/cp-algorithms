@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Linear Diophantine Equations · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/linear-diophantine-equation.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/diophantine.html">Linear Diophantine equations</a></li></ul></div><h1 id="linear-diophantine-equation">Linear Diophantine Equation<a class="headerlink" href="#linear-diophantine-equation" title="Permanent link">&para;</a></h1>
+<p>A Linear Diophantine Equation (in two variables) is an equation of the general form:</p>
+<div class="arithmatex">\[ax + by = c\]</div>
+<p>where <span class="arithmatex">\(a\)</span>, <span class="arithmatex">\(b\)</span>, <span class="arithmatex">\(c\)</span> are given integers, and <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span> are unknown integers.</p>
+<p>In this article, we consider several classical problems on these equations:</p>
+<ul>
+<li>finding one solution</li>
+<li>finding all solutions</li>
+<li>finding the number of solutions and the solutions themselves in a given interval</li>
+<li>finding a solution with minimum value of <span class="arithmatex">\(x + y\)</span></li>
+</ul>
+<h2 id="the-degenerate-case">The degenerate case<a class="headerlink" href="#the-degenerate-case" title="Permanent link">&para;</a></h2>
+<p>A degenerate case that needs to be taken care of is when <span class="arithmatex">\(a = b = 0\)</span>. It is easy to see that we either have no solutions or infinitely many solutions, depending on whether <span class="arithmatex">\(c = 0\)</span> or not. In the rest of this article, we will ignore this case.</p>
+<h2 id="analytic-solution">Analytic solution<a class="headerlink" href="#analytic-solution" title="Permanent link">&para;</a></h2>
+<p>When <span class="arithmatex">\(a \neq 0\)</span> and <span class="arithmatex">\(b \neq 0\)</span>, the equation <span class="arithmatex">\(ax+by=c\)</span> can be equivalently treated as either of the following:</p>
+<div class="arithmatex">\[\begin{align}
+ax &amp;\equiv c \pmod b \\
+by &amp;\equiv c \pmod a
+\end{align}\]</div>
+<p>Without loss of generality, assume that <span class="arithmatex">\(b \neq 0\)</span> and consider the first equation. When <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> are co-prime, the solution to it is given as</p>
+<div class="arithmatex">\[x \equiv ca^{-1} \pmod b,\]</div>
+<p>where <span class="arithmatex">\(a^{-1}\)</span> is the <a href="module-inverse.html">modular inverse</a> of <span class="arithmatex">\(a\)</span> modulo <span class="arithmatex">\(b\)</span>.</p>
+<p>When <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> are not co-prime, values of <span class="arithmatex">\(ax\)</span> modulo <span class="arithmatex">\(b\)</span> for all integer <span class="arithmatex">\(x\)</span> are divisible by <span class="arithmatex">\(g=\gcd(a, b)\)</span>, so the solution only exists when <span class="arithmatex">\(c\)</span> is divisible by <span class="arithmatex">\(g\)</span>. In this case, one of solutions can be found by reducing the equation by <span class="arithmatex">\(g\)</span>:</p>
+<div class="arithmatex">\[(a/g) x \equiv (c/g) \pmod{b/g}.\]</div>
+<p>By the definition of <span class="arithmatex">\(g\)</span>, the numbers <span class="arithmatex">\(a/g\)</span> and <span class="arithmatex">\(b/g\)</span> are co-prime, so the solution is given explicitly as</p>
+<div class="arithmatex">\[\begin{cases}
+x \equiv (c/g)(a/g)^{-1}\pmod{b/g},\\
+y = \frac{c-ax}{b}.
+\end{cases}\]</div>
+<h2 id="algorithmic-solution">Algorithmic solution<a class="headerlink" href="#algorithmic-solution" title="Permanent link">&para;</a></h2>
+<p><strong>Bézout's lemma</strong> (also called Bézout's identity) is a useful result that can be used to understand the following solution. </p>
+<blockquote>
+<p>Let <span class="arithmatex">\(g = \gcd(a,b)\)</span>. Then there exist integers <span class="arithmatex">\(x,y\)</span> such that <span class="arithmatex">\(ax + by = g\)</span>.</p>
+<p>Moreover, <span class="arithmatex">\(g\)</span> is the least such positive integer that can be written as <span class="arithmatex">\(ax + by\)</span>; all integers of the form <span class="arithmatex">\(ax + by\)</span> are multiples of <span class="arithmatex">\(g\)</span>. </p>
+</blockquote>
+<p>To find one solution of the Diophantine equation with 2 unknowns, you can use the <a href="extended-euclid-algorithm.html">Extended Euclidean algorithm</a>. First, assume that <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> are non-negative. When we apply Extended Euclidean algorithm for <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, we can find their greatest common divisor <span class="arithmatex">\(g\)</span> and 2 numbers <span class="arithmatex">\(x_g\)</span> and <span class="arithmatex">\(y_g\)</span> such that:</p>
+<div class="arithmatex">\[a x_g + b y_g = g\]</div>
+<p>If <span class="arithmatex">\(c\)</span> is divisible by <span class="arithmatex">\(g = \gcd(a, b)\)</span>, then the given Diophantine equation has a solution, otherwise it does not have any solution. The proof is straight-forward: a linear combination of two numbers is divisible by their common divisor.</p>
+<p>Now suppose that <span class="arithmatex">\(c\)</span> is divisible by <span class="arithmatex">\(g\)</span>, then we have:</p>
+<div class="arithmatex">\[a \cdot x_g \cdot \frac{c}{g} + b \cdot y_g \cdot \frac{c}{g} = c\]</div>
+<p>Therefore one of the solutions of the Diophantine equation is:</p>
+<div class="arithmatex">\[x_0 = x_g \cdot \frac{c}{g},\]</div>
+<div class="arithmatex">\[y_0 = y_g \cdot \frac{c}{g}.\]</div>
+<p>The above idea still works when <span class="arithmatex">\(a\)</span> or <span class="arithmatex">\(b\)</span> or both of them are negative. We only need to change the sign of <span class="arithmatex">\(x_0\)</span> and <span class="arithmatex">\(y_0\)</span> when necessary.</p>
+<p>Finally, we can implement this idea as follows (note that this code does not consider the case <span class="arithmatex">\(a = b = 0\)</span>):</p>
+<pre class="highlight"><code class="language-cpp">int gcd(int a, int b, int&amp; x, int&amp; y) {
+    if (b == 0) {
+        x = 1;
+        y = 0;
+        return a;
+    }
+    int x1, y1;
+    int d = gcd(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - y1 * (a / b);
+    return d;
+}
+
+bool find_any_solution(int a, int b, int c, int &amp;x0, int &amp;y0, int &amp;g) {
+    g = gcd(abs(a), abs(b), x0, y0);
+    if (c % g) {
+        return false;
+    }
+
+    x0 *= c / g;
+    y0 *= c / g;
+    if (a &lt; 0) x0 = -x0;
+    if (b &lt; 0) y0 = -y0;
+    return true;
+}</code></pre>
+<h2 id="getting-all-solutions">Getting all solutions<a class="headerlink" href="#getting-all-solutions" title="Permanent link">&para;</a></h2>
+<p>From one solution <span class="arithmatex">\((x_0, y_0)\)</span>, we can obtain all the solutions of the given equation.</p>
+<p>Let <span class="arithmatex">\(g = \gcd(a, b)\)</span> and let <span class="arithmatex">\(x_0, y_0\)</span> be integers which satisfy the following:</p>
+<div class="arithmatex">\[a \cdot x_0 + b \cdot y_0 = c\]</div>
+<p>Now, we should see that adding <span class="arithmatex">\(b / g\)</span> to <span class="arithmatex">\(x_0\)</span>, and, at the same time subtracting <span class="arithmatex">\(a / g\)</span> from <span class="arithmatex">\(y_0\)</span> will not break the equality:</p>
+<div class="arithmatex">\[a \cdot \left(x_0 + \frac{b}{g}\right) + b \cdot \left(y_0 - \frac{a}{g}\right) = a \cdot x_0 + b \cdot y_0 + a \cdot \frac{b}{g} - b \cdot \frac{a}{g} = c\]</div>
+<p>Obviously, this process can be repeated again, so all the numbers of the form:</p>
+<div class="arithmatex">\[x = x_0 + k \cdot \frac{b}{g}\]</div>
+<div class="arithmatex">\[y = y_0 - k \cdot \frac{a}{g}\]</div>
+<p>are solutions of the given Diophantine equation.</p>
+<p>Since the equation is linear, all solutions lie on the same line, and by the definition of <span class="arithmatex">\(g\)</span> this is the set of all possible solutions of the given Diophantine equation.</p>
+<h2 id="finding-the-number-of-solutions-and-the-solutions-in-a-given-interval">Finding the number of solutions and the solutions in a given interval<a class="headerlink" href="#finding-the-number-of-solutions-and-the-solutions-in-a-given-interval" title="Permanent link">&para;</a></h2>
+<p>From previous section, it should be clear that if we don't impose any restrictions on the solutions, there would be infinite number of them. So in this section, we add some restrictions on the interval of <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span>, and we will try to count and enumerate all the solutions.</p>
+<p>Let there be two intervals: <span class="arithmatex">\([min_x; max_x]\)</span> and <span class="arithmatex">\([min_y; max_y]\)</span> and let's say we only want to find the solutions in these two intervals.</p>
+<p>Note that if <span class="arithmatex">\(a\)</span> or <span class="arithmatex">\(b\)</span> is <span class="arithmatex">\(0\)</span>, then the problem only has one solution. We don't consider this case here.</p>
+<p>First, we can find a solution which has minimum value of <span class="arithmatex">\(x\)</span>, such that <span class="arithmatex">\(x \ge min_x\)</span>. To do this, we first find any solution of the Diophantine equation. Then, we shift this solution to get <span class="arithmatex">\(x \ge min_x\)</span> (using what we know about the set of all solutions in previous section). This can be done in <span class="arithmatex">\(O(1)\)</span>.
+Denote this minimum value of <span class="arithmatex">\(x\)</span> by <span class="arithmatex">\(l_{x1}\)</span>.</p>
+<p>Similarly, we can find the maximum value of <span class="arithmatex">\(x\)</span> which satisfies <span class="arithmatex">\(x \le max_x\)</span>. Denote this maximum value of <span class="arithmatex">\(x\)</span> by <span class="arithmatex">\(r_{x1}\)</span>.</p>
+<p>Similarly, we can find the minimum value of <span class="arithmatex">\(y\)</span> <span class="arithmatex">\((y \ge min_y)\)</span> and maximum value of <span class="arithmatex">\(y\)</span> <span class="arithmatex">\((y \le max_y)\)</span>. Denote the corresponding values of <span class="arithmatex">\(x\)</span> by <span class="arithmatex">\(l_{x2}\)</span> and <span class="arithmatex">\(r_{x2}\)</span>.</p>
+<p>The final solution is all solutions with x in intersection of <span class="arithmatex">\([l_{x1}, r_{x1}]\)</span> and <span class="arithmatex">\([l_{x2}, r_{x2}]\)</span>. Let denote this intersection by <span class="arithmatex">\([l_x, r_x]\)</span>.</p>
+<p>Following is the code implementing this idea.
+Notice that we divide <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> at the beginning by <span class="arithmatex">\(g\)</span>.
+Since the equation <span class="arithmatex">\(a x + b y = c\)</span> is equivalent to the equation <span class="arithmatex">\(\frac{a}{g} x + \frac{b}{g} y = \frac{c}{g}\)</span>, we can use this one instead and have <span class="arithmatex">\(\gcd(\frac{a}{g}, \frac{b}{g}) = 1\)</span>, which simplifies the formulas.</p>
+<pre class="highlight"><code class="language-cpp">void shift_solution(int &amp; x, int &amp; y, int a, int b, int cnt) {
+    x += cnt * b;
+    y -= cnt * a;
+}
+
+int find_all_solutions(int a, int b, int c, int minx, int maxx, int miny, int maxy) {
+    int x, y, g;
+    if (!find_any_solution(a, b, c, x, y, g))
+        return 0;
+    a /= g;
+    b /= g;
+
+    int sign_a = a &gt; 0 ? +1 : -1;
+    int sign_b = b &gt; 0 ? +1 : -1;
+
+    shift_solution(x, y, a, b, (minx - x) / b);
+    if (x &lt; minx)
+        shift_solution(x, y, a, b, sign_b);
+    if (x &gt; maxx)
+        return 0;
+    int lx1 = x;
+
+    shift_solution(x, y, a, b, (maxx - x) / b);
+    if (x &gt; maxx)
+        shift_solution(x, y, a, b, -sign_b);
+    int rx1 = x;
+
+    shift_solution(x, y, a, b, -(miny - y) / a);
+    if (y &lt; miny)
+        shift_solution(x, y, a, b, -sign_a);
+    if (y &gt; maxy)
+        return 0;
+    int lx2 = x;
+
+    shift_solution(x, y, a, b, -(maxy - y) / a);
+    if (y &gt; maxy)
+        shift_solution(x, y, a, b, sign_a);
+    int rx2 = x;
+
+    if (lx2 &gt; rx2)
+        swap(lx2, rx2);
+    int lx = max(lx1, lx2);
+    int rx = min(rx1, rx2);
+
+    if (lx &gt; rx)
+        return 0;
+    return (rx - lx) / abs(b) + 1;
+}</code></pre>
+<p>Once we have <span class="arithmatex">\(l_x\)</span> and <span class="arithmatex">\(r_x\)</span>, it is also simple to enumerate through all the solutions. Just need to iterate through <span class="arithmatex">\(x = l_x + k \cdot \frac{b}{g}\)</span> for all <span class="arithmatex">\(k \ge 0\)</span> until <span class="arithmatex">\(x = r_x\)</span>, and find the corresponding <span class="arithmatex">\(y\)</span> values using the equation <span class="arithmatex">\(a x + b y = c\)</span>.</p>
+<h2 id="find-the-solution-with-minimum-value-of-x-y">Find the solution with minimum value of <span class="arithmatex">\(x + y\)</span><a class="headerlink" href="#find-the-solution-with-minimum-value-of-x-y" title="Permanent link">&para;</a></h2>
+<p>Here, <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> also need to be given some restriction, otherwise, the answer may become negative infinity.</p>
+<p>The idea is similar to previous section: We find any solution of the Diophantine equation, and then shift the solution to satisfy some conditions.</p>
+<p>Finally, use the knowledge of the set of all solutions to find the minimum:</p>
+<div class="arithmatex">\[x' = x + k \cdot \frac{b}{g},\]</div>
+<div class="arithmatex">\[y' = y - k \cdot \frac{a}{g}.\]</div>
+<p>Note that <span class="arithmatex">\(x + y\)</span> change as follows:</p>
+<div class="arithmatex">\[x' + y' = x + y + k \cdot \left(\frac{b}{g} - \frac{a}{g}\right) = x + y + k \cdot \frac{b-a}{g}\]</div>
+<p>If <span class="arithmatex">\(a &lt; b\)</span>, we need to select smallest possible value of <span class="arithmatex">\(k\)</span>. If <span class="arithmatex">\(a &gt; b\)</span>, we need to select the largest possible value of <span class="arithmatex">\(k\)</span>. If <span class="arithmatex">\(a = b\)</span>, all solution will have the same sum <span class="arithmatex">\(x + y\)</span>.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/CEQU/">Spoj - Crucial Equation</a></li>
+<li><a href="http://codeforces.com/problemsets/acmsguru/problem/99999/106">SGU 106</a></li>
+<li><a href="http://codeforces.com/contest/633/problem/A">Codeforces - Ebony and Ivory</a></li>
+<li><a href="https://www.codechef.com/problems/COPR16G">Codechef - Get AC in one go</a></li>
+<li><a href="http://www.lightoj.com/volume_showproblem.php?problem=1306">LightOj - Solutions to an equation</a></li>
+<li><a href="https://atcoder.jp/contests/abc340/tasks/abc340_f">Atcoder - F - S = 1</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/linear-diophantine-equation.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

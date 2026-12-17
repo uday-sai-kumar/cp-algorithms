@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Knapsack Problem · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/dynamic_programming/knapsack.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/knapsack.html">0/1 and unbounded knapsack</a></li></ul></div><h1 id="knapsack-problem">Knapsack Problem<a class="headerlink" href="#knapsack-problem" title="Permanent link">&para;</a></h1>
+<p>Prerequisite knowledge: <a href="intro-to-dp.html">Introduction to Dynamic Programming</a></p>
+<h2 id="introduction">Introduction<a class="headerlink" href="#introduction" title="Permanent link">&para;</a></h2>
+<p>Consider the following example:</p>
+<h3 id="usaco07-dec-charm-bracelet"><a href="https://www.acmicpc.net/problem/6144">[USACO07 Dec] Charm Bracelet</a><a class="headerlink" href="#usaco07-dec-charm-bracelet" title="Permanent link">&para;</a></h3>
+<p>There are <span class="arithmatex">\(n\)</span> distinct items and a knapsack of capacity <span class="arithmatex">\(W\)</span>. Each item has 2 attributes, weight (<span class="arithmatex">\(w_{i}\)</span>) and value (<span class="arithmatex">\(v_{i}\)</span>). 
+You have to select a subset of items to put into the knapsack such that the total weight does not exceed the capacity <span class="arithmatex">\(W\)</span> and the total value is maximized.</p>
+<p>In the example above, each object has only two possible states (taken or not taken),
+corresponding to binary 0 and 1. Thus, this type of problem is called the "0-1 knapsack problem".</p>
+<h2 id="0-1-knapsack">0-1 Knapsack<a class="headerlink" href="#0-1-knapsack" title="Permanent link">&para;</a></h2>
+<h3 id="explanation">Explanation<a class="headerlink" href="#explanation" title="Permanent link">&para;</a></h3>
+<p>In the example above, the input to the problem is the following: the weight of the <span class="arithmatex">\(i^{th}\)</span> item <span class="arithmatex">\(w_{i}\)</span>, the value of the <span class="arithmatex">\(i^{th}\)</span> item <span class="arithmatex">\(v_{i}\)</span>, and the total capacity of the knapsack <span class="arithmatex">\(W\)</span>.</p>
+<p>Let <span class="arithmatex">\(f_{i, j}\)</span> be the dynamic programming state holding the maximum total value the knapsack can carry with capacity <span class="arithmatex">\(j\)</span>, when only the first <span class="arithmatex">\(i\)</span> items are considered.</p>
+<p>Assuming that all states of the first <span class="arithmatex">\(i-1\)</span> items have been processed, what are the options for the <span class="arithmatex">\(i^{th}\)</span> item?</p>
+<ul>
+<li>When it is not put into the knapsack, the remaining capacity remains unchanged, and the total value does not change. Therefore, the maximum value in this case is <span class="arithmatex">\(f_{i-1, j}\)</span></li>
+<li>When it is put into the knapsack, the remaining capacity decreases by <span class="arithmatex">\(w_{i}\)</span>, and the total value increases by <span class="arithmatex">\(v_{i}\)</span>,
+so the maximum value in this case is <span class="arithmatex">\(f_{i-1, j-w_i} + v_i\)</span></li>
+</ul>
+<p>From this we can derive the dp transition equation:</p>
+<div class="arithmatex">\[f_{i, j} = \max(f_{i-1, j}, f_{i-1, j-w_i} + v_i)\]</div>
+<p>Further, as <span class="arithmatex">\(f_{i}\)</span> is only dependent on <span class="arithmatex">\(f_{i-1}\)</span>, we can remove the first dimension. We obtain the transition rule</p>
+<div class="arithmatex">\[f_j \gets \max(f_j, f_{j-w_i}+v_i)\]</div>
+<p>that should be executed in the <strong>decreasing</strong> order of <span class="arithmatex">\(j\)</span> (so that <span class="arithmatex">\(f_{j-w_i}\)</span> implicitly corresponds to <span class="arithmatex">\(f_{i-1,j-w_i}\)</span> and not <span class="arithmatex">\(f_{i,j-w_i}\)</span>).</p>
+<p><strong>It is important to understand this transition rule, because most of the transitions for knapsack problems are derived in a similar way.</strong></p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>The algorithm described can be implemented in <span class="arithmatex">\(O(nW)\)</span> as:</p>
+<pre class="highlight"><code class="language-cpp">for (int i = 1; i &lt;= n; i++)
+  for (int j = W; j &gt;= w[i]; j--)
+    f[j] = max(f[j], f[j - w[i]] + v[i]);</code></pre>
+<p>Again, note the order of execution. It should be strictly followed to ensure the following invariant: Right before the pair <span class="arithmatex">\((i, j)\)</span> is processed, <span class="arithmatex">\(f_k\)</span> corresponds to <span class="arithmatex">\(f_{i,k}\)</span> for <span class="arithmatex">\(k &gt; j\)</span>, but to <span class="arithmatex">\(f_{i-1,k}\)</span> for <span class="arithmatex">\(k &lt; j\)</span>. This ensures that <span class="arithmatex">\(f_{j-w_i}\)</span> is taken from the <span class="arithmatex">\((i-1)\)</span>-th step, rather than from the <span class="arithmatex">\(i\)</span>-th one.</p>
+<h2 id="complete-knapsack">Complete Knapsack<a class="headerlink" href="#complete-knapsack" title="Permanent link">&para;</a></h2>
+<p>The complete knapsack model is similar to the 0-1 knapsack; the only difference from the 0-1 knapsack is that an item can be selected an unlimited number of times instead of only once.</p>
+<p>We can refer to the idea of 0-1 knapsack to define the state: <span class="arithmatex">\(f_{i, j}\)</span>, the maximum value the knapsack can obtain using the first <span class="arithmatex">\(i\)</span> items with maximum capacity <span class="arithmatex">\(j\)</span>.</p>
+<p>It should be noted that although the state definition is similar to that of a 0-1 knapsack, its transition rule is different from that of a 0-1 knapsack.</p>
+<h3 id="explanation_1">Explanation<a class="headerlink" href="#explanation_1" title="Permanent link">&para;</a></h3>
+<p>The trivial approach is, for the first <span class="arithmatex">\(i\)</span> items, to enumerate how many times each item is to be taken. This yields the following transition equation:</p>
+<div class="arithmatex">\[f_{i, j} = \max\limits_{k=0}^{\left\lfloor \frac{j}{w_i} \right\rfloor}(f_{i-1, j-k\cdot w_i} + k\cdot v_i)\]</div>
+<p>The algorithm described can be implemented in <span class="arithmatex">\(O(nW^2)\)</span> as:</p>
+<pre class="highlight"><code class="language-cpp">for (int i = 1; i &lt;= n; i++)
+  for (int j = 0; j &lt;= W; j++)
+    for (int k = 0; k * w[i] &lt;= j; k++)
+      f[i][j] = max(f[i][j], f[i-1][j - k * w[i]] + k * v[i]);</code></pre>
+<p>At the same time, it simplifies into a "flat" equation:</p>
+<div class="arithmatex">\[f_{i, j} = \max(f_{i-1, j},f_{i, j-w_i} + v_i)\]</div>
+<p>The reason this works is that <span class="arithmatex">\(f_{i, j-w_i}\)</span> has already been updated by <span class="arithmatex">\(f_{i, j-2\cdot w_i}\)</span> and so on.</p>
+<p>Similar to the 0-1 knapsack, we can remove the first dimension to optimize the space complexity. This gives us the same transition rule as the 0-1 knapsack.</p>
+<div class="arithmatex">\[f_j \gets \max(f_j, f_{j-w_i}+v_i)\]</div>
+<p>The rule is identical, but it must now be executed in the <strong>increasing</strong> order of <span class="arithmatex">\(j\)</span>, which is the only difference between the two problems in this form.
+Going upwards, <span class="arithmatex">\(f_{j-w_i}\)</span> has already been updated for item <span class="arithmatex">\(i\)</span>, so it corresponds to <span class="arithmatex">\(f_{i,j-w_i}\)</span> and the item may be taken again; going downwards it would still correspond to <span class="arithmatex">\(f_{i-1,j-w_i}\)</span> and each item could be taken at most once.</p>
+<h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
+<p>The algorithm described can be implemented in <span class="arithmatex">\(O(nW)\)</span> as:</p>
+<pre class="highlight"><code class="language-cpp">for (int i = 1; i &lt;= n; i++)
+  for (int j = w[i]; j &lt;= W; j++)
+    f[j] = max(f[j], f[j - w[i]] + v[i]);</code></pre>
+<p>Despite having the same transition rule, the code above is incorrect for 0-1 knapsack.</p>
+<p>Observing the code carefully, we see that for the currently processed item <span class="arithmatex">\(i\)</span> and the current state <span class="arithmatex">\(f_{i,j}\)</span>, 
+when <span class="arithmatex">\(j\geqslant w_{i}\)</span>, <span class="arithmatex">\(f_{i,j}\)</span> will be affected by <span class="arithmatex">\(f_{i,j-w_{i}}\)</span>. 
+This is equivalent to being able to put item <span class="arithmatex">\(i\)</span> into the backpack multiple times, which is consistent with the complete knapsack problem and not the 0-1 knapsack problem.</p>
+<h2 id="multiple-knapsack">Multiple Knapsack<a class="headerlink" href="#multiple-knapsack" title="Permanent link">&para;</a></h2>
+<p>Multiple knapsack is also a variant of the 0-1 knapsack. The main difference is that there are <span class="arithmatex">\(k_i\)</span> of each item instead of just <span class="arithmatex">\(1\)</span>.</p>
+<h3 id="explanation_2">Explanation<a class="headerlink" href="#explanation_2" title="Permanent link">&para;</a></h3>
+<p>A very simple idea is: "choose each item <span class="arithmatex">\(k_i\)</span> times" is equivalent to "<span class="arithmatex">\(k_i\)</span> of the same item is selected one by one". Thus converting it to a 0-1 knapsack model, which can be described by the transition function:</p>
+<div class="arithmatex">\[f_{i, j} = \max_{k=0}^{k_i}(f_{i-1,j-k\cdot w_i} + k\cdot v_i)\]</div>
+<p>The time complexity of this process is <span class="arithmatex">\(O(W\sum\limits_{i=1}^{n}k_i)\)</span></p>
+<h3 id="binary-grouping-optimization">Binary Grouping Optimization<a class="headerlink" href="#binary-grouping-optimization" title="Permanent link">&para;</a></h3>
+<p>We still consider converting the multiple knapsack model into a 0-1 knapsack model for optimization. The time complexity <span class="arithmatex">\(O(Wn)\)</span> can not be further optimized with the approach above, so we focus on the <span class="arithmatex">\(O(\sum k_i)\)</span> component.</p>
+<p>Let <span class="arithmatex">\(A_{i, j}\)</span> denote the <span class="arithmatex">\(j^{th}\)</span> item split from the <span class="arithmatex">\(i^{th}\)</span> item. In the trivial approach discussed above, <span class="arithmatex">\(A_{i, j}\)</span> represents the same item for all <span class="arithmatex">\(j \leq k_i\)</span>. The main reason for our low efficiency is that we are doing a lot of repetitive work. For example, consider selecting <span class="arithmatex">\(\{A_{i, 1},A_{i, 2}\}\)</span>, and selecting <span class="arithmatex">\(\{A_{i, 2}, A_{i, 3}\}\)</span>. These two situations are completely equivalent. Thus, optimizing the splitting method will greatly reduce the time complexity.</p>
+<p>The grouping is made more efficient by using binary grouping.</p>
+<p>Specifically, <span class="arithmatex">\(A_{i, j}\)</span> holds <span class="arithmatex">\(2^j\)</span> individual items (<span class="arithmatex">\(j\in[0,\lfloor \log_2(k_i+1)\rfloor-1]\)</span>).If <span class="arithmatex">\(k_i + 1\)</span> is not an integer power of <span class="arithmatex">\(2\)</span>, another bundle of size <span class="arithmatex">\(k_i-(2^{\lfloor \log_2(k_i+1)\rfloor}-1)\)</span> is used to make up for it.</p>
+<p>Through the above splitting method, it is possible to obtain any sum of <span class="arithmatex">\(\leq k_i\)</span> items by selecting a few <span class="arithmatex">\(A_{i, j}\)</span>'s. After splitting each item in the described way, it is sufficient to use the 0-1 knapsack method to solve the new formulation of the problem.</p>
+<p>This optimization gives us a time complexity of <span class="arithmatex">\(O(W\sum\limits_{i=1}^{n}\log k_i)\)</span>.</p>
+<h3 id="implementation_2">Implementation<a class="headerlink" href="#implementation_2" title="Permanent link">&para;</a></h3>
+<pre class="highlight"><code class="language-cpp">index = 0;
+for (int i = 1; i &lt;= n; i++) {
+  int c = 1, p, h, k;
+  cin &gt;&gt; p &gt;&gt; h &gt;&gt; k;
+  while (k &gt; c) {
+    k -= c;
+    list[++index].w = c * p;
+    list[index].v = c * h;
+    c *= 2;
+  }
+  list[++index].w = p * k;
+  list[index].v = h * k;
+}</code></pre>
+<h3 id="monotone-queue-optimization">Monotone Queue Optimization<a class="headerlink" href="#monotone-queue-optimization" title="Permanent link">&para;</a></h3>
+<p>In this optimization, we aim to convert the knapsack problem into a <a href="../data_structures/stack_queue_modification.html">maximum queue</a> one.</p>
+<p>For convenience of description, let <span class="arithmatex">\(g_{x, y} = f_{i, x \cdot w_i + y} ,\space g'_{x, y} = f_{i-1, x \cdot w_i + y}\)</span>. Then the transition rule can be written as:</p>
+<div class="arithmatex">\[g_{x, y} = \max_{k=0}^{k_i}(g'_{x-k, y} + v_i \cdot k)\]</div>
+<p>Further, let <span class="arithmatex">\(G_{x, y} = g'_{x, y} - v_i \cdot x\)</span>. Then the transition rule can be expressed as:</p>
+<div class="arithmatex">\[g_{x, y} \gets \max_{k=0}^{k_i}(G_{x-k, y}) + v_i \cdot x\]</div>
+<p>This transforms into a classic monotone queue optimization form. <span class="arithmatex">\(G_{x, y}\)</span> can be calculated in <span class="arithmatex">\(O(1)\)</span>, so for a fixed <span class="arithmatex">\(y\)</span>, we can calculate <span class="arithmatex">\(g_{x, y}\)</span> in <span class="arithmatex">\(O(\lfloor \frac{W}{w_i} \rfloor)\)</span> time.
+Therefore, the complexity of finding all <span class="arithmatex">\(g_{x, y}\)</span> is <span class="arithmatex">\(O(\lfloor \frac{W}{w_i} \rfloor) \times O(w_i) = O(W)\)</span>.
+In this way, the total complexity of the algorithm is reduced to <span class="arithmatex">\(O(nW)\)</span>. </p>
+<h2 id="mixed-knapsack">Mixed Knapsack<a class="headerlink" href="#mixed-knapsack" title="Permanent link">&para;</a></h2>
+<p>The mixed knapsack problem involves a combination of the three problems described above. That is, some items can only be taken once, some can be taken infinitely, and some can be taken at most <span class="arithmatex">\(k\)</span> times.</p>
+<p>The problem may seem daunting, but as long as you understand the core ideas of the previous knapsack problems and combine them together, you can do it. The pseudo code for the solution is as:</p>
+<pre class="highlight"><code class="language-cpp">for (each item) {
+  if (0-1 knapsack)
+    Apply 0-1 knapsack code;
+  else if (complete knapsack)
+    Apply the complete knapsack code;
+  else if (multiple knapsack)
+    Apply multiple knapsack code;
+}</code></pre>
+<h2 id="practise-problems">Practise Problems<a class="headerlink" href="#practise-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://atcoder.jp/contests/dp/tasks/dp_d">Atcoder: Knapsack-1</a></li>
+<li><a href="https://atcoder.jp/contests/dp/tasks/dp_e">Atcoder: Knapsack-2</a></li>
+<li><a href="https://leetcode.com/problems/target-sum">LeetCode - 494. Target Sum</a></li>
+<li><a href="https://leetcode.com/problems/partition-equal-subset-sum">LeetCode - 416. Partition Equal Subset Sum</a></li>
+<li><a href="https://leetcode.com/problems/ones-and-zeroes">LeetCode - 474. Ones and Zeroes</a></li>
+<li><a href="https://cses.fi/problemset/task/1159">CSES: Book Shop II</a></li>
+<li><a href="https://dmoj.ca/problem/knapsack">DMOJ: Knapsack-3</a></li>
+<li><a href="https://dmoj.ca/problem/knapsack4">DMOJ: Knapsack-4</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/dynamic_programming/knapsack.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

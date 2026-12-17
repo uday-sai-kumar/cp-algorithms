@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Tree painting · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/tree_painting.html">Original publication</a></div><h1 id="paint-the-edges-of-the-tree">Paint the edges of the tree<a class="headerlink" href="#paint-the-edges-of-the-tree" title="Permanent link">&para;</a></h1>
+<p>This is a fairly common task. Given a tree <span class="arithmatex">\(G\)</span> with <span class="arithmatex">\(N\)</span> vertices. There are two types of queries: the first one is to paint an edge, the second one is to query the number of colored edges between two vertices.</p>
+<p>Here we will describe a fairly simple solution (using a <a href="../data_structures/segment_tree.html">segment tree</a>) that will answer each query in <span class="arithmatex">\(O(\log N)\)</span> time.
+The preprocessing step will take <span class="arithmatex">\(O(N)\)</span> time.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>First, we need to find the <a href="lca.html">LCA</a> to reduce each query of the second kind <span class="arithmatex">\((i,j)\)</span> into two queries <span class="arithmatex">\((l,i)\)</span> and <span class="arithmatex">\((l,j)\)</span>, where <span class="arithmatex">\(l\)</span> is the LCA of <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>.
+The answer of the query <span class="arithmatex">\((i,j)\)</span> will be the sum of both subqueries.
+Both these queries have a special structure, the first vertex is an ancestor of the second one.
+For the rest of the article we will only talk about these special kind of queries.</p>
+<p>We will start by describing the <strong>preprocessing</strong> step.
+Run a depth-first search from the root of the tree and record the Euler tour of this depth-first search (each vertex is added to the list when the search visits it first and every time we return from one of its children).
+The same technique can be used in the LCA preprocessing.</p>
+<p>This list will contain each edge (in the sense that if <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> are the ends of the edge, then there will be a place in the list where <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> are neighbors in the list), and it appear exactly two times: in the forward direction (from <span class="arithmatex">\(i\)</span> to <span class="arithmatex">\(j\)</span>, where vertex <span class="arithmatex">\(i\)</span> is closer to the root than vertex <span class="arithmatex">\(j\)</span>) and in the opposite direction (from <span class="arithmatex">\(j\)</span> to <span class="arithmatex">\(i\)</span>).</p>
+<p>We will build two lists for these edges.
+The first one will store the color of all edges in the forward direction, and the second one the color of all edges in the opposite direction.
+We will use <span class="arithmatex">\(1\)</span> if the edge is colored, and <span class="arithmatex">\(0\)</span> otherwise.
+Over these two lists we will build each a segment tree (for sum with a single modification), let's call them <span class="arithmatex">\(T1\)</span> and <span class="arithmatex">\(T2\)</span>.</p>
+<p>Let us answer a query of the form <span class="arithmatex">\((i,j)\)</span>, where <span class="arithmatex">\(i\)</span> is the ancestor of <span class="arithmatex">\(j\)</span>.
+We need to determine how many edges are painted on the path between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>.
+Let's find <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> in the Euler tour for the first time, let it be the positions <span class="arithmatex">\(p\)</span> and <span class="arithmatex">\(q\)</span> (this can be done in <span class="arithmatex">\(O(1)\)</span> if we calculate these positions in advance during preprocessing).
+Then the <strong>answer</strong> to the query is the sum <span class="arithmatex">\(T1[p..q-1]\)</span> minus the sum <span class="arithmatex">\(T2[p..q-1]\)</span>.</p>
+<p><strong>Why?</strong>
+Consider the segment <span class="arithmatex">\([p;q]\)</span> in the Euler tour.
+It contains all edges of the path we need from <span class="arithmatex">\(i\)</span> to <span class="arithmatex">\(j\)</span> but also contains a set of edges that lie on other paths from <span class="arithmatex">\(i\)</span>.
+However there is one big difference between the edges we need and the rest of the edges: the edges we need will be listed only once in the forward direction, and all the other edges appear twice: once in the forward and once in the opposite direction.
+Hence, the difference <span class="arithmatex">\(T1[p..q-1] - T2[p..q-1]\)</span> will give us the correct answer (minus one is necessary because otherwise, we will capture an extra edge going out from vertex <span class="arithmatex">\(j\)</span>).
+The sum query in the segment tree is executed in <span class="arithmatex">\(O(\log N)\)</span>.</p>
+<p>Answering the <strong>first type of query</strong> (painting an edge) is even easier - we just need to update <span class="arithmatex">\(T1\)</span> and <span class="arithmatex">\(T2\)</span>, namely to perform a single update of the element that corresponds to our edge (finding the edge in the list, again, is possible in <span class="arithmatex">\(O(1)\)</span>, if you perform this search during preprocessing).
+A single modification in the segment tree is performed in <span class="arithmatex">\(O(\log N)\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here is the full implementation of the solution, including LCA computation:</p>
+<pre class="highlight"><code class="language-cpp">const int INF = 1000 * 1000 * 1000;
+
+typedef vector&lt;vector&lt;int&gt;&gt; graph;
+
+vector&lt;int&gt; dfs_list;
+vector&lt;int&gt; edges_list;
+vector&lt;int&gt; h;
+
+void dfs(int v, const graph&amp; g, const graph&amp; edge_ids, int cur_h = 1) {
+    h[v] = cur_h;
+    dfs_list.push_back(v);
+    for (size_t i = 0; i &lt; g[v].size(); ++i) {
+        if (h[g[v][i]] == -1) {
+            edges_list.push_back(edge_ids[v][i]);
+            dfs(g[v][i], g, edge_ids, cur_h + 1);
+            edges_list.push_back(edge_ids[v][i]);
+            dfs_list.push_back(v);
+        }
+    }
+}
+
+vector&lt;int&gt; lca_tree;
+vector&lt;int&gt; first;
+
+void lca_tree_build(int i, int l, int r) {
+    if (l == r) {
+        lca_tree[i] = dfs_list[l];
+    } else {
+        int m = (l + r) &gt;&gt; 1;
+        lca_tree_build(i + i, l, m);
+        lca_tree_build(i + i + 1, m + 1, r);
+        int lt = lca_tree[i + i], rt = lca_tree[i + i + 1];
+        lca_tree[i] = h[lt] &lt; h[rt] ? lt : rt;
+    }
+}
+
+void lca_prepare(int n) {
+    lca_tree.assign(dfs_list.size() * 8, -1);
+    lca_tree_build(1, 0, (int)dfs_list.size() - 1);
+
+    first.assign(n, -1);
+    for (int i = 0; i &lt; (int)dfs_list.size(); ++i) {
+        int v = dfs_list[i];
+        if (first[v] == -1)
+            first[v] = i;
+    }
+}
+
+int lca_tree_query(int i, int tl, int tr, int l, int r) {
+    if (tl == l &amp;&amp; tr == r)
+        return lca_tree[i];
+    int m = (tl + tr) &gt;&gt; 1;
+    if (r &lt;= m)
+        return lca_tree_query(i + i, tl, m, l, r);
+    if (l &gt; m)
+        return lca_tree_query(i + i + 1, m + 1, tr, l, r);
+    int lt = lca_tree_query(i + i, tl, m, l, m);
+    int rt = lca_tree_query(i + i + 1, m + 1, tr, m + 1, r);
+    return h[lt] &lt; h[rt] ? lt : rt;
+}
+
+int lca(int a, int b) {
+    if (first[a] &gt; first[b])
+        swap(a, b);
+    return lca_tree_query(1, 0, (int)dfs_list.size() - 1, first[a], first[b]);
+}
+
+vector&lt;int&gt; first1, first2;
+vector&lt;char&gt; edge_used;
+vector&lt;int&gt; tree1, tree2;
+
+void query_prepare(int n) {
+    first1.resize(n - 1, -1);
+    first2.resize(n - 1, -1);
+    for (int i = 0; i &lt; (int)edges_list.size(); ++i) {
+        int j = edges_list[i];
+        if (first1[j] == -1)
+            first1[j] = i;
+        else
+            first2[j] = i;
+    }
+
+    edge_used.resize(n - 1);
+    tree1.resize(edges_list.size() * 8);
+    tree2.resize(edges_list.size() * 8);
+}
+
+void sum_tree_update(vector&lt;int&gt;&amp; tree, int i, int l, int r, int j, int delta) {
+    tree[i] += delta;
+    if (l &lt; r) {
+        int m = (l + r) &gt;&gt; 1;
+        if (j &lt;= m)
+            sum_tree_update(tree, i + i, l, m, j, delta);
+        else
+            sum_tree_update(tree, i + i + 1, m + 1, r, j, delta);
+    }
+}
+
+int sum_tree_query(const vector&lt;int&gt;&amp; tree, int i, int tl, int tr, int l, int r) {
+    if (l &gt; r || tl &gt; tr)
+        return 0;
+    if (tl == l &amp;&amp; tr == r)
+        return tree[i];
+    int m = (tl + tr) &gt;&gt; 1;
+    if (r &lt;= m)
+        return sum_tree_query(tree, i + i, tl, m, l, r);
+    if (l &gt; m)
+        return sum_tree_query(tree, i + i + 1, m + 1, tr, l, r);
+    return sum_tree_query(tree, i + i, tl, m, l, m) +
+           sum_tree_query(tree, i + i + 1, m + 1, tr, m + 1, r);
+}
+
+int query(int v1, int v2) {
+    return sum_tree_query(tree1, 1, 0, (int)edges_list.size() - 1, first[v1], first[v2] - 1) -
+           sum_tree_query(tree2, 1, 0, (int)edges_list.size() - 1, first[v1], first[v2] - 1);
+}
+
+int main() {
+    // reading the graph
+    int n;
+    scanf("%d", &amp;n);
+    graph g(n), edge_ids(n);
+    for (int i = 0; i &lt; n - 1; ++i) {
+        int v1, v2;
+        scanf("%d%d", &amp;v1, &amp;v2);
+        --v1, --v2;
+        g[v1].push_back(v2);
+        g[v2].push_back(v1);
+        edge_ids[v1].push_back(i);
+        edge_ids[v2].push_back(i);
+    }
+
+    h.assign(n, -1);
+    dfs(0, g, edge_ids);
+    lca_prepare(n);
+    query_prepare(n);
+
+    for (;;) {
+        if () {
+            // request for painting edge x;
+            // if start = true, then the edge is painted, otherwise the painting
+            // is removed
+            edge_used[x] = start;
+            sum_tree_update(tree1, 1, 0, (int)edges_list.size() - 1, first1[x],
+                            start ? 1 : -1);
+            sum_tree_update(tree2, 1, 0, (int)edges_list.size() - 1, first2[x],
+                            start ? 1 : -1);
+        } else {
+            // query the number of colored edges on the path between v1 and v2
+            int l = lca(v1, v2);
+            int result = query(l, v1) + query(l, v2);
+            // result - the answer to the request
+        }
+    }
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/tree_painting.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

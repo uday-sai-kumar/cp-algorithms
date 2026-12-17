@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Maximum flow - Ford-Fulkerson and Edmonds-Karp · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/edmonds_karp.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-dinic.html">Dinic maximum flow and minimum cut</a></li></ul></div><h1 id="maximum-flow-ford-fulkerson-and-edmonds-karp">Maximum flow - Ford-Fulkerson and Edmonds-Karp<a class="headerlink" href="#maximum-flow-ford-fulkerson-and-edmonds-karp" title="Permanent link">&para;</a></h1>
+<p>The Edmonds-Karp algorithm is an implementation of the Ford-Fulkerson method for computing a maximum flow in a flow network.</p>
+<h2 id="flow-network">Flow network<a class="headerlink" href="#flow-network" title="Permanent link">&para;</a></h2>
+<p>First let's define what a <strong>flow network</strong>, a <strong>flow</strong>, and a <strong>maximum flow</strong> is.</p>
+<p>A <strong>network</strong> is a directed graph <span class="arithmatex">\(G\)</span> with vertices <span class="arithmatex">\(V\)</span> and edges <span class="arithmatex">\(E\)</span> combined with a function <span class="arithmatex">\(c\)</span>, which assigns each edge <span class="arithmatex">\(e \in E\)</span> a non-negative integer value, the <strong>capacity</strong> of <span class="arithmatex">\(e\)</span>.
+Such a network is called a <strong>flow network</strong>, if we additionally label two vertices, one as <strong>source</strong> and one as <strong>sink</strong>.</p>
+<p>A <strong>flow</strong> in a flow network is function <span class="arithmatex">\(f\)</span>, that again assigns each edge <span class="arithmatex">\(e\)</span> a non-negative integer value, namely the flow.
+The function has to fulfill the following two conditions:</p>
+<p>The flow of an edge cannot exceed the capacity.</p>
+<div class="arithmatex">\[f(e) \le c(e)\]</div>
+<p>And the sum of the incoming flow of a vertex <span class="arithmatex">\(u\)</span> has to be equal to the sum of the outgoing flow of <span class="arithmatex">\(u\)</span> except in the source and sink vertices.</p>
+<div class="arithmatex">\[\sum_{(v, u) \in E} f((v, u)) = \sum_{(u, v) \in E} f((u, v))\]</div>
+<p>The source vertex <span class="arithmatex">\(s\)</span> only has an outgoing flow, and the sink vertex <span class="arithmatex">\(t\)</span> has only incoming flow.</p>
+<p>It is easy to see that the following equation holds:</p>
+<div class="arithmatex">\[\sum_{(s, u) \in E} f((s, u)) = \sum_{(u, t) \in E} f((u, t))\]</div>
+<p>A good analogy for a flow network is the following visualization:
+We represent edges as water pipes, the capacity of an edge is the maximum amount of water that can flow through the pipe per second, and the flow of an edge is the amount of water that currently flows through the pipe per second.
+This motivates the first flow condition. There cannot flow more water through a pipe than its capacity.
+The vertices act as junctions, where water comes out of some pipes, and then, these vertices distribute the water in some way to other pipes.
+This also motivates the second flow condition.
+All the incoming water has to be distributed to the other pipes in each junction.
+It cannot magically disappear or appear.
+The source <span class="arithmatex">\(s\)</span> is origin of all the water, and the water can only drain in the sink <span class="arithmatex">\(t\)</span>.</p>
+<p>The following image shows a flow network.
+The first value of each edge represents the flow, which is initially 0, and the second value represents the capacity.</p>
+<div>
+  <img src="Flow1.png" alt="Flow network">
+</div>
+
+<p>The value of the flow of a network is the sum of all the flows that get produced in the source <span class="arithmatex">\(s\)</span>, or equivalently to the sum of all the flows that are consumed by the sink <span class="arithmatex">\(t\)</span>.
+A <strong>maximum flow</strong> is a flow with the maximum possible value.
+Finding this maximum flow of a flow network is the problem that we want to solve.</p>
+<p>In the visualization with water pipes, the problem can be formulated in the following way:
+how much water can we push through the pipes from the source to the sink?</p>
+<p>The following image shows the maximum flow in the flow network.</p>
+<div>
+  <img src="Flow9.png" alt="Maximum flow">
+</div>
+
+<h2 id="ford-fulkerson-method">Ford-Fulkerson method<a class="headerlink" href="#ford-fulkerson-method" title="Permanent link">&para;</a></h2>
+<p>Let's define one more thing.
+A <strong>residual capacity</strong> of a directed edge is the capacity minus the flow.
+It should be noted that if there is a flow along some directed edge <span class="arithmatex">\((u, v)\)</span>, then the reversed edge has capacity 0 and we can define the flow of it as <span class="arithmatex">\(f((v, u)) = -f((u, v))\)</span>.
+This also defines the residual capacity for all the reversed edges.
+We can create a <strong>residual network</strong> from all these edges, which is just a network with the same vertices and edges, but we use the residual capacities as capacities.</p>
+<p>The Ford-Fulkerson method works as follows.
+First, we set the flow of each edge to zero.
+Then we look for an <strong>augmenting path</strong> from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span>.
+An augmenting path is a simple path in the residual graph where residual capacity is positive for all the edges along that path.
+If such a path is found, then we can increase the flow along these edges.
+We keep on searching for augmenting paths and increasing the flow.
+Once an augmenting path doesn't exist anymore, the flow is maximum.</p>
+<p>Let us specify in more detail, what increasing the flow along an augmenting path means.
+Let <span class="arithmatex">\(C\)</span> be the smallest residual capacity of the edges in the path.
+Then we increase the flow in the following way:
+we update <span class="arithmatex">\(f((u, v)) ~\text{+=}~ C\)</span> and <span class="arithmatex">\(f((v, u)) ~\text{-=}~ C\)</span> for every edge <span class="arithmatex">\((u, v)\)</span> in the path.</p>
+<p>Here is an example to demonstrate the method.
+We use the same flow network as above.
+Initially we start with a flow of 0.</p>
+<div>
+  <img src="Flow1.png" alt="Flow network">
+</div>
+
+<p>We can find the path <span class="arithmatex">\(s - A - B - t\)</span> with the residual capacities 7, 5, and 8.
+Their minimum is 5, therefore we can increase the flow along this path by 5.
+This gives a flow of 5 for the network.</p>
+<div>
+  <img src="Flow2.png" alt="First path">
+  <img src="Flow3.png" alt="Network after first path">
+</div>
+
+<p>Again we look for an augmenting path, this time we find <span class="arithmatex">\(s - D - A - C - t\)</span> with the residual capacities 4, 3, 3, and 5.
+Therefore we can increase the flow by 3 and we get a flow of 8 for the network.</p>
+<div>
+  <img src="Flow4.png" alt="Second path">
+  <img src="Flow5.png" alt="Network after second path">
+</div>
+
+<p>This time we find the path <span class="arithmatex">\(s - D - C - B - t\)</span> with the residual capacities 1, 2, 3, and 3, and hence, we increase the flow by 1.</p>
+<div>
+  <img src="Flow6.png" alt="Third path">
+  <img src="Flow7.png" alt="Network after third path">
+</div>
+
+<p>This time we find the augmenting path <span class="arithmatex">\(s - A - D - C - t\)</span> with the residual capacities 2, 3, 1, and 2.
+We can increase the flow by 1.
+But this path is very interesting.
+It includes the reversed edge <span class="arithmatex">\((A, D)\)</span>.
+In the original flow network, we are not allowed to send any flow from <span class="arithmatex">\(A\)</span> to <span class="arithmatex">\(D\)</span>.
+But because we already have a flow of 3 from <span class="arithmatex">\(D\)</span> to <span class="arithmatex">\(A\)</span>, this is possible.
+The intuition of it is the following:
+Instead of sending a flow of 3 from <span class="arithmatex">\(D\)</span> to <span class="arithmatex">\(A\)</span>, we only send 2 and compensate this by sending an additional flow of 1 from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(A\)</span>, which allows us to send an additional flow of 1 along the path <span class="arithmatex">\(D - C - t\)</span>.</p>
+<div>
+  <img src="Flow8.png" alt="Fourth path">
+  <img src="Flow9.png" alt="Network after fourth path">
+</div>
+
+<p>Now, it is impossible to find an augmenting path between <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span>, therefore this flow of <span class="arithmatex">\(10\)</span> is the maximum possible.
+We have found the maximum flow.</p>
+<p>It should be noted, that the Ford-Fulkerson method doesn't specify a method of finding the augmenting path.
+Possible approaches are using <a href="depth-first-search.html">DFS</a> or <a href="breadth-first-search.html">BFS</a> which both work in <span class="arithmatex">\(O(E)\)</span>.
+If all the capacities of the network are integers, then for each augmenting path the flow of the network increases by at least 1 (for more details see <a href="#integral-theorem">Integral flow theorem</a>).
+Therefore, the complexity of Ford-Fulkerson is <span class="arithmatex">\(O(E F)\)</span>, where <span class="arithmatex">\(F\)</span> is the maximum flow of the network.
+In the case of rational capacities, the algorithm will also terminate, but the complexity is not bounded.
+In the case of irrational capacities, the algorithm might never terminate, and might not even converge to the maximum flow.</p>
+<h2 id="edmonds-karp-algorithm">Edmonds-Karp algorithm<a class="headerlink" href="#edmonds-karp-algorithm" title="Permanent link">&para;</a></h2>
+<p>Edmonds-Karp algorithm is just an implementation of the Ford-Fulkerson method that uses <a href="breadth-first-search.html">BFS</a> for finding augmenting paths.
+The algorithm was first published by Yefim Dinitz in 1970, and later independently published by Jack Edmonds and Richard Karp in 1972.</p>
+<p>The complexity can be given independently of the maximum flow.
+The algorithm runs in <span class="arithmatex">\(O(V E^2)\)</span> time, even for irrational capacities.
+The intuition is, that every time we find an augmenting path one of the edges becomes saturated, and the distance from the edge to <span class="arithmatex">\(s\)</span> will be longer if it appears later again in an augmenting path.
+The length of the simple paths is bounded by <span class="arithmatex">\(V\)</span>.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>The matrix <code>capacity</code> stores the capacity for every pair of vertices.
+<code>adj</code> is the adjacency list of the <strong>undirected graph</strong>, since we also have to use the reversed of directed edges when we are looking for augmenting paths.</p>
+<p>The function <code>maxflow</code> will return the value of the maximum flow.
+During the algorithm, the matrix <code>capacity</code> will actually store the residual capacity of the network.
+The value of the flow in each edge will actually not be stored, but it is easy to extend the implementation - by using an additional matrix - to also store the flow and return it.</p>
+<pre class="highlight"><code class="language-cpp">int n;
+vector&lt;vector&lt;int&gt;&gt; capacity;
+vector&lt;vector&lt;int&gt;&gt; adj;
+
+int bfs(int s, int t, vector&lt;int&gt;&amp; parent) {
+    fill(parent.begin(), parent.end(), -1);
+    parent[s] = -2;
+    queue&lt;pair&lt;int, int&gt;&gt; q;
+    q.push({s, INF});
+
+    while (!q.empty()) {
+        int cur = q.front().first;
+        int flow = q.front().second;
+        q.pop();
+
+        for (int next : adj[cur]) {
+            if (parent[next] == -1 &amp;&amp; capacity[cur][next]) {
+                parent[next] = cur;
+                int new_flow = min(flow, capacity[cur][next]);
+                if (next == t)
+                    return new_flow;
+                q.push({next, new_flow});
+            }
+        }
+    }
+
+    return 0;
+}
+
+int maxflow(int s, int t) {
+    int flow = 0;
+    vector&lt;int&gt; parent(n);
+    int new_flow;
+
+    while (new_flow = bfs(s, t, parent)) {
+        flow += new_flow;
+        int cur = t;
+        while (cur != s) {
+            int prev = parent[cur];
+            capacity[prev][cur] -= new_flow;
+            capacity[cur][prev] += new_flow;
+            cur = prev;
+        }
+    }
+
+    return flow;
+}</code></pre>
+<h2 id="integral-theorem">Integral flow theorem<a class="headerlink" href="#integral-theorem" title="Permanent link">&para;</a></h2>
+<p>The theorem says, that if every capacity in the network is an integer, then the size of the maximum flow is an integer, and there is a maximum flow such that the flow in each edge is an integer as well. In particular, Ford-Fulkerson method finds such a flow.</p>
+<h2 id="max-flow-min-cut-theorem">Max-flow min-cut theorem<a class="headerlink" href="#max-flow-min-cut-theorem" title="Permanent link">&para;</a></h2>
+<p>A <strong><span class="arithmatex">\(s\)</span>-<span class="arithmatex">\(t\)</span>-cut</strong> is a partition of the vertices of a flow network into two sets, such that a set includes the source <span class="arithmatex">\(s\)</span> and the other one includes the sink <span class="arithmatex">\(t\)</span>.
+The capacity of a <span class="arithmatex">\(s\)</span>-<span class="arithmatex">\(t\)</span>-cut is defined as the sum of capacities of the edges from the source side to the sink side.</p>
+<p>Obviously, we cannot send more flow from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span> than the capacity of any <span class="arithmatex">\(s\)</span>-<span class="arithmatex">\(t\)</span>-cut.
+Therefore, the maximum flow is bounded by the minimum cut capacity.</p>
+<p>The max-flow min-cut theorem goes even further.
+It says that the capacity of the maximum flow has to be equal to the capacity of the minimum cut.</p>
+<p>In the following image, you can see the minimum cut of the flow network we used earlier.
+It shows that the capacity of the cut <span class="arithmatex">\(\{s, A, D\}\)</span> and <span class="arithmatex">\(\{B, C, t\}\)</span> is <span class="arithmatex">\(5 + 3 + 2 = 10\)</span>, which is equal to the maximum flow that we found.
+Other cuts will have a bigger capacity, like the capacity between <span class="arithmatex">\(\{s, A\}\)</span> and <span class="arithmatex">\(\{B, C, D, t\}\)</span> is <span class="arithmatex">\(4 + 3 + 5 = 12\)</span>.</p>
+<div>
+  <img src="Cut.png" alt="Minimum cut">
+</div>
+
+<p>A minimum cut can be found after performing a maximum flow computation using the Ford-Fulkerson method.
+One possible minimum cut is the following:
+the set of all the vertices that can be reached from <span class="arithmatex">\(s\)</span> in the residual graph (using edges with positive residual capacity), and the set of all the other vertices.
+This partition can be easily found using <a href="depth-first-search.html">DFS</a> starting at <span class="arithmatex">\(s\)</span>.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/contest/498/problem/c">Codeforces - Array and Operations</a></li>
+<li><a href="https://codeforces.com/contest/1288/problem/f">Codeforces - Red-Blue Graph</a></li>
+<li><a href="https://cses.fi/problemset/task/1694">CSES - Download Speed</a></li>
+<li><a href="https://cses.fi/problemset/task/1695">CSES - Police Chase</a></li>
+<li><a href="https://cses.fi/problemset/task/1696">CSES - School Dance</a></li>
+<li><a href="https://cses.fi/problemset/task/1711">CSES - Distinct Routes</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/edmonds_karp.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

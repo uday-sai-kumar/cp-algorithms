@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Convex hull trick and Li Chao tree · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/convex_hull_trick.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/li-chao-tree.html">Li Chao tree on discrete coordinates</a></li></ul></div><h1 id="convex-hull-trick-and-li-chao-tree">Convex hull trick and Li Chao tree<a class="headerlink" href="#convex-hull-trick-and-li-chao-tree" title="Permanent link">&para;</a></h1>
+<p>Consider the following problem. There are <span class="arithmatex">\(n\)</span> cities. You want to travel from city <span class="arithmatex">\(1\)</span> to city <span class="arithmatex">\(n\)</span> by car. To do this you have to buy some gasoline. It is known that a liter of gasoline costs <span class="arithmatex">\(cost_k\)</span> in the <span class="arithmatex">\(k^{th}\)</span> city. Initially your fuel tank is empty and you spend one liter of gasoline per kilometer. Cities are located on the same line in ascending order with <span class="arithmatex">\(k^{th}\)</span> city having coordinate <span class="arithmatex">\(x_k\)</span>. Also you have to pay <span class="arithmatex">\(toll_k\)</span> to enter <span class="arithmatex">\(k^{th}\)</span> city. Your task is to make the trip with minimum possible cost. It's obvious that the solution can be calculated via dynamic programming:</p>
+<div class="arithmatex">\[dp_i = toll_i+\min\limits_{j&lt;i}(cost_j \cdot (x_i - x_j)+dp_j)\]</div>
+<p>Naive approach will give you <span class="arithmatex">\(O(n^2)\)</span> complexity which can be improved to <span class="arithmatex">\(O(n \log n)\)</span> or <span class="arithmatex">\(O(n \log [C \varepsilon^{-1}])\)</span> where <span class="arithmatex">\(C\)</span> is largest possible <span class="arithmatex">\(|x_i|\)</span> and <span class="arithmatex">\(\varepsilon\)</span> is precision with which <span class="arithmatex">\(x_i\)</span> is considered (<span class="arithmatex">\(\varepsilon = 1\)</span> for integers which is usually the case). To do this one should note that the problem can be reduced to adding linear functions <span class="arithmatex">\(k \cdot x + b\)</span> to the set and finding minimum value of the functions in some particular point <span class="arithmatex">\(x\)</span>. There are two main approaches one can use here.</p>
+<h2 id="convex-hull-trick">Convex hull trick<a class="headerlink" href="#convex-hull-trick" title="Permanent link">&para;</a></h2>
+<p>The idea of this approach is to maintain a lower convex hull of linear functions.
+Actually it would be a bit more convenient to consider them not as linear functions, but as points <span class="arithmatex">\((k;b)\)</span> on the plane such that we will have to find the point which has the least dot product with a given point <span class="arithmatex">\((x;1)\)</span>, that is, for this point <span class="arithmatex">\(kx+b\)</span> is minimized which is the same as initial problem.
+Such minimum will necessarily be on lower convex envelope of these points as can be seen below:</p>
+<p><div>
+  <img src="convex_hull_trick.png" alt="lower convex hull">
+</div></p>
+<p>One has to keep points on the convex hull and normal vectors of the hull's edges.
+When you have a <span class="arithmatex">\((x;1)\)</span> query you'll have to find the normal vector closest to it in terms of angles between them, then the optimum linear function will correspond to one of its endpoints.
+To see that, one should note that points having a constant dot product with <span class="arithmatex">\((x;1)\)</span> lie on a line which is orthogonal to <span class="arithmatex">\((x;1)\)</span>, so the optimum linear function will be the one in which tangent to convex hull which is collinear with normal to <span class="arithmatex">\((x;1)\)</span> touches the hull.
+This point is the one such that normals of edges lying to the left and to the right of it are headed in different sides of <span class="arithmatex">\((x;1)\)</span>.</p>
+<p>This approach is useful when queries of adding linear functions are monotone in terms of <span class="arithmatex">\(k\)</span> or if we work offline, i.e. we may firstly add all linear functions and answer queries afterwards.
+So we cannot solve the cities/gasoline problems using this way.
+That would require handling online queries.
+When it comes to deal with online queries however, things will go tough and one will have to use some kind of set data structure to implement a proper convex hull.
+Online approach will however not be considered in this article due to its hardness and because second approach (which is Li Chao tree) allows to solve the problem way more simply.
+Worth mentioning that one can still use this approach online without complications by square-root-decomposition.
+That is, rebuild convex hull from scratch each <span class="arithmatex">\(\sqrt n\)</span> new lines. </p>
+<p>To implement this approach one should begin with some geometric utility functions, here we suggest to use the C++ complex number type.</p>
+<pre class="highlight"><code class="language-cpp">typedef int ftype;
+typedef complex&lt;ftype&gt; point;
+#define x real
+#define y imag
+
+ftype dot(point a, point b) {
+    return (conj(a) * b).x();
+}
+
+ftype cross(point a, point b) {
+    return (conj(a) * b).y();
+}</code></pre>
+<p>Here we will assume that when linear functions are added, their <span class="arithmatex">\(k\)</span> only increases and we want to find minimum values.
+We will keep points in vector <span class="arithmatex">\(hull\)</span> and normal vectors in vector <span class="arithmatex">\(vecs\)</span>.
+When we add a new point, we have to look at the angle formed between last edge in convex hull and vector from last point in convex hull to new point.
+This angle has to be directed counter-clockwise, that is the dot product of the last normal vector in the hull (directed inside hull) and the vector from the last point to the new one has to be non-negative.
+As long as this isn't true, we should erase the last point in the convex hull alongside with the corresponding edge.</p>
+<p><pre class="highlight"><code class="language-cpp">vector&lt;point&gt; hull, vecs;
+
+void add_line(ftype k, ftype b) {
+    point nw = {k, b};
+    while(!vecs.empty() &amp;&amp; dot(vecs.back(), nw - hull.back()) &lt; 0) {
+        hull.pop_back();
+        vecs.pop_back();
+    }
+    if(!hull.empty()) {
+        vecs.push_back(1i * (nw - hull.back()));
+    }
+    hull.push_back(nw);
+}
+</code></pre>
+Now to get the minimum value in some point we will find the first normal vector in the convex hull that is directed counter-clockwise from <span class="arithmatex">\((x;1)\)</span>. The left endpoint of such edge will be the answer. To check if vector <span class="arithmatex">\(a\)</span> is not directed counter-clockwise of vector <span class="arithmatex">\(b\)</span>, we should check if their cross product <span class="arithmatex">\([a,b]\)</span> is positive.
+<pre class="highlight"><code class="language-cpp">int get(ftype x) {
+    point query = {x, 1};
+    auto it = lower_bound(vecs.begin(), vecs.end(), query, [](point a, point b) {
+        return cross(a, b) &gt; 0;
+    });
+    return dot(query, hull[it - vecs.begin()]);
+}</code></pre></p>
+<h2 id="li-chao-tree">Li Chao tree<a class="headerlink" href="#li-chao-tree" title="Permanent link">&para;</a></h2>
+<p>Assume you're given a set of functions such that each two can intersect at most once. Let's keep in each vertex of a segment tree some function in such way, that if we go from root to the leaf it will be guaranteed that one of the functions we met on the path will be the one giving the minimum value in that leaf. Let's see how to construct it.</p>
+<p>Assume we're in some vertex corresponding to half-segment <span class="arithmatex">\([l,r)\)</span> and the function <span class="arithmatex">\(f_{old}\)</span> is kept there and we add the function <span class="arithmatex">\(f_{new}\)</span>. Then the intersection point will be either in <span class="arithmatex">\([l;m)\)</span> or in <span class="arithmatex">\([m;r)\)</span> where <span class="arithmatex">\(m=\left\lfloor\tfrac{l+r}{2}\right\rfloor\)</span>. We can efficiently find that out by comparing the values of the functions in points <span class="arithmatex">\(l\)</span> and <span class="arithmatex">\(m\)</span>. If the dominating function changes, then it is in <span class="arithmatex">\([l;m)\)</span> otherwise it is in <span class="arithmatex">\([m;r)\)</span>. Now for the half of the segment with no intersection we will pick the lower function and write it in the current vertex. You can see that it will always be the one which is lower in point <span class="arithmatex">\(m\)</span>. After that we recursively go to the other half of the segment with the function which was the upper one. As you can see this will keep correctness on the first half of segment and in the other one correctness will be maintained during the recursive call. Thus we can add functions and check the minimum value in the point in <span class="arithmatex">\(O(\log [C\varepsilon^{-1}])\)</span>.</p>
+<p>Here is the illustration of what is going on in the vertex when we add new function:</p>
+<div>
+  <img src="li_chao_vertex.png" alt="Li Chao Tree vertex">
+</div>
+
+<p>Let's go to implementation now. Once again we will use complex numbers to keep linear functions.</p>
+<p><pre class="highlight"><code class="language-cpp">typedef long long ftype;
+typedef complex&lt;ftype&gt; point;
+#define x real
+#define y imag
+
+ftype dot(point a, point b) {
+    return (conj(a) * b).x();
+}
+
+ftype f(point a,  ftype x) {
+    return dot(a, {x, 1});
+}</code></pre>
+We will keep functions in the array <span class="arithmatex">\(line\)</span> and use binary indexing of the segment tree. If you want to use it on large numbers or doubles, you should use a dynamic segment tree. 
+The segment tree should be initialized with default values, e.g. with lines <span class="arithmatex">\(0x + \infty\)</span>.</p>
+<p><pre class="highlight"><code class="language-cpp">const int maxn = 2e5;
+
+point line[4 * maxn];
+
+void add_line(point nw, int v = 1, int l = 0, int r = maxn) {
+    int m = (l + r) / 2;
+    bool lef = f(nw, l) &lt; f(line[v], l);
+    bool mid = f(nw, m) &lt; f(line[v], m);
+    if(mid) {
+        swap(line[v], nw);
+    }
+    if(r - l == 1) {
+        return;
+    } else if(lef != mid) {
+        add_line(nw, 2 * v, l, m);
+    } else {
+        add_line(nw, 2 * v + 1, m, r);
+    }
+}</code></pre>
+Now to get the minimum in some point <span class="arithmatex">\(x\)</span> we simply choose the minimum value along the path to the point.
+<pre class="highlight"><code class="language-cpp">ftype get(int x, int v = 1, int l = 0, int r = maxn) {
+    int m = (l + r) / 2;
+    if(r - l == 1) {
+        return f(line[v], x);
+    } else if(x &lt; m) {
+        return min(f(line[v], x), get(x, 2 * v, l, m));
+    } else {
+        return min(f(line[v], x), get(x, 2 * v + 1, m, r));
+    }
+}</code></pre></p>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/gym/103536/problem/B">Codebreaker - TROUBLES</a> (simple application of Convex Hull Trick after a couple of observations)</li>
+<li><a href="https://csacademy.com/contest/archive/task/squared-ends">CS Academy - Squared Ends</a></li>
+<li><a href="http://codeforces.com/contest/932/problem/F">Codeforces - Escape Through Leaf</a></li>
+<li><a href="https://www.codechef.com/NOV17/problems/POLY">CodeChef - Polynomials</a></li>
+<li><a href="https://codeforces.com/problemset/problem/319/C">Codeforces - Kalila and Dimna in the Logging Industry</a></li>
+<li><a href="https://codeforces.com/problemset/problem/631/E">Codeforces - Product Sum</a></li>
+<li><a href="https://codeforces.com/problemset/problem/660/F">Codeforces - Bear and Bowling 4</a></li>
+<li><a href="https://dmoj.ca/problem/apio10p1">APIO 2010 - Commando</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/convex_hull_trick.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

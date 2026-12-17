@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Balanced bracket sequences · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/combinatorics/bracket_sequences.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/bracket_sequences.html">Balanced parenthesis sequences</a></li></ul></div><h1 id="balanced-bracket-sequences">Balanced bracket sequences<a class="headerlink" href="#balanced-bracket-sequences" title="Permanent link">&para;</a></h1>
+<p>A <strong>balanced bracket sequence</strong> is a string consisting of only brackets, such that this sequence, when inserted certain numbers and mathematical operations, gives a valid mathematical expression.
+Formally you can define balanced bracket sequence with:</p>
+<ul>
+<li><span class="arithmatex">\(e\)</span> (the empty string) is a balanced bracket sequence.</li>
+<li>if <span class="arithmatex">\(s\)</span> is a balanced bracket sequence, then so is <span class="arithmatex">\((s)\)</span>.</li>
+<li>if <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> are balanced bracket sequences, then so is <span class="arithmatex">\(s t\)</span>.</li>
+</ul>
+<p>For instance <span class="arithmatex">\((())()\)</span> is a balanced bracket sequence, but <span class="arithmatex">\(())(\)</span> is not.</p>
+<p>Of course you can define other bracket sequences also with multiple bracket types in a similar fashion.</p>
+<p>In this article we discuss some classic problems involving balanced bracket sequences (for simplicity we will only call them sequences): validation, number of sequences, finding the lexicographical next sequence, generating all sequences of a certain size, finding the index of sequence, and generating the <span class="arithmatex">\(k\)</span>-th sequences.
+We will also discuss two variations for the problems, the simpler version when only one type of brackets is allowed, and the harder case when there are multiple types.</p>
+<h2 id="balance-validation">Balance validation<a class="headerlink" href="#balance-validation" title="Permanent link">&para;</a></h2>
+<p>We want to check if a given string is balanced or not.</p>
+<p>At first suppose there is only one type of bracket.
+For this case there exists a very simple algorithm.
+Let <span class="arithmatex">\(\text{depth}\)</span> be the current number of open brackets.
+Initially <span class="arithmatex">\(\text{depth} = 0\)</span>.
+We iterate over all character of the string, if the current bracket character is an opening bracket, then we increment <span class="arithmatex">\(\text{depth}\)</span>, otherwise we decrement it.
+If at any time the variable <span class="arithmatex">\(\text{depth}\)</span> gets negative, or at the end it is different from <span class="arithmatex">\(0\)</span>, then the string is not a balanced sequence.
+Otherwise it is.</p>
+<p>If there are several bracket types involved, then the algorithm needs to be changed.
+Instead of a counter <span class="arithmatex">\(\text{depth}\)</span> we create a stack, in which we will store all opening brackets that we meet.
+If the current bracket character is an opening one, we put it onto the stack.
+If it is a closing one, then we check if the stack is non-empty, and if the top element of the stack is of the same type as the current closing bracket.
+If both conditions are fulfilled, then we remove the opening bracket from the stack.
+If at any time one of the conditions is not fulfilled, or at the end the stack is not empty, then the string is not balanced.
+Otherwise it is.</p>
+<h2 id="number-of-balanced-sequences">Number of balanced sequences<a class="headerlink" href="#number-of-balanced-sequences" title="Permanent link">&para;</a></h2>
+<h3 id="formula">Formula<a class="headerlink" href="#formula" title="Permanent link">&para;</a></h3>
+<p>The number of balanced bracket sequences with only one bracket type can be calculated using the <a href="catalan-numbers.html">Catalan numbers</a>.
+The number of balanced bracket sequences of length <span class="arithmatex">\(2n\)</span> (<span class="arithmatex">\(n\)</span> pairs of brackets) is:</p>
+<div class="arithmatex">\[\frac{1}{n+1} \binom{2n}{n}\]</div>
+<p>If we allow <span class="arithmatex">\(k\)</span> types of brackets, then each pair can be of any of the <span class="arithmatex">\(k\)</span> types (independently of the others), thus the number of balanced bracket sequences is:</p>
+<div class="arithmatex">\[\frac{1}{n+1} \binom{2n}{n} k^n\]</div>
+<h3 id="dynamic-programming">Dynamic programming<a class="headerlink" href="#dynamic-programming" title="Permanent link">&para;</a></h3>
+<p>On the other hand these numbers can be computed using <strong>dynamic programming</strong>.
+Let <span class="arithmatex">\(d[n]\)</span> be the number of regular bracket sequences with <span class="arithmatex">\(n\)</span> pairs of bracket.
+Note that in the first position there is always an opening bracket.
+And somewhere later is the corresponding closing bracket of the pair.
+It is clear that inside this pair there is a balanced bracket sequence, and similarly after this pair there is a balanced bracket sequence.
+So to compute <span class="arithmatex">\(d[n]\)</span>, we will look at how many balanced sequences of <span class="arithmatex">\(i\)</span> pairs of brackets are inside this first bracket pair, and how many balanced sequences with <span class="arithmatex">\(n-1-i\)</span> pairs are after this pair.
+Consequently the formula has the form:</p>
+<div class="arithmatex">\[d[n] = \sum_{i=0}^{n-1} d[i] \cdot d[n-1-i]\]</div>
+<p>The initial value for this recurrence is <span class="arithmatex">\(d[0] = 1\)</span>.</p>
+<h2 id="finding-the-lexicographical-next-balanced-sequence">Finding the lexicographical next balanced sequence<a class="headerlink" href="#finding-the-lexicographical-next-balanced-sequence" title="Permanent link">&para;</a></h2>
+<p>Here we only consider the case with one valid bracket type.</p>
+<p>Given a balanced sequence, we have to find the next (in lexicographical order) balanced sequence.</p>
+<p>It should be obvious, that we have to find the rightmost opening bracket, which we can replace by a closing bracket without violation the condition, that there are more closing brackets than opening brackets up to this position.
+After replacing this position, we can fill the remaining part of the string with the lexicographically minimal one: i.e. first with as much opening brackets as possible, and then fill up the remaining positions with closing brackets.
+In other words we try to leave a long as possible prefix unchanged, and the suffix gets replaced by the lexicographically minimal one.</p>
+<p>To find this position, we can iterate over the character from right to left, and maintain the balance <span class="arithmatex">\(\text{depth}\)</span> of open and closing brackets.
+When we meet an opening brackets, we will decrement <span class="arithmatex">\(\text{depth}\)</span>, and when we meet a closing bracket, we increase it.
+If we are at some point meet an opening bracket, and the balance after processing this symbol is positive, then we have found the rightmost position that we can change.
+We change the symbol, compute the number of opening and closing brackets that we have to add to the right side, and arrange them in the lexicographically minimal way.</p>
+<p>If we don't find a suitable position, then this sequence is already the maximal possible one, and there is no answer.</p>
+<pre class="highlight"><code class="language-cpp">bool next_balanced_sequence(string &amp; s) {
+    int n = s.size();
+    int depth = 0;
+    for (int i = n - 1; i &gt;= 0; i--) {
+        if (s[i] == '(')
+            depth--;
+        else
+            depth++;
+
+        if (s[i] == '(' &amp;&amp; depth &gt; 0) {
+            depth--;
+            int open = (n - i - 1 - depth) / 2;
+            int close = n - i - 1 - open;
+            string next = s.substr(0, i) + ')' + string(open, '(') + string(close, ')');
+            s.swap(next);
+            return true;
+        }
+    }
+    return false;
+}</code></pre>
+<p>This function computes in <span class="arithmatex">\(O(n)\)</span> time the next balanced bracket sequence, and returns false if there is no next one.</p>
+<h2 id="finding-all-balanced-sequences">Finding all balanced sequences<a class="headerlink" href="#finding-all-balanced-sequences" title="Permanent link">&para;</a></h2>
+<p>Sometimes it is required to find and output all balanced bracket sequences of a specific length <span class="arithmatex">\(n\)</span>.</p>
+<p>To generate then, we can start with the lexicographically smallest sequence <span class="arithmatex">\(((\dots(())\dots))\)</span>, and then continue to find the next lexicographically sequences with the algorithm described in the previous section.</p>
+<p>However, if the length of the sequence is not very long (e.g. <span class="arithmatex">\(n\)</span> smaller than <span class="arithmatex">\(12\)</span>), then we can also generate all permutations conveniently with the C++ STL function <code>next_permutation</code>, and check each one for balanceness.</p>
+<p>Also they can be generated using the ideas we used for counting all sequences with dynamic programming.
+We will discuss the ideas in the next two sections.</p>
+<h2 id="sequence-index">Sequence index<a class="headerlink" href="#sequence-index" title="Permanent link">&para;</a></h2>
+<p>Given a balanced bracket sequence with <span class="arithmatex">\(n\)</span> pairs of brackets.
+We have to find its index in the lexicographically ordered list of all balanced sequences with <span class="arithmatex">\(n\)</span> bracket pairs.</p>
+<p>Let's define an auxiliary array <span class="arithmatex">\(d[i][j]\)</span>, where <span class="arithmatex">\(i\)</span> is the length of the bracket sequence (semi-balanced, each closing bracket has a corresponding opening bracket, but not every opening bracket has necessarily a corresponding closing one), and <span class="arithmatex">\(j\)</span> is the current balance (difference between opening and closing brackets).
+<span class="arithmatex">\(d[i][j]\)</span> is the number of such sequences that fit the parameters.
+We will calculate these numbers with only one bracket type.</p>
+<p>For the start value <span class="arithmatex">\(i = 0\)</span> the answer is obvious: <span class="arithmatex">\(d[0][0] = 1\)</span>, and <span class="arithmatex">\(d[0][j] = 0\)</span> for <span class="arithmatex">\(j &gt; 0\)</span>.
+Now let <span class="arithmatex">\(i &gt; 0\)</span>, and we look at the last character in the sequence.
+If the last character was an opening bracket <span class="arithmatex">\((\)</span>, then the state before was <span class="arithmatex">\((i-1, j-1)\)</span>, if it was a closing bracket <span class="arithmatex">\()\)</span>, then the previous state was <span class="arithmatex">\((i-1, j+1)\)</span>.
+Thus we obtain the recursion formula:</p>
+<div class="arithmatex">\[d[i][j] = d[i-1][j-1] + d[i-1][j+1]\]</div>
+<p><span class="arithmatex">\(d[i][j] = 0\)</span> holds obviously for negative <span class="arithmatex">\(j\)</span>.
+Thus we can compute this array in <span class="arithmatex">\(O(n^2)\)</span>.</p>
+<p>Now let us generate the index for a given sequence.</p>
+<p>First let there be only one type of brackets.
+We will use the counter <span class="arithmatex">\(\text{depth}\)</span> which tells us how nested we currently are, and iterate over the characters of the sequence.
+If the current character <span class="arithmatex">\(s[i]\)</span> is equal to <span class="arithmatex">\((\)</span>, then we increment <span class="arithmatex">\(\text{depth}\)</span>.
+If the current character <span class="arithmatex">\(s[i]\)</span> is equal to <span class="arithmatex">\()\)</span>, then we must add <span class="arithmatex">\(d[2n-i-1][\text{depth}+1]\)</span> to the answer, taking all possible endings starting with a <span class="arithmatex">\((\)</span> into account (which are lexicographically smaller sequences), and then decrement <span class="arithmatex">\(\text{depth}\)</span>.</p>
+<p>New let there be <span class="arithmatex">\(k\)</span> different bracket types.</p>
+<p>Thus, when we look at the current character <span class="arithmatex">\(s[i]\)</span> before recomputing <span class="arithmatex">\(\text{depth}\)</span>, we have to go through all bracket types that are smaller than the current character, and try to place this bracket into the current position (obtaining a new balance <span class="arithmatex">\(\text{ndepth} = \text{depth} \pm 1\)</span>), and add the number of ways to finish the sequence (length <span class="arithmatex">\(2n-i-1\)</span>, balance <span class="arithmatex">\(ndepth\)</span>) to the answer:</p>
+<div class="arithmatex">\[d[2n - i - 1][\text{ndepth}] \cdot k^{\frac{2n - i - 1 - ndepth}{2}}\]</div>
+<p>This formula can be derived as follows:
+First we "forget" that there are multiple bracket types, and just take the answer <span class="arithmatex">\(d[2n - i - 1][\text{ndepth}]\)</span>.
+Now we consider how the answer will change if we have <span class="arithmatex">\(k\)</span> types of brackets.
+We have <span class="arithmatex">\(2n - i - 1\)</span> undefined positions, of which <span class="arithmatex">\(\text{ndepth}\)</span> are already predetermined because of the opening brackets.
+But all the other brackets (<span class="arithmatex">\((2n - i - 1 - \text{ndepth})/2\)</span> pairs) can be of any type, therefore we multiply the number by such a power of <span class="arithmatex">\(k\)</span>.</p>
+<h2 id="finding-the-k-th-sequence">Finding the <span class="arithmatex">\(k\)</span>-th sequence<a class="headerlink" href="#finding-the-k-th-sequence" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(n\)</span> be the number of bracket pairs in the sequence.
+We have to find the <span class="arithmatex">\(k\)</span>-th balanced sequence in lexicographically sorted list of all balanced sequences for a given <span class="arithmatex">\(k\)</span>.</p>
+<p>As in the previous section we compute the auxiliary array <span class="arithmatex">\(d[i][j]\)</span>, the number of semi-balanced bracket sequences of length <span class="arithmatex">\(i\)</span> with balance <span class="arithmatex">\(j\)</span>.</p>
+<p>First, we start with only one bracket type.</p>
+<p>We will iterate over the characters in the string we want to generate.
+As in the previous problem we store a counter <span class="arithmatex">\(\text{depth}\)</span>, the current nesting depth.
+At each position, we have to decide whether to place an opening or a closing bracket. To place an opening bracket, <span class="arithmatex">\(d[2n - i - 1][\text{depth}+1] \ge k\)</span> must be true.
+If so, we increment the counter <span class="arithmatex">\(\text{depth}\)</span>, and move on to the next character.
+Otherwise, we decrement <span class="arithmatex">\(k\)</span> by <span class="arithmatex">\(d[2n - i - 1][\text{depth}+1]\)</span>, place a closing bracket, and move on.</p>
+<pre class="highlight"><code class="language-cpp">string kth_balanced(int n, int k) {
+    vector&lt;vector&lt;int&gt;&gt; d(2*n+1, vector&lt;int&gt;(n+1, 0));
+    d[0][0] = 1;
+    for (int i = 1; i &lt;= 2*n; i++) {
+        d[i][0] = d[i-1][1];
+        for (int j = 1; j &lt; n; j++)
+            d[i][j] = d[i-1][j-1] + d[i-1][j+1];
+        d[i][n] = d[i-1][n-1];
+    }
+
+    string ans;
+    int depth = 0;
+    for (int i = 0; i &lt; 2*n; i++) {
+        if (depth + 1 &lt;= n &amp;&amp; d[2*n-i-1][depth+1] &gt;= k) {
+            ans += '(';
+            depth++;
+        } else {
+            ans += ')';
+            if (depth + 1 &lt;= n)
+                k -= d[2*n-i-1][depth+1];
+            depth--;
+        }
+    }
+    return ans;
+}</code></pre>
+<p>Now let there be <span class="arithmatex">\(k\)</span> types of brackets.
+The solution will only differ slightly in that we have to multiply the value <span class="arithmatex">\(d[2n-i-1][\text{ndepth}]\)</span> by <span class="arithmatex">\(k^{(2n-i-1-\text{ndepth})/2}\)</span> and take into account that there can be different bracket types for the next character.</p>
+<p>Here is an implementation using two types of brackets: round and square:</p>
+<pre class="highlight"><code class="language-cpp">string kth_balanced2(int n, int k) {
+    vector&lt;vector&lt;int&gt;&gt; d(2*n+1, vector&lt;int&gt;(n+1, 0));
+    d[0][0] = 1;
+    for (int i = 1; i &lt;= 2*n; i++) {
+        d[i][0] = d[i-1][1];
+        for (int j = 1; j &lt; n; j++)
+            d[i][j] = d[i-1][j-1] + d[i-1][j+1];
+        d[i][n] = d[i-1][n-1];
+    }
+
+    string ans;
+    int shift, depth = 0;
+
+    stack&lt;char&gt; st;
+    for (int i = 0; i &lt; 2*n; i++) {
+
+        // '('
+        shift = ((2*n-i-1-depth-1) / 2);
+        if (shift &gt;= 0 &amp;&amp; depth + 1 &lt;= n) {
+            int cnt = d[2*n-i-1][depth+1] &lt;&lt; shift;
+            if (cnt &gt;= k) {
+                ans += '(';
+                st.push('(');
+                depth++;
+                continue;
+            }
+            k -= cnt;
+        }
+
+        // ')'
+        shift = ((2*n-i-1-depth+1) / 2);
+        if (shift &gt;= 0 &amp;&amp; depth &amp;&amp; st.top() == '(') {
+            int cnt = d[2*n-i-1][depth-1] &lt;&lt; shift;
+            if (cnt &gt;= k) {
+                ans += ')';
+                st.pop();
+                depth--;
+                continue;
+            }
+            k -= cnt;
+        }
+
+        // '['
+        shift = ((2*n-i-1-depth-1) / 2);
+        if (shift &gt;= 0 &amp;&amp; depth + 1 &lt;= n) {
+            int cnt = d[2*n-i-1][depth+1] &lt;&lt; shift;
+            if (cnt &gt;= k) {
+                ans += '[';
+                st.push('[');
+                depth++;
+                continue;
+            }
+            k -= cnt;
+        }
+
+        // ']'
+        ans += ']';
+        st.pop();
+        depth--;
+    }
+    return ans;
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/combinatorics/bracket_sequences.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

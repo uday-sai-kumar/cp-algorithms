@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Convex hull, containment, and area · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#geometry">Geometry</a></p>
+<h1>Convex hull, containment, and area</h1><p>Build a monotone-chain hull, search a fan of triangles, and compute shoelace area and lattice counts.</p>
+<dl><dt>Input and behavior</dt><dd>Hull input can contain duplicates or be collinear. Containment takes a counterclockwise convex hull with no redundant collinear vertices and includes its boundary. Lattice counts require a simple, nondegenerate integer polygon. Signed double-area is positive in counterclockwise order. C++ intermediates must fit signed 64 bits.</dd>
+<dt>Complexity</dt><dd>Hull O(n log n) time and O(n) space. Containment O(log n) time. Area and lattice counts scan the edges once. Each lattice edge also takes one gcd.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/polygons.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "points.hpp"
+#include &lt;algorithm&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstdlib&gt;
+#include &lt;numeric&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+inline std::int64_t polygon_twice_area(const std::vector&lt;Point&gt;&amp; vertices) {
+    std::int64_t area = 0;
+    for (std::size_t i = 0; i &lt; vertices.size(); ++i) {
+        area += cross(vertices[i], vertices[(i + 1) % vertices.size()]);
+    }
+    return area;
+}
+
+inline std::vector&lt;Point&gt; convex_hull(std::vector&lt;Point&gt; points) {
+    std::ranges::sort(points);
+    points.erase(std::ranges::unique(points).begin(), points.end());
+    if (points.size() &lt; 2) return points;
+    const auto chain = [](auto begin, auto end) {
+        std::vector&lt;Point&gt; result;
+        for (auto it = begin; it != end; ++it) {
+            while (result.size() &gt; 1 &amp;&amp; turn(result[result.size() - 2], result.back(), *it) &lt;= 0) {
+                result.pop_back();
+            }
+            result.push_back(*it);
+        }
+        result.pop_back();  // The opposite chain starts with this endpoint.
+        return result;
+    };
+    auto lower = chain(points.begin(), points.end());
+    auto upper = chain(points.rbegin(), points.rend());
+    lower.insert(lower.end(), upper.begin(), upper.end());
+    return lower;
+}
+
+inline bool convex_contains(const std::vector&lt;Point&gt;&amp; hull, Point p) {
+    if (hull.empty()) return false;
+    if (hull.size() == 1) return p == hull.front();
+    if (hull.size() == 2) return on_segment(hull[0], hull[1], p);
+    auto first = turn(hull[0], hull[1], p);
+    auto last = turn(hull[0], hull.back(), p);
+    if (first &lt; 0 || last &gt; 0) return false;
+    if (first == 0) return on_segment(hull[0], hull[1], p);
+    if (last == 0) return on_segment(hull[0], hull.back(), p);
+    std::size_t left = 1, right = hull.size() - 1;
+    while (right - left &gt; 1) {
+        auto mid = left + (right - left) / 2;
+        if (turn(hull[0], hull[mid], p) &gt;= 0) left = mid;
+        else right = mid;
+    }
+    return turn(hull[left], hull[right], p) &gt;= 0;
+}
+
+struct LatticeCount { std::int64_t interior, boundary; };
+
+inline LatticeCount lattice_points(const std::vector&lt;Point&gt;&amp; polygon) {
+    if (polygon.size() &lt; 3) throw std::invalid_argument("need a simple lattice polygon");
+    std::int64_t boundary = 0;
+    for (std::size_t i = 0; i &lt; polygon.size(); ++i) {
+        auto edge = polygon[(i + 1) % polygon.size()] - polygon[i];
+        boundary += std::gcd(edge.x, edge.y);
+    }
+    auto area = std::abs(polygon_twice_area(polygon));
+    auto interior_twice = area - boundary + 2;
+    return {interior_twice / 2, boundary};
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/polygons.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Monotone-chain hull, logarithmic containment, and lattice counts."""
+
+from collections.abc import Iterable, Sequence
+from math import gcd
+
+from .points import Point, cross, difference, on_segment, turn
+
+
+def polygon_twice_area(vertices: Sequence[Point]) -&gt; int:
+    return sum(cross(p, vertices[(i + 1) % len(vertices)])
+               for i, p in enumerate(vertices))
+
+
+def convex_hull(points: Iterable[Point]) -&gt; list[Point]:
+    ordered = sorted(set(points))
+    if len(ordered) &lt; 2:
+        return ordered
+
+    def chain(sequence: Iterable[Point]) -&gt; list[Point]:
+        result = []
+        for point in sequence:
+            while len(result) &gt; 1 and turn(result[-2], result[-1], point) &lt;= 0:
+                result.pop()
+            result.append(point)
+        return result[:-1]
+
+    return chain(ordered) + chain(reversed(ordered))
+
+
+def convex_contains(hull: Sequence[Point], p: Point) -&gt; bool:
+    if not hull:
+        return False
+    if len(hull) == 1:
+        return p == hull[0]
+    if len(hull) == 2:
+        return on_segment(*hull, p)
+    first = turn(hull[0], hull[1], p)
+    last = turn(hull[0], hull[-1], p)
+    if first &lt; 0 or last &gt; 0:
+        return False
+    if first == 0:
+        return on_segment(hull[0], hull[1], p)
+    if last == 0:
+        return on_segment(hull[0], hull[-1], p)
+    left, right = 1, len(hull) - 1
+    while right - left &gt; 1:
+        middle = (left + right) // 2
+        if turn(hull[0], hull[middle], p) &gt;= 0:
+            left = middle
+        else:
+            right = middle
+    return turn(hull[left], hull[right], p) &gt;= 0
+
+
+def lattice_points(polygon: Sequence[Point]) -&gt; tuple[int, int]:
+    """Return (interior, boundary) for a simple lattice polygon."""
+    if len(polygon) &lt; 3:
+        raise ValueError("need a simple lattice polygon")
+    edges = (difference(polygon[(i + 1) % len(polygon)], p)
+             for i, p in enumerate(polygon))
+    boundary = sum(gcd(edge.x, edge.y) for edge in edges)
+    return (abs(polygon_twice_area(polygon)) - boundary + 2) // 2, boundary
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/convex-hull.html">Convex hull construction</a></li><li><a href="../reference/geometry/point-in-convex-polygon.html">Check if points belong to the convex polygon in O(log N)</a></li><li><a href="../reference/geometry/area-of-simple-polygon.html">Area of simple polygon</a></li><li><a href="../reference/geometry/picks-theorem.html">Pick&#x27;s Theorem - area of lattice polygons</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

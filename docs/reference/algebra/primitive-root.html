@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Primitive Root · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/primitive-root.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/prime_field_roots.html">Primitive roots and discrete roots</a></li></ul></div><h1 id="primitive-root">Primitive Root<a class="headerlink" href="#primitive-root" title="Permanent link">&para;</a></h1>
+<h2 id="definition">Definition<a class="headerlink" href="#definition" title="Permanent link">&para;</a></h2>
+<p>In modular arithmetic, a number <span class="arithmatex">\(g\)</span> is called a <code>primitive root modulo n</code> if every number coprime to <span class="arithmatex">\(n\)</span> is congruent to a power of <span class="arithmatex">\(g\)</span> modulo <span class="arithmatex">\(n\)</span>. Mathematically, <span class="arithmatex">\(g\)</span> is a <code>primitive root modulo n</code> if and only if for any integer <span class="arithmatex">\(a\)</span> such that <span class="arithmatex">\(\gcd(a, n) = 1\)</span>, there exists an integer <span class="arithmatex">\(k\)</span> such that:</p>
+<p><span class="arithmatex">\(g^k \equiv a \pmod n\)</span>.</p>
+<p><span class="arithmatex">\(k\)</span> is then called the <code>index</code> or <code>discrete logarithm</code> of <span class="arithmatex">\(a\)</span> to the base <span class="arithmatex">\(g\)</span> modulo <span class="arithmatex">\(n\)</span>. <span class="arithmatex">\(g\)</span> is also called the <code>generator</code> of the multiplicative group of integers modulo <span class="arithmatex">\(n\)</span>.</p>
+<p>In particular, for the case where <span class="arithmatex">\(n\)</span> is a prime, the powers of primitive root runs through all numbers from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(n-1\)</span>.</p>
+<h2 id="existence">Existence<a class="headerlink" href="#existence" title="Permanent link">&para;</a></h2>
+<p>Primitive root modulo <span class="arithmatex">\(n\)</span> exists if and only if:</p>
+<ul>
+<li><span class="arithmatex">\(n\)</span> is 1, 2, 4, or</li>
+<li><span class="arithmatex">\(n\)</span> is power of an odd prime number <span class="arithmatex">\((n = p^k)\)</span>, or</li>
+<li><span class="arithmatex">\(n\)</span> is twice power of an odd prime number <span class="arithmatex">\((n = 2 \cdot p^k)\)</span>.</li>
+</ul>
+<p>This theorem was proved by Gauss in 1801.</p>
+<h2 id="relation-with-the-euler-function">Relation with the Euler function<a class="headerlink" href="#relation-with-the-euler-function" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(g\)</span> be a primitive root modulo <span class="arithmatex">\(n\)</span>. Then we can show that the smallest number <span class="arithmatex">\(k\)</span> for which <span class="arithmatex">\(g^k \equiv 1 \pmod n\)</span> is equal <span class="arithmatex">\(\phi (n)\)</span>. Moreover, the reverse is also true, and this fact will be used in this article to find a primitive root.</p>
+<p>Furthermore, the number of primitive roots modulo <span class="arithmatex">\(n\)</span>, if there are any, is equal to <span class="arithmatex">\(\phi (\phi (n) )\)</span>.</p>
+<h2 id="algorithm-for-finding-a-primitive-root">Algorithm for finding a primitive root<a class="headerlink" href="#algorithm-for-finding-a-primitive-root" title="Permanent link">&para;</a></h2>
+<p>A naive algorithm is to consider all numbers in range <span class="arithmatex">\([1, n-1]\)</span>. And then check if each one is a primitive root, by calculating all its power to see if they are all different. This algorithm has complexity <span class="arithmatex">\(O(g \cdot n)\)</span>, which would be too slow. In this section, we propose a faster algorithm using several well-known theorems.</p>
+<p>From previous section, we know that if the smallest number <span class="arithmatex">\(k\)</span> for which <span class="arithmatex">\(g^k \equiv 1 \pmod n\)</span> is <span class="arithmatex">\(\phi (n)\)</span>, then <span class="arithmatex">\(g\)</span> is a primitive root. Since for any number <span class="arithmatex">\(a\)</span> relative prime to <span class="arithmatex">\(n\)</span>, we know from Euler's theorem that <span class="arithmatex">\(a ^ { \phi (n) } \equiv 1 \pmod n\)</span>, then to check if <span class="arithmatex">\(g\)</span> is primitive root, it is enough to check that for all <span class="arithmatex">\(d\)</span> less than <span class="arithmatex">\(\phi (n)\)</span>, <span class="arithmatex">\(g^d \not \equiv 1 \pmod n\)</span>. However, this algorithm is still too slow.</p>
+<p>From Lagrange's theorem, we know that the index of 1 of any number modulo <span class="arithmatex">\(n\)</span> must be a divisor of <span class="arithmatex">\(\phi (n)\)</span>. Thus, it is sufficient to verify for all proper divisor <span class="arithmatex">\(d \mid \phi (n)\)</span> that <span class="arithmatex">\(g^d \not \equiv 1 \pmod n\)</span>. This is already a much faster algorithm, but we can still do better.</p>
+<p>Factorize <span class="arithmatex">\(\phi (n) = p_1 ^ {a_1} \cdots p_s ^ {a_s}\)</span>. We prove that in the previous algorithm, it is sufficient to consider only the values of <span class="arithmatex">\(d\)</span> which have the form <span class="arithmatex">\(\frac { \phi (n) } {p_j}\)</span>. Indeed, let <span class="arithmatex">\(d\)</span> be any proper divisor of <span class="arithmatex">\(\phi (n)\)</span>. Then, obviously, there exists such <span class="arithmatex">\(j\)</span> that <span class="arithmatex">\(d \mid \frac { \phi (n) } {p_j}\)</span>, i.e. <span class="arithmatex">\(d \cdot k = \frac { \phi (n) } {p_j}\)</span>. However, if <span class="arithmatex">\(g^d \equiv 1 \pmod n\)</span>, we would get:</p>
+<p><span class="arithmatex">\(g ^ { \frac { \phi (n)} {p_j} } \equiv g ^ {d \cdot k} \equiv (g^d) ^k \equiv 1^k \equiv 1 \pmod n\)</span>.</p>
+<p>i.e. among the numbers of the form <span class="arithmatex">\(\frac {\phi (n)} {p_i}\)</span>, there would be at least one such that the conditions were not met.</p>
+<p>Now we have a complete algorithm for finding the primitive root:</p>
+<ul>
+<li>First, find <span class="arithmatex">\(\phi (n)\)</span> and factorize it.</li>
+<li>
+<p>Then iterate through all numbers <span class="arithmatex">\(g \in [1, n]\)</span>, and for each number, to check if it is primitive root, we do the following:</p>
+<ul>
+<li>Calculate all <span class="arithmatex">\(g ^ { \frac {\phi (n)} {p_i}} \pmod n\)</span>.</li>
+<li>If all the calculated values are different from <span class="arithmatex">\(1\)</span>, then <span class="arithmatex">\(g\)</span> is a primitive root.</li>
+</ul>
+<p>Running time of this algorithm is <span class="arithmatex">\(O(Ans \cdot \log \phi (n) \cdot \log n)\)</span> (assume that <span class="arithmatex">\(\phi (n)\)</span> has <span class="arithmatex">\(\log \phi (n)\)</span> divisors).</p>
+</li>
+</ul>
+<p>Shoup (1990, 1992) proved, assuming the <a href="http://en.wikipedia.org/wiki/Generalized_Riemann_hypothesis">generalized Riemann hypothesis</a>, that <span class="arithmatex">\(g\)</span> is <span class="arithmatex">\(O(\log^6 p)\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The following code assumes that the modulo <code>p</code> is a prime number. To make it works for any value of <code>p</code>, we must add calculation of <span class="arithmatex">\(\phi (p)\)</span>. </p>
+<pre class="highlight"><code class="language-cpp">int powmod (int a, int b, int p) {
+    int res = 1;
+    while (b)
+        if (b &amp; 1)
+            res = int (res * 1ll * a % p),  --b;
+        else
+            a = int (a * 1ll * a % p),  b &gt;&gt;= 1;
+    return res;
+}
+
+int generator (int p) {
+    vector&lt;int&gt; fact;
+    int phi = p-1,  n = phi;
+    for (int i=2; i*i&lt;=n; ++i)
+        if (n % i == 0) {
+            fact.push_back (i);
+            while (n % i == 0)
+                n /= i;
+        }
+    if (n &gt; 1)
+        fact.push_back (n);
+
+    for (int res=2; res&lt;=p; ++res) {
+        bool ok = true;
+        for (size_t i=0; i&lt;fact.size() &amp;&amp; ok; ++i)
+            ok &amp;= powmod (res, phi / fact[i], p) != 1;
+        if (ok)  return res;
+    }
+    return -1;
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/primitive-root.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

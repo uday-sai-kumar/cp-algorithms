@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Check if two segments intersect · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/check-segments-intersection.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/integer-geometry.html">Points, lines, and segment intersection</a></li></ul></div><h1 id="check-if-two-segments-intersect">Check if two segments intersect<a class="headerlink" href="#check-if-two-segments-intersect" title="Permanent link">&para;</a></h1>
+<p>You are given two segments <span class="arithmatex">\((a, b)\)</span> and <span class="arithmatex">\((c, d)\)</span>.
+You have to check if they intersect.
+Of course, you may find their intersection and check if it isn't empty, but this can't be done in integers for segments with integer coordinates.
+The approach described here can work in integers.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Firstly, consider the case when the segments are part of the same line.
+In this case it is sufficient to check if their projections on <span class="arithmatex">\(Ox\)</span> and <span class="arithmatex">\(Oy\)</span> intersect.
+In the other case <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> must not lie on the same side of line <span class="arithmatex">\((c, d)\)</span>, and <span class="arithmatex">\(c\)</span> and <span class="arithmatex">\(d\)</span> must not lie on the same side of line <span class="arithmatex">\((a, b)\)</span>.
+It can be checked with a couple of cross products.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The given algorithm is implemented for integer points. Of course, it can be easily modified to work with doubles.</p>
+<pre class="highlight"><code class="language-cpp">struct pt {
+    long long x, y;
+    pt() {}
+    pt(long long _x, long long _y) : x(_x), y(_y) {}
+    pt operator-(const pt&amp; p) const { return pt(x - p.x, y - p.y); }
+    long long cross(const pt&amp; p) const { return x * p.y - y * p.x; }
+    long long cross(const pt&amp; a, const pt&amp; b) const { return (a - *this).cross(b - *this); }
+};
+
+int sgn(const long long&amp; x) { return x &gt;= 0 ? x ? 1 : 0 : -1; }
+
+bool inter1(long long a, long long b, long long c, long long d) {
+    if (a &gt; b)
+        swap(a, b);
+    if (c &gt; d)
+        swap(c, d);
+    return max(a, c) &lt;= min(b, d);
+}
+
+bool check_inter(const pt&amp; a, const pt&amp; b, const pt&amp; c, const pt&amp; d) {
+    if (c.cross(a, d) == 0 &amp;&amp; c.cross(b, d) == 0)
+        return inter1(a.x, b.x, c.x, d.x) &amp;&amp; inter1(a.y, b.y, c.y, d.y);
+    return sgn(a.cross(b, c)) != sgn(a.cross(b, d)) &amp;&amp;
+           sgn(c.cross(d, a)) != sgn(c.cross(d, b));
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://cses.fi/problemset/task/2190">CSES - Line Segment Intersection</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/check-segments-intersection.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

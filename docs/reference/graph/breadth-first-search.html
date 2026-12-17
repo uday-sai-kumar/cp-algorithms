@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Breadth First Search · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/breadth-first-search.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-bfs.html">Breadth-first search</a></li></ul></div><h1 id="breadth-first-search">Breadth-first search<a class="headerlink" href="#breadth-first-search" title="Permanent link">&para;</a></h1>
+<p>Breadth first search is one of the basic and essential searching algorithms on graphs.</p>
+<p>As a result of how the algorithm works, the path found by breadth first search to any node is the shortest path to that node, i.e the path that contains the smallest number of edges in unweighted graphs.</p>
+<p>The algorithm works in <span class="arithmatex">\(O(n + m)\)</span> time, where <span class="arithmatex">\(n\)</span> is number of vertices and <span class="arithmatex">\(m\)</span> is the number of edges.</p>
+<h2 id="description-of-the-algorithm">Description of the algorithm<a class="headerlink" href="#description-of-the-algorithm" title="Permanent link">&para;</a></h2>
+<p>The algorithm takes as input an unweighted graph and the id of the source vertex <span class="arithmatex">\(s\)</span>. The input graph can be directed or undirected,
+it does not matter to the algorithm.</p>
+<p>The algorithm can be understood as a fire spreading on the graph: at the zeroth step only the source <span class="arithmatex">\(s\)</span> is on fire. At each step, the fire burning at each vertex spreads to all of its neighbors. In one iteration of the algorithm, the "ring of
+fire" is expanded in width by one unit (hence the name of the algorithm).</p>
+<p>More precisely, the algorithm can be stated as follows: Create a queue <span class="arithmatex">\(q\)</span> which will contain the vertices to be processed and a
+Boolean array <span class="arithmatex">\(used[]\)</span> which indicates for each vertex, if it has been lit (or visited) or not.</p>
+<p>Initially, push the source <span class="arithmatex">\(s\)</span> to the queue and set <span class="arithmatex">\(used[s] = true\)</span>, and for all other vertices <span class="arithmatex">\(v\)</span> set <span class="arithmatex">\(used[v] = false\)</span>.
+Then, loop until the queue is empty and in each iteration, pop a vertex from the front of the queue. Iterate through all the edges going out
+of this vertex and if some of these edges go to vertices that are not already lit, set them on fire and place them in the queue.</p>
+<p>As a result, when the queue is empty, the "ring of fire" contains all vertices reachable from the source <span class="arithmatex">\(s\)</span>, with each vertex reached in the shortest possible way.
+You can also calculate the lengths of the shortest paths (which just requires maintaining an array of path lengths <span class="arithmatex">\(d[]\)</span>) as well as save information to restore all of these shortest paths (for this, it is necessary to maintain an array of "parents" <span class="arithmatex">\(p[]\)</span>, which stores for each vertex the vertex from which we reached it).</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>We write code for the described algorithm in C++ and Java.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>C++</label><label>Java</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-cpp">vector&lt;vector&lt;int&gt;&gt; adj;  // adjacency list representation
+int n; // number of nodes
+int s; // source vertex
+
+queue&lt;int&gt; q;
+vector&lt;bool&gt; used(n);
+vector&lt;int&gt; d(n), p(n);
+
+q.push(s);
+used[s] = true;
+p[s] = -1;
+while (!q.empty()) {
+    int v = q.front();
+    q.pop();
+    for (int u : adj[v]) {
+        if (!used[u]) {
+            used[u] = true;
+            q.push(u);
+            d[u] = d[v] + 1;
+            p[u] = v;
+        }
+    }
+}</code></pre>
+</div>
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-java">ArrayList&lt;ArrayList&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;(); // adjacency list representation
+
+int n; // number of nodes
+int s; // source vertex
+
+
+LinkedList&lt;Integer&gt; q = new LinkedList&lt;Integer&gt;();
+boolean used[] = new boolean[n];
+int d[] = new int[n];
+int p[] = new int[n];
+
+q.push(s);
+used[s] = true;
+p[s] = -1;
+while (!q.isEmpty()) {
+    int v = q.pop();
+    for (int u : adj.get(v)) {
+        if (!used[u]) {
+            used[u] = true;
+            q.push(u);
+            d[u] = d[v] + 1;
+            p[u] = v;
+        }
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+<p>If we have to restore and display the shortest path from the source to some vertex <span class="arithmatex">\(u\)</span>, it can be done in the following manner:</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>C++</label><label>Java</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-cpp">if (!used[u]) {
+    cout &lt;&lt; "No path!";
+} else {
+    vector&lt;int&gt; path;
+    for (int v = u; v != -1; v = p[v])
+        path.push_back(v);
+    reverse(path.begin(), path.end());
+    cout &lt;&lt; "Path: ";
+    for (int v : path)
+        cout &lt;&lt; v &lt;&lt; " ";
+}</code></pre>
+</div>
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-java">if (!used[u]) {
+    System.out.println("No path!");
+} else {
+    ArrayList&lt;Integer&gt; path = new ArrayList&lt;Integer&gt;();
+    for (int v = u; v != -1; v = p[v])
+        path.add(v);
+    Collections.reverse(path);
+    for(int v : path)
+        System.out.println(v);
+}</code></pre>
+</div>
+</div>
+</div>
+<h2 id="applications-of-bfs">Applications of BFS<a class="headerlink" href="#applications-of-bfs" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p>Find the shortest path from a source to other vertices in an unweighted graph.</p>
+</li>
+<li>
+<p>Find all connected components in an undirected graph in <span class="arithmatex">\(O(n + m)\)</span> time:
+To do this, we just run BFS starting from each vertex, except for vertices which have already been visited from previous runs.
+Thus, we perform normal BFS from each of the vertices, but do not reset the array <span class="arithmatex">\(used[]\)</span> each and every time we get a new connected component, and the total running time will still be <span class="arithmatex">\(O(n + m)\)</span> (performing multiple BFS on the graph without zeroing the array <span class="arithmatex">\(used []\)</span> is called a series of breadth first searches).</p>
+</li>
+<li>
+<p>Finding a solution to a problem or a game with the least number of moves, if each state of the game can be represented by a vertex of the graph, and the transitions from one state to the other are the edges of the graph.</p>
+</li>
+<li>
+<p>Finding the shortest path in a graph with weights 0 or 1:
+This requires just a little modification to normal breadth-first search: Instead of maintaining array <span class="arithmatex">\(used[]\)</span>, we will now check if the distance to vertex is shorter than current found distance, then if the current edge is of zero weight, we add it to the front of the queue else we add it to the back of the queue. This modification is explained in more detail in the article <a href="01_bfs.html">0-1 BFS</a>.</p>
+</li>
+<li>
+<p>Finding the shortest cycle in a directed unweighted graph:
+Start a breadth-first search from each vertex.
+As soon as we try to go from the current vertex back to the source vertex, we have found the shortest cycle containing the source vertex.
+At this point we can stop the BFS, and start a new BFS from the next vertex.
+From all such cycles (at most one from each BFS) choose the shortest.</p>
+</li>
+<li>
+<p>Find all the edges that lie on any shortest path between a given pair of vertices <span class="arithmatex">\((a, b)\)</span>.
+To do this, run two breadth first searches:
+one from <span class="arithmatex">\(a\)</span> and one from <span class="arithmatex">\(b\)</span>.
+Let <span class="arithmatex">\(d_a []\)</span> be the array containing shortest distances obtained from the first BFS (from <span class="arithmatex">\(a\)</span>) and <span class="arithmatex">\(d_b []\)</span> be the array containing shortest distances obtained from the second BFS from <span class="arithmatex">\(b\)</span>.
+Now for every edge <span class="arithmatex">\((u, v)\)</span> it is easy to check whether that edge lies on any shortest path between <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, assuming that <span class="arithmatex">\(d_a [u] &lt; d_a [v]\)</span> i.e. <span class="arithmatex">\(u\)</span> comes before <span class="arithmatex">\(v\)</span> when going from <span class="arithmatex">\(a\)</span> to <span class="arithmatex">\(b\)</span>:
+the criterion is the condition <span class="arithmatex">\(d_a [u] + 1 + d_b [v] = d_a [b]\)</span>.</p>
+</li>
+<li>
+<p>Find all the vertices on any shortest path between a given pair of vertices <span class="arithmatex">\((a, b)\)</span>.
+To accomplish that, run two breadth first searches:
+one from <span class="arithmatex">\(a\)</span> and one from <span class="arithmatex">\(b\)</span>.
+Let <span class="arithmatex">\(d_a []\)</span> be the array containing shortest distances obtained from the first BFS (from <span class="arithmatex">\(a\)</span>) and <span class="arithmatex">\(d_b []\)</span> be the array containing shortest distances obtained from the second BFS (from <span class="arithmatex">\(b\)</span>).
+Now for each vertex it is easy to check whether it lies on any shortest path between <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>:
+the criterion is the condition <span class="arithmatex">\(d_a [v] + d_b [v] = d_a [b]\)</span>.</p>
+</li>
+<li>
+<p>Find the shortest walk of even length from a source vertex <span class="arithmatex">\(s\)</span> to a target vertex <span class="arithmatex">\(t\)</span> in an unweighted graph:
+For this, we must construct an auxiliary graph, whose vertices are the state <span class="arithmatex">\((v, c)\)</span>, where <span class="arithmatex">\(v\)</span> - the current node, <span class="arithmatex">\(c = 0\)</span> or <span class="arithmatex">\(c = 1\)</span> - the current parity.
+Any edge <span class="arithmatex">\((u, v)\)</span> of the original graph in this new column will turn into two edges <span class="arithmatex">\(((u, 0), (v, 1))\)</span> and <span class="arithmatex">\(((u, 1), (v, 0))\)</span>.
+After that we run a BFS to find the shortest walk from the starting vertex <span class="arithmatex">\((s, 0)\)</span> to the end vertex <span class="arithmatex">\((t, 0)\)</span>.<br><strong>Note</strong>: This item uses the term "<em>walk</em>" rather than a "<em>path</em>" for a reason, as the vertices may potentially repeat in the found walk in order to make its length even. The problem of finding the shortest <em>path</em> of even length is NP-Complete in directed graphs, and <a href="https://onlinelibrary.wiley.com/doi/abs/10.1002/net.3230140403">solvable in linear time</a> in undirected graphs, but with a much more involved approach.</p>
+</li>
+</ul>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://spoj.com/problems/AKBAR">SPOJ: AKBAR</a></li>
+<li><a href="http://www.spoj.com/problems/NAKANJ/">SPOJ: NAKANJ</a></li>
+<li><a href="http://www.spoj.com/problems/WATER">SPOJ: WATER</a></li>
+<li><a href="http://www.spoj.com/problems/MICEMAZE/">SPOJ: MICE AND MAZE</a></li>
+<li><a href="http://acm.timus.ru/problem.aspx?space=1&amp;num=2034">Timus: Caravans</a></li>
+<li><a href="http://web.archive.org/web/20200930162803/http://www.devskill.com/CodingProblems/ViewProblem/60">DevSkill - Holloween Party (archived)</a></li>
+<li><a href="http://web.archive.org/web/20170216192002/http://devskill.com:80/CodingProblems/ViewProblem/150">DevSkill - Ohani And The Link Cut Tree (archived)</a></li>
+<li><a href="http://www.spoj.com/problems/SPIKES/">SPOJ - Spiky Mazes</a></li>
+<li><a href="http://www.spoj.com/problems/ADV04F1/">SPOJ - Four Chips (hard)</a></li>
+<li><a href="http://www.spoj.com/problems/INVESORT/">SPOJ - Inversion Sort</a></li>
+<li><a href="http://codeforces.com/contest/59/problem/E">Codeforces - Shortest Path</a></li>
+<li><a href="http://www.spoj.com/problems/MULTII/">SPOJ - Yet Another Multiple Problem</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2387">UVA 11392 - Binary 3xType Multiple</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1909">UVA 10968 - KuPellaKeS</a></li>
+<li><a href="http://codeforces.com/contest/796/problem/D">Codeforces - Police Stations</a></li>
+<li><a href="http://codeforces.com/contest/821/problem/D">Codeforces - Okabe and City</a></li>
+<li><a href="http://www.spoj.com/problems/DIGOKEYS/">SPOJ - Find the Treasure</a></li>
+<li><a href="http://codeforces.com/contest/653/problem/E">Codeforces - Bear and Forgotten Tree 2</a></li>
+<li><a href="http://codeforces.com/contest/769/problem/C">Codeforces - Cycle in Maze</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2287">UVA - 11312 - Flipping Frustration</a></li>
+<li><a href="http://www.spoj.com/problems/ADACYCLE/">SPOJ - Ada and Cycle</a></li>
+<li><a href="https://cses.fi/problemset/task/1193">CSES - Labyrinth</a></li>
+<li><a href="https://cses.fi/problemset/task/1667/">CSES - Message Route</a></li>
+<li><a href="https://cses.fi/problemset/task/1194">CSES - Monsters</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=9&amp;page=show_problem&amp;problem=645">UVA 704 - Colour Hash</a> (bidirectional BFS)</li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/breadth-first-search.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

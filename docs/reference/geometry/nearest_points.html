@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Finding the nearest pair of points · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/nearest_points.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/closest-pair.html">Closest pair of points</a></li></ul></div><h1 id="finding-the-nearest-pair-of-points">Finding the nearest pair of points<a class="headerlink" href="#finding-the-nearest-pair-of-points" title="Permanent link">&para;</a></h1>
+<h2 id="problem-statement">Problem statement<a class="headerlink" href="#problem-statement" title="Permanent link">&para;</a></h2>
+<p>Given <span class="arithmatex">\(n\)</span> points on the plane. Each point <span class="arithmatex">\(p_i\)</span> is defined by its coordinates <span class="arithmatex">\((x_i,y_i)\)</span>. It is required to find among them two such points, such that the distance between them is minimal:</p>
+<div class="arithmatex">\[ \min_{\scriptstyle i, j=0 \ldots n-1,\atop \scriptstyle i \neq j } \rho (p_i, p_j). \]</div>
+<p>We take the usual Euclidean distances:</p>
+<div class="arithmatex">\[ \rho (p_i,p_j) = \sqrt{(x_i-x_j)^2 + (y_i-y_j)^2} .\]</div>
+<p>The trivial algorithm - iterating over all pairs and calculating the distance for each — works in <span class="arithmatex">\(O(n^2)\)</span>. </p>
+<p>The algorithm running in time <span class="arithmatex">\(O(n \log n)\)</span> is described below. This algorithm was proposed by Shamos and Hoey in 1975. (Source: Ch. 5 Notes of <em>Algorithm Design</em> by Kleinberg &amp; Tardos, also see <a href="https://ieeexplore.ieee.org/abstract/document/4567872">here</a>) Preparata and Shamos also showed that this algorithm is optimal in the decision tree model.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>We construct an algorithm according to the general scheme of <strong>divide-and-conquer</strong> algorithms: the algorithm is designed as a recursive function, to which we pass a set of points; this recursive function splits this set in half, calls itself recursively on each half, and then performs some operations to combine the answers. The operation of combining consist of  detecting the cases when one point of the optimal solution fell into one half, and the other point into the other (in this case, recursive calls from each of the halves cannot detect this pair separately). The main difficulty, as always in case of divide and conquer algorithms, lies in the effective implementation of the merging stage. If a set of <span class="arithmatex">\(n\)</span> points is passed to the recursive function, then the merge stage should work no more than <span class="arithmatex">\(O(n)\)</span>, then the asymptotics of the whole algorithm <span class="arithmatex">\(T(n)\)</span> will be found from the equation:</p>
+<div class="arithmatex">\[T(n) = 2T(n/2) + O(n).\]</div>
+<p>The solution to this equation, as is known, is <span class="arithmatex">\(T(n) = O(n \log n).\)</span></p>
+<p>So, we proceed on to the construction of the algorithm. In order to come to an effective implementation of the merge stage in the future, we will divide the set of points into two subsets, according to their <span class="arithmatex">\(x\)</span>-coordinates: In fact, we draw some vertical line dividing the set of points into two subsets of approximately the same size. It is convenient to make such a partition as follows: We sort the points in the standard way as pairs of numbers, ie.:</p>
+<div class="arithmatex">\[p_i &lt; p_j \Longleftrightarrow (x_i &lt; x_j) \lor \Big(\left(x_i = x_j\right) \wedge \left(y_i &lt; y_j \right) \Big) \]</div>
+<p>Then take the middle point after sorting <span class="arithmatex">\(p_m (m = \lfloor n/2 \rfloor)\)</span>, and all the points before it and the <span class="arithmatex">\(p_m\)</span> itself are assigned to the first half, and all the points after it - to the second half:</p>
+<div class="arithmatex">\[A_1 = \{p_i \ | \ i = 0 \ldots m \}\]</div>
+<div class="arithmatex">\[A_2 = \{p_i \ | \ i = m + 1 \ldots n-1 \}.\]</div>
+<p>Now, calling recursively on each of the sets <span class="arithmatex">\(A_1\)</span> and <span class="arithmatex">\(A_2\)</span>, we will find the answers <span class="arithmatex">\(h_1\)</span> and <span class="arithmatex">\(h_2\)</span> for each of the halves. And take the best of them: <span class="arithmatex">\(h = \min(h_1, h_2)\)</span>.</p>
+<p>Now we need to make a <strong>merge stage</strong>, i.e. we try to find such pairs of points, for which the distance between which is less than <span class="arithmatex">\(h\)</span> and one point is lying in <span class="arithmatex">\(A_1\)</span> and the other in <span class="arithmatex">\(A_2\)</span>.
+It is obvious that it is sufficient to consider only those points that are separated from the vertical line by a distance less than <span class="arithmatex">\(h\)</span>, i.e. the set <span class="arithmatex">\(B\)</span> of the points considered at this stage is equal to:</p>
+<div class="arithmatex">\[B = \{ p_i\ | \ | x_i - x_m\ | &lt; h \}.\]</div>
+<p>For each point in the set <span class="arithmatex">\(B\)</span>, we try to find the points that are closer to it than <span class="arithmatex">\(h\)</span>. For example, it is sufficient to consider only those points whose <span class="arithmatex">\(y\)</span>-coordinate differs by no more than <span class="arithmatex">\(h\)</span>. Moreover, it makes no sense to consider those points whose <span class="arithmatex">\(y\)</span>-coordinate is greater than the <span class="arithmatex">\(y\)</span>-coordinate of the current point. Thus, for each point <span class="arithmatex">\(p_i\)</span> we define the set of considered points <span class="arithmatex">\(C(p_i)\)</span> as follows:</p>
+<div class="arithmatex">\[C(p_i) = \{ p_j\ |\ p_j \in B,\ \ y_i - h &lt; y_j \le y_i \}.\]</div>
+<p>If we sort the points of the set <span class="arithmatex">\(B\)</span> by <span class="arithmatex">\(y\)</span>-coordinate, it will be very easy to find <span class="arithmatex">\(C(p_i)\)</span>: these are several points in a row ahead to the point <span class="arithmatex">\(p_i\)</span>.</p>
+<p>So, in the new notation, the <strong>merging stage</strong> looks like this: build a set <span class="arithmatex">\(B\)</span>, sort the points in it by <span class="arithmatex">\(y\)</span>-coordinate, then for each point <span class="arithmatex">\(p_i \in B\)</span> consider all points <span class="arithmatex">\(p_j \in C(p_i)\)</span>, and for each pair <span class="arithmatex">\((p_i,p_j)\)</span> calculate the distance and compare with the current best distance.</p>
+<p>At first glance, this is still a non-optimal algorithm: it seems that the sizes of sets <span class="arithmatex">\(C(p_i)\)</span> will be of order <span class="arithmatex">\(n\)</span>, and the required asymptotics will not work. However, surprisingly, it can be proved that the size of each of the sets <span class="arithmatex">\(C(p_i)\)</span> is a quantity <span class="arithmatex">\(O(1)\)</span>, i.e. it does not exceed some small constant regardless of the points themselves. Proof of this fact is given in the next section.</p>
+<p>Finally, we pay attention to the sorting, which the above algorithm contains: first,sorting by pairs <span class="arithmatex">\((x, y)\)</span>, and then second, sorting the elements of the set <span class="arithmatex">\(B\)</span> by <span class="arithmatex">\(y\)</span>. In fact, both of these sorts inside the recursive function can be eliminated (otherwise we would not reach the <span class="arithmatex">\(O(n)\)</span> estimate for the <strong>merging stage</strong>, and the general asymptotics of the algorithm would be <span class="arithmatex">\(O(n \log^2 n)\)</span>). It is easy to get rid of the first sort — it is enough to perform this sort before starting the recursion: after all, the elements themselves do not change inside the recursion, so there is no need to sort again. With the second sorting a little more difficult to perform, performing it previously will not work. But, remembering the merge sort, which also works on the principle of divide-and-conquer, we can simply embed this sort in our recursion. Let recursion, taking some set of points (as we remember,ordered by pairs <span class="arithmatex">\((x, y)\)</span>), return the same set, but sorted by the <span class="arithmatex">\(y\)</span>-coordinate. To do this, simply merge (in <span class="arithmatex">\(O(n)\)</span>) the two results returned by recursive calls. This will result in a set sorted by <span class="arithmatex">\(y\)</span>-coordinate.</p>
+<h2 id="evaluation-of-the-asymptotics">Evaluation of the asymptotics<a class="headerlink" href="#evaluation-of-the-asymptotics" title="Permanent link">&para;</a></h2>
+<p>To show that the above algorithm is actually executed in <span class="arithmatex">\(O(n \log n)\)</span>, we need to prove the following fact: <span class="arithmatex">\(|C(p_i)| = O(1)\)</span>.</p>
+<p>So, let us consider some point <span class="arithmatex">\(p_i\)</span>; recall that the set <span class="arithmatex">\(C(p_i)\)</span> is a set of points whose <span class="arithmatex">\(y\)</span>-coordinate lies in the segment <span class="arithmatex">\([y_i-h; y_i]\)</span>, and, moreover, along the <span class="arithmatex">\(x\)</span> coordinate, the point <span class="arithmatex">\(p_i\)</span> itself, and all the points of the set <span class="arithmatex">\(C(p_i)\)</span> lie in the band width <span class="arithmatex">\(2h\)</span>. In other words, the points we are considering <span class="arithmatex">\(p_i\)</span> and <span class="arithmatex">\(C(p_i)\)</span> lie in a rectangle of size <span class="arithmatex">\(2h \times h\)</span>.</p>
+<p>Our task is to estimate the maximum number of points that can lie in this rectangle <span class="arithmatex">\(2h \times h\)</span>; thus, we estimate the maximum size of the set <span class="arithmatex">\(C(p_i)\)</span>. At the same time, when evaluating, we must not forget that there may be repeated points.</p>
+<p>Remember that <span class="arithmatex">\(h\)</span> was obtained from the results of two recursive calls — on sets <span class="arithmatex">\(A_1\)</span> and <span class="arithmatex">\(A_2\)</span>, and <span class="arithmatex">\(A_1\)</span> contains points to the left of the partition line and partially on it, <span class="arithmatex">\(A_2\)</span> contains the remaining points of the partition line and points to the right of it. For any pair of points from <span class="arithmatex">\(A_1\)</span>, as well as from <span class="arithmatex">\(A_2\)</span>, the distance can not be less than <span class="arithmatex">\(h\)</span> — otherwise it would mean incorrect operation of the recursive function.</p>
+<p>To estimate the maximum number of points in the rectangle <span class="arithmatex">\(2h \times h\)</span> we divide it into two squares <span class="arithmatex">\(h \times h\)</span>, the first square include all points <span class="arithmatex">\(C(p_i) \cap A_1\)</span>, and the second contains all the others, i.e. <span class="arithmatex">\(C(p_i) \cap A_2\)</span>. It follows from the above considerations that in each of these squares the distance between any two points is at least <span class="arithmatex">\(h\)</span>.</p>
+<p>We show that there are at most four points in each square. For example, this can be done as follows: divide the square into <span class="arithmatex">\(4\)</span> sub-squares with sides <span class="arithmatex">\(h/2\)</span>. Then there can be no more than one point in each of these sub-squares (since even the diagonal is equal to <span class="arithmatex">\(h / \sqrt{2}\)</span>, which is less than <span class="arithmatex">\(h\)</span>). Therefore, there can be no more than <span class="arithmatex">\(4\)</span> points in the whole square.</p>
+<p>So, we have proved that in a rectangle <span class="arithmatex">\(2h \times h\)</span> can not be more than <span class="arithmatex">\(4 \cdot 2 = 8\)</span> points, and, therefore, the size of the set <span class="arithmatex">\(C(p_i)\)</span> cannot exceed <span class="arithmatex">\(7\)</span>, as required.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>We introduce a data structure to store a point (its coordinates and a number) and comparison operators required for two types of sorting:</p>
+<pre class="highlight"><code class="language-cpp">struct pt {
+    int x, y, id;
+};
+
+struct cmp_x {
+    bool operator()(const pt &amp; a, const pt &amp; b) const {
+        return a.x &lt; b.x || (a.x == b.x &amp;&amp; a.y &lt; b.y);
+    }
+};
+
+struct cmp_y {
+    bool operator()(const pt &amp; a, const pt &amp; b) const {
+        return a.y &lt; b.y;
+    }
+};
+
+int n;
+vector&lt;pt&gt; a;</code></pre>
+<p>For a convenient implementation of recursion, we introduce an auxiliary function upd_ans(), which will calculate the distance between two points and check whether it is better than the current answer:</p>
+<pre class="highlight"><code class="language-cpp">double mindist;
+pair&lt;int, int&gt; best_pair;
+
+void upd_ans(const pt &amp; a, const pt &amp; b) {
+    double dist = sqrt((a.x - b.x)*(a.x - b.x) + (a.y - b.y)*(a.y - b.y));
+    if (dist &lt; mindist) {
+        mindist = dist;
+        best_pair = {a.id, b.id};
+    }
+}</code></pre>
+<p>Finally, the implementation of the recursion itself. It is assumed that before calling it, the array <span class="arithmatex">\(a[]\)</span> is already sorted by <span class="arithmatex">\(x\)</span>-coordinate. In recursion we pass just two pointers <span class="arithmatex">\(l, r\)</span>, which indicate that it should look for the answer for <span class="arithmatex">\(a[l \ldots r)\)</span>. If the distance between <span class="arithmatex">\(r\)</span> and <span class="arithmatex">\(l\)</span> is too small, the recursion must be stopped, and perform a trivial algorithm to find the nearest pair and then sort the subarray by <span class="arithmatex">\(y\)</span>-coordinate.</p>
+<p>To merge two sets of points received from recursive calls into one (ordered by <span class="arithmatex">\(y\)</span>-coordinate), we use the standard STL <span class="arithmatex">\(merge()\)</span> function, and create an auxiliary buffer <span class="arithmatex">\(t[]\)</span>(one for all recursive calls). (Using inplace_merge () is impractical because it generally does not work in linear time.)</p>
+<p>Finally, the set <span class="arithmatex">\(B\)</span> is stored in the same array <span class="arithmatex">\(t\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;pt&gt; t;
+
+void rec(int l, int r) {
+    if (r - l &lt;= 3) {
+        for (int i = l; i &lt; r; ++i) {
+            for (int j = i + 1; j &lt; r; ++j) {
+                upd_ans(a[i], a[j]);
+            }
+        }
+        sort(a.begin() + l, a.begin() + r, cmp_y());
+        return;
+    }
+
+    int m = (l + r) &gt;&gt; 1;
+    int midx = a[m].x;
+    rec(l, m);
+    rec(m, r);
+
+    merge(a.begin() + l, a.begin() + m, a.begin() + m, a.begin() + r, t.begin(), cmp_y());
+    copy(t.begin(), t.begin() + r - l, a.begin() + l);
+
+    int tsz = 0;
+    for (int i = l; i &lt; r; ++i) {
+        if (abs(a[i].x - midx) &lt; mindist) {
+            for (int j = tsz - 1; j &gt;= 0 &amp;&amp; a[i].y - t[j].y &lt; mindist; --j)
+                upd_ans(a[i], t[j]);
+            t[tsz++] = a[i];
+        }
+    }
+}</code></pre>
+<p>By the way, if all the coordinates are integer, then at the time of the recursion you can not move to fractional values, and store in <span class="arithmatex">\(mindist\)</span> the square of the minimum distance.</p>
+<p>In the main program, recursion should be called as follows:</p>
+<pre class="highlight"><code class="language-cpp">t.resize(n);
+sort(a.begin(), a.end(), cmp_x());
+mindist = 1E20;
+rec(0, n);</code></pre>
+<h2 id="linear-time-randomized-algorithms">Linear time randomized algorithms<a class="headerlink" href="#linear-time-randomized-algorithms" title="Permanent link">&para;</a></h2>
+<h3 id="a-randomized-algorithm-with-linear-expected-time">A randomized algorithm with linear expected time<a class="headerlink" href="#a-randomized-algorithm-with-linear-expected-time" title="Permanent link">&para;</a></h3>
+<p>An alternative method, originally proposed by Rabin in 1976, arises from a very simple idea to heuristically improve the runtime: We can divide the plane into a grid of <span class="arithmatex">\(d \times d\)</span> squares, then it is only required to test distances between same-block or adjacent-block points (unless all squares are disconnected from each other, but we will avoid this by design), since any other pair has a larger distance than the two points in the same square.</p>
+<div>
+    <img src="nearest_points_blocks_example.png" alt="Example of the squares strategy" width="350px">
+</div>
+
+<p>We will consider only the squares containing at least one point. Denote by <span class="arithmatex">\(n_1, n_2, \dots, n_k\)</span> the number of points in each of the <span class="arithmatex">\(k\)</span> remaining squares. Assuming at least two points are in the same or in adjacent squares, and that there are no duplicated points, the time complexity is <span class="arithmatex">\(\Theta\!\left(\sum\limits_{i=1}^k n_i^2\right)\)</span>. We can look for duplicated points in expected linear time using a hash table, and in the affirmative case, the answer is this pair.</p>
+<details class="info">
+<summary>Proof</summary>
+<p>For the <span class="arithmatex">\(i\)</span>-th square containing <span class="arithmatex">\(n_i\)</span> points, the number of pairs inside is <span class="arithmatex">\(\Theta(n_i^2)\)</span>. If the <span class="arithmatex">\(i\)</span>-th square is adjacent to the <span class="arithmatex">\(j\)</span>-th square, then we also perform <span class="arithmatex">\(n_i n_j \le \max(n_i, n_j)^2 \le n_i^2 + n_j^2\)</span> distance comparisons. Notice that each square has at most <span class="arithmatex">\(8\)</span> adjacent squares, so we can bound the sum of all comparisons by <span class="arithmatex">\(\Theta(\sum_{i=1}^{k} n_i^2)\)</span>. <span class="arithmatex">\(\quad \blacksquare\)</span></p>
+</details>
+<p>Now we need to decide on how to set <span class="arithmatex">\(d\)</span> so that it minimizes <span class="arithmatex">\(\Theta\!\left(\sum\limits_{i=1}^k n_i^2\right)\)</span>.</p>
+<h4 id="choosing-d">Choosing d<a class="headerlink" href="#choosing-d" title="Permanent link">&para;</a></h4>
+<p>We need <span class="arithmatex">\(d\)</span> to be an approximation of the minimum distance <span class="arithmatex">\(d\)</span>. Richard Lipton proposed to sample <span class="arithmatex">\(n\)</span> distances randomly and choose <span class="arithmatex">\(d\)</span> to be the smallest of these distances as an approximation for <span class="arithmatex">\(d\)</span>. We now prove that the expected running time of the algorithm is linear.</p>
+<details class="info">
+<summary>Proof</summary>
+<p>Imagine the disposition of points in squares with a particular choice of <span class="arithmatex">\(d\)</span>, say <span class="arithmatex">\(x\)</span>. Consider <span class="arithmatex">\(d\)</span> a random variable, resulting from our sampling of distances. Let's define <span class="arithmatex">\(C(x) := \sum_{i=1}^{k(x)} n_i(x)^2\)</span> as the cost estimation for a particular disposition when we choose <span class="arithmatex">\(d=x\)</span>. Now, let's define <span class="arithmatex">\(\lambda(x)\)</span> such that <span class="arithmatex">\(C(x) = \lambda(x) \, n\)</span>. What is the probability that such choice <span class="arithmatex">\(x\)</span> survives the sampling of <span class="arithmatex">\(n\)</span> independent distances? If a single pair among the sampled ones has distance smaller than <span class="arithmatex">\(x\)</span>, this arrangement will be replaced by the smaller <span class="arithmatex">\(d\)</span>. Inside a square, about <span class="arithmatex">\(1/16\)</span> of the pairs would raise a smaller distance (imagine four subsquares in every square; using the pigeonhole principle, at least one subsquare has <span class="arithmatex">\(n_i/4\)</span> points), so we have about <span class="arithmatex">\(\sum_{i=1}^{k} {n_i/4 \choose 2} \approx \sum_{i=1}^{k} \frac{1}{16} {n_i \choose 2}\)</span> pairs which yield a smaller final <span class="arithmatex">\(d\)</span>. This is, approximately, <span class="arithmatex">\(\frac{1}{32} \sum_{i=1}^{k} n_i^2 = \frac{1}{32} \lambda(x) n\)</span>. On the other hand, there are about <span class="arithmatex">\(\frac{1}{2} n^2\)</span> pairs that can be sampled. We have that the probability of sampling a pair with distance smaller than <span class="arithmatex">\(x\)</span> is at least (approximately) </p>
+<div class="arithmatex">\[\frac{\lambda(x) \, n / 32}{n^2 / 2} = \frac{\lambda(x)/16}{n}\]</div>
+<p>so the probability of at least one such pair being chosen during the <span class="arithmatex">\(n\)</span> rounds (and therefore finding a smaller <span class="arithmatex">\(d\)</span>) is </p>
+<div class="arithmatex">\[1 - \left(1 - \frac{\lambda(x)/16}{n}\right)^n \ge 1 - e^{-\lambda(x)/16}\]</div>
+<p>(we have used that <span class="arithmatex">\((1 + x)^n \le e^{xn}\)</span> for any real number <span class="arithmatex">\(x\)</span>, check <a href="https://en.wikipedia.org/wiki/Bernoulli%27s_inequality#Related_inequalities">Bernoulli inequalities</a>). <br> Notice this goes to <span class="arithmatex">\(1\)</span> exponentially as <span class="arithmatex">\(\lambda(x)\)</span> increases. This hints that <span class="arithmatex">\(\lambda\)</span> will be small for a poorly chosen <span class="arithmatex">\(d\)</span>.</p>
+<p>We have shown that <span class="arithmatex">\(\Pr(d \le x) \ge 1 - e^{-\lambda(x)/16}\)</span>, or equivalently, <span class="arithmatex">\(\Pr(d \ge x) \le e^{-\lambda(x)/16}\)</span>. We need to know <span class="arithmatex">\(\Pr(\lambda(d) \ge \text{something})\)</span> to be able to estimate its expected value. We notice that <span class="arithmatex">\(\lambda(d) \ge \lambda(x) \iff d \ge x\)</span>. This is because making the squares smaller only reduces the number of points in each square (splits the points into other squares), and this keeps reducing the sum of squares. Therefore,</p>
+<div class="arithmatex">\[\Pr(\lambda(d) \ge \lambda(x)) = \Pr(d \ge x) \le e^{-\lambda(x)/16} \implies \Pr(\lambda(d) \ge t) \le e^{-t/16} \implies \mathbb{E}[\lambda(d)] \le \int_{0}^{+\infty} e^{-t/16} \, \mathrm{d}t = 16\]</div>
+<p>(we have used that <span class="arithmatex">\(E[X] = \int_0^{+\infty} \Pr(X \ge x) \, \mathrm{d}x\)</span>, check <a href="https://math.stackexchange.com/a/1690829">Stackexchange proof</a>).</p>
+<p>Finally, <span class="arithmatex">\(\mathbb{E}[C(d)] = \mathbb{E}[\lambda(d) \, n] \le 16n\)</span>, and the expected running time is <span class="arithmatex">\(O(n)\)</span>, with a reasonable constant factor. <span class="arithmatex">\(\quad \blacksquare\)</span></p>
+</details>
+<h4 id="implementation-of-the-algorithm">Implementation of the algorithm<a class="headerlink" href="#implementation-of-the-algorithm" title="Permanent link">&para;</a></h4>
+<p>The advantage of this algorithm is that it is straightforward to implement, but still has good performance in practise. We first sample <span class="arithmatex">\(n\)</span> distances and set <span class="arithmatex">\(d\)</span> as the minimum of the distances. Then we insert points into the "blocks" by using a hash table from 2D coordinates to a vector of points. Finally, just compute distances between same-block pairs and adjacent-block pairs. Hash table operations have <span class="arithmatex">\(O(1)\)</span> expected time cost, and therefore our algorithm retains the <span class="arithmatex">\(O(n)\)</span> expected time cost with an increased constant.</p>
+<p>Check out <a href="https://judge.yosupo.jp/submission/309605">this submission</a> to Library Checker.</p>
+<pre class="highlight"><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+
+using ll = long long;
+using ld = long double;
+
+
+struct pt {
+    ll x, y;
+    pt() {}
+    pt(ll x_, ll y_) : x(x_), y(y_) {}
+    void read() {
+        cin &gt;&gt; x &gt;&gt; y;
+    }
+};
+
+bool operator==(const pt&amp; a, const pt&amp; b) {
+    return a.x == b.x and a.y == b.y;
+}
+
+
+struct CustomHashPoint {
+    size_t operator()(const pt&amp; p) const {
+        static const uint64_t C = chrono::steady_clock::now().time_since_epoch().count();
+        return C ^ ((p.x &lt;&lt; 32) ^ p.y);
+    }
+};
+
+
+ll dist2(pt a, pt b) {
+    ll dx = a.x - b.x;
+    ll dy = a.y - b.y;
+    return dx*dx + dy*dy;
+}
+
+
+pair&lt;int,int&gt; closest_pair_of_points(vector&lt;pt&gt; P) {
+    int n = int(P.size());
+    assert(n &gt;= 2);
+
+    // if there is a duplicated point, we have the solution
+    unordered_map&lt;pt,int,CustomHashPoint&gt; previous;
+    for (int i = 0; i &lt; int(P.size()); ++i) {
+        auto it = previous.find(P[i]);
+        if (it != previous.end()) {
+            return {it-&gt;second, i};
+        }
+        previous[P[i]] = i;
+    }
+
+    unordered_map&lt;pt,vector&lt;int&gt;,CustomHashPoint&gt; grid;
+    grid.reserve(n);
+
+    mt19937 rd(chrono::system_clock::now().time_since_epoch().count());
+    uniform_int_distribution&lt;int&gt; dis(0, n-1);
+
+    ll d2 = dist2(P[0], P[1]);
+    pair&lt;int,int&gt; closest = {0, 1};
+
+    auto candidate_closest = [&amp;](int i, int j) -&gt; void {
+        ll ab2 = dist2(P[i], P[j]);
+        if (ab2 &lt; d2) {
+            d2 = ab2;
+            closest = {i, j};
+        }
+    };
+
+    for (int i = 0; i &lt; n; ++i) {
+        int j = dis(rd);
+        int k = dis(rd);
+        while (j == k) k = dis(rd);
+        candidate_closest(j, k);
+    }
+
+    ll d = ll( sqrt(ld(d2)) + 1 );
+
+    for (int i = 0; i &lt; n; ++i) {
+        grid[{P[i].x/d, P[i].y/d}].push_back(i);
+    }
+
+    // same block
+    for (const auto&amp; it : grid) {
+        int k = int(it.second.size());
+        for (int i = 0; i &lt; k; ++i) {
+            for (int j = i+1; j &lt; k; ++j) {
+                candidate_closest(it.second[i], it.second[j]);
+            }
+        }
+    }
+
+    // adjacent blocks
+    for (const auto&amp; it : grid) {
+        auto coord = it.first;
+        for (int dx = 0; dx &lt;= 1; ++dx) {
+            for (int dy = -1; dy &lt;= 1; ++dy) {
+                if (dx == 0 and dy == 0) continue;
+                pt neighbour = pt(
+                    coord.x  + dx, 
+                    coord.y + dy
+                );
+                for (int i : it.second) {
+                    if (not grid.count(neighbour)) continue;
+                    for (int j : grid.at(neighbour)) {
+                        candidate_closest(i, j);
+                    }
+                }
+            }
+        }
+    }
+
+    return closest;
+}</code></pre>
+<h3 id="an-alternative-randomized-linear-expected-time-algorithm">An alternative randomized linear expected time algorithm<a class="headerlink" href="#an-alternative-randomized-linear-expected-time-algorithm" title="Permanent link">&para;</a></h3>
+<p>Now we introduce a different randomized algorithm which is less practical but very easy to show that it runs in expected linear time.</p>
+<ul>
+<li>Permute the <span class="arithmatex">\(n\)</span> points randomly</li>
+<li>Take <span class="arithmatex">\(\delta := \operatorname{dist}(p_1, p_2)\)</span></li>
+<li>Partition the plane in squares of side <span class="arithmatex">\(\delta/2\)</span></li>
+<li>For <span class="arithmatex">\(i = 1,2,\dots,n\)</span>:<ul>
+<li>Take the square corresponding to <span class="arithmatex">\(p_i\)</span></li>
+<li>Iterate over the <span class="arithmatex">\(25\)</span> squares within two steps to our square in the grid of squares partitioning the plane</li>
+<li>If some <span class="arithmatex">\(p_j\)</span> in those squares has <span class="arithmatex">\(\operatorname{dist}(p_j, p_i) &lt; \delta\)</span>, then<ul>
+<li>Recompute the partition and squares with <span class="arithmatex">\(\delta := \operatorname{dist}(p_j, p_i)\)</span></li>
+<li>Store points <span class="arithmatex">\(p_1, \dots, p_i\)</span> in the corresponding squares</li>
+</ul>
+</li>
+<li>else, store <span class="arithmatex">\(p_i\)</span> in the corresponding square</li>
+</ul>
+</li>
+<li>output <span class="arithmatex">\(\delta\)</span></li>
+</ul>
+<p>The correctness follows from the fact that at any moment we already have some pair with distance <span class="arithmatex">\(\delta\)</span>, so we try to find only new pairs with distance smaller than <span class="arithmatex">\(\delta\)</span>. Since each square has side <span class="arithmatex">\(\delta/2\)</span>, a candidate pair can be at most at a distance of <span class="arithmatex">\(2\)</span> squares, so for a given point we check candidates in the surrounding <span class="arithmatex">\(25\)</span> squares. Any point in a square further away will always give a distance larger than <span class="arithmatex">\(\delta\)</span>.</p>
+<p>While this algorithm may look slow, because of recomputing everything multiple times, we can show the total expected cost is linear. </p>
+<details class="info">
+<summary>Proof</summary>
+<p>Let <span class="arithmatex">\(X_i\)</span> the random variable that is <span class="arithmatex">\(1\)</span> when point <span class="arithmatex">\(p_i\)</span> causes a change of <span class="arithmatex">\(\delta\)</span> and a recomputation of the data structures, and <span class="arithmatex">\(0\)</span> if not. It is easy to show that the cost is <span class="arithmatex">\(O(n + \sum_{i=1}^{n} i X_i)\)</span>, since on the <span class="arithmatex">\(i\)</span>-th step we are considering only the first <span class="arithmatex">\(i\)</span> points. However, turns out that <span class="arithmatex">\(\Pr(X_i = 1) \le \frac{2}{i}\)</span>. This is because on the <span class="arithmatex">\(i\)</span>-th step, <span class="arithmatex">\(\delta\)</span> is the distance of the closest pair in <span class="arithmatex">\(\{p_1,\dots,p_i\}\)</span>, and <span class="arithmatex">\(\Pr(X_i = 1)\)</span> is the probability of <span class="arithmatex">\(p_i\)</span> belonging to the closest pair, which only happens in <span class="arithmatex">\(2(i-1)\)</span> pairs out of the <span class="arithmatex">\(i(i-1)\)</span> possible pairs (assuming all distances are different), so the probability is at most <span class="arithmatex">\(\frac{2(i-1)}{i(i-1)} = \frac{2}{i}\)</span>, since we previously shuffled the points uniformly.</p>
+<p>We can therefore see that the expected cost is </p>
+<div class="arithmatex">\[O\!\left(n + \sum_{i=1}^{n} i \Pr(X_i = 1)\right) \le O\!\left(n + \sum_{i=1}^{n} i \frac{2}{i}\right) = O(3n) = O(n) \quad \quad \blacksquare\]</div>
+</details>
+<h2 id="generalization-finding-a-triangle-with-minimal-perimeter">Generalization: finding a triangle with minimal perimeter<a class="headerlink" href="#generalization-finding-a-triangle-with-minimal-perimeter" title="Permanent link">&para;</a></h2>
+<p>The algorithm described above is interestingly generalized to this problem: among a given set of points, choose three different points so that the sum of pairwise distances between them is the smallest.</p>
+<p>In fact, to solve this problem, the algorithm remains the same: we divide the field into two halves of the vertical line, call the solution recursively on both halves, choose the minimum <span class="arithmatex">\(minper\)</span> from the found perimeters, build a strip with the thickness of <span class="arithmatex">\(minper / 2\)</span>, and iterate through all triangles that can improve the answer. (Note that the triangle with perimeter <span class="arithmatex">\(\le minper\)</span> has the longest side <span class="arithmatex">\(\le minper / 2\)</span>.)</p>
+<h2 id="practice-problems">Practice problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1186">UVA 10245 "The Closest Pair Problem" [difficulty: low]</a></li>
+<li><a href="https://www.spoj.com/problems/CLOPPAIR/">SPOJ #8725 CLOPPAIR "Closest Point Pair" [difficulty: low]</a></li>
+<li><a href="http://codeforces.com/contest/120/problem/J">CODEFORCES Team Olympiad Saratov - 2011 "Minimum amount" [difficulty: medium]</a></li>
+<li><a href="https://github.com/google/coding-competitions-archive/blob/main/codejam/2009/world_finals/min_perimeter/statement.pdf">Google CodeJam 2009 Final "Min Perimeter" [difficulty: medium]</a></li>
+<li><a href="https://www.spoj.com/problems/CLOSEST/">SPOJ #7029 CLOSEST "Closest Triple" [difficulty: medium]</a></li>
+<li><a href="https://acm.timus.ru/problem.aspx?space=1&amp;num=1514">TIMUS 1514 National Park [difficulty: medium]</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/nearest_points.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

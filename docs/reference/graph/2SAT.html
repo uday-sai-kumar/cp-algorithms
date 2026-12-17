@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>2-SAT · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/2SAT.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-two-sat.html">2-SAT by implication graph</a></li></ul></div><h1 id="2-sat">2-SAT<a class="headerlink" href="#2-sat" title="Permanent link">&para;</a></h1>
+<p>SAT (Boolean satisfiability problem) is the problem of assigning Boolean values to variables to satisfy a given Boolean formula.
+The Boolean formula will usually be given in CNF (conjunctive normal form), which is a conjunction of multiple clauses, where each clause is a disjunction of literals (variables or negation of variables).
+2-SAT (2-satisfiability) is a restriction of the SAT problem, in 2-SAT every clause has exactly two literals.
+Here is an example of such a 2-SAT problem.
+Find an assignment of <span class="arithmatex">\(a, b, c\)</span> such that the following formula is true:</p>
+<div class="arithmatex">\[(a \lor \lnot b) \land (\lnot a \lor b) \land (\lnot a \lor \lnot b) \land (a \lor \lnot c)\]</div>
+<p>SAT is NP-complete, there is no known efficient solution for it.
+However 2-SAT can be solved efficiently in <span class="arithmatex">\(O(n + m)\)</span> where <span class="arithmatex">\(n\)</span> is the number of variables and <span class="arithmatex">\(m\)</span> is the number of clauses.</p>
+<h2 id="algorithm">Algorithm:<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>First we need to convert the problem to a different form, the so-called implicative normal form.
+Note that the expression <span class="arithmatex">\(a \lor b\)</span> is equivalent to <span class="arithmatex">\(\lnot a \Rightarrow b \land \lnot b \Rightarrow a\)</span> (if one of the two variables is false, then the other one must be true).</p>
+<p>We now construct a directed graph of these implications:
+for each variable <span class="arithmatex">\(x\)</span> there will be two vertices <span class="arithmatex">\(v_x\)</span> and <span class="arithmatex">\(v_{\lnot x}\)</span>.
+The edges will correspond to the implications.</p>
+<p>Let's look at the example in 2-CNF form:</p>
+<div class="arithmatex">\[(a \lor \lnot b) \land (\lnot a \lor b) \land (\lnot a \lor \lnot b) \land (a \lor \lnot c)\]</div>
+<p>The oriented graph will contain the following vertices and edges:</p>
+<div class="arithmatex">\[\begin{array}{cccc}
+\lnot a \Rightarrow \lnot b &amp; a \Rightarrow b &amp; a \Rightarrow \lnot b &amp; \lnot a \Rightarrow \lnot c\\
+b \Rightarrow a &amp; \lnot b \Rightarrow \lnot a &amp; b \Rightarrow \lnot a &amp; c \Rightarrow a
+\end{array}\]</div>
+<p>You can see the implication graph in the following image:</p>
+<div>
+  <img src="2SAT.png" alt="Implication Graph of 2-SAT example">
+</div>
+
+<p>It is worth paying attention to the property of the implication graph:
+if there is an edge <span class="arithmatex">\(a \Rightarrow b\)</span>, then there also is an edge <span class="arithmatex">\(\lnot b \Rightarrow \lnot a\)</span>. </p>
+<p>Also note, that if <span class="arithmatex">\(x\)</span> is reachable from <span class="arithmatex">\(\lnot x\)</span>, and <span class="arithmatex">\(\lnot x\)</span> is reachable from <span class="arithmatex">\(x\)</span>, then the problem has no solution.
+Whatever value we choose for the variable <span class="arithmatex">\(x\)</span>, it will always end in a contradiction - if <span class="arithmatex">\(x\)</span> will be assigned <span class="arithmatex">\(\text{true}\)</span> then the implication tells us that <span class="arithmatex">\(\lnot x\)</span> should also be <span class="arithmatex">\(\text{true}\)</span> and vice versa.
+It turns out, that this condition is not only necessary, but also sufficient.
+We will prove this in a few paragraphs below.
+First recall, if a vertex is reachable from a second one, and the second one is reachable from the first one, then these two vertices are in the same strongly connected component.
+Therefore we can formulate the criterion for the existence of a solution as follows:</p>
+<p>In order for this 2-SAT problem to have a solution, it is necessary and sufficient that for any variable <span class="arithmatex">\(x\)</span> the vertices <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(\lnot x\)</span> are in different strongly connected components of the implication graph.</p>
+<p>This criterion can be verified in <span class="arithmatex">\(O(n + m)\)</span> time by finding all strongly connected components.</p>
+<p>The following image shows all strongly connected components for the example.
+As we can check easily, neither of the four components contain a vertex <span class="arithmatex">\(x\)</span> and its negation <span class="arithmatex">\(\lnot x\)</span>, therefore the example has a solution.
+We will learn in the next paragraphs how to compute a valid assignment, but just for demonstration purposes the solution <span class="arithmatex">\(a = \text{false}\)</span>, <span class="arithmatex">\(b = \text{false}\)</span>, <span class="arithmatex">\(c = \text{false}\)</span> is given.</p>
+<div>
+  <img src="2SAT_SCC.png" alt="Strongly Connected Components of the 2-SAT example">
+</div>
+
+<p>Now we construct the algorithm for finding the solution of the 2-SAT problem on the assumption that the solution exists.</p>
+<p>Note that, in spite of the fact that the solution exists, it can happen that <span class="arithmatex">\(\lnot x\)</span> is reachable from <span class="arithmatex">\(x\)</span> in the implication graph, or that (but not simultaneously) <span class="arithmatex">\(x\)</span> is reachable from <span class="arithmatex">\(\lnot x\)</span>.
+In that case the choice of either <span class="arithmatex">\(\text{true}\)</span> or <span class="arithmatex">\(\text{false}\)</span> for <span class="arithmatex">\(x\)</span> will lead to a contradiction, while the choice of the other one will not.
+Let's learn how to choose a value, such that we don't generate a contradiction.</p>
+<p>Let us sort the strongly connected components in topological order (i.e. <span class="arithmatex">\(\text{comp}[v] \le \text{comp}[u]\)</span> if there is a path from <span class="arithmatex">\(v\)</span> to <span class="arithmatex">\(u\)</span>) and let <span class="arithmatex">\(\text{comp}[v]\)</span> denote the index of strongly connected component to which the vertex <span class="arithmatex">\(v\)</span> belongs.
+Then, if <span class="arithmatex">\(\text{comp}[x] &lt; \text{comp}[\lnot x]\)</span> we assign <span class="arithmatex">\(x\)</span> with <span class="arithmatex">\(\text{false}\)</span> and <span class="arithmatex">\(\text{true}\)</span> otherwise.</p>
+<p>Let us prove that with this assignment of the variables we do not arrive at a contradiction.
+Suppose <span class="arithmatex">\(x\)</span> is assigned with <span class="arithmatex">\(\text{true}\)</span>.
+The other case can be proven in a similar way.</p>
+<p>First we prove that the vertex <span class="arithmatex">\(x\)</span> cannot reach the vertex <span class="arithmatex">\(\lnot x\)</span>.
+Because we assigned <span class="arithmatex">\(\text{true}\)</span> it has to hold that the index of strongly connected component of <span class="arithmatex">\(x\)</span> is greater than the index of the component of <span class="arithmatex">\(\lnot x\)</span>.
+This means that <span class="arithmatex">\(\lnot x\)</span> is located on the left of the component containing <span class="arithmatex">\(x\)</span>, and the latter vertex cannot reach the first.</p>
+<p>Secondly we prove that there doesn't exist a variable <span class="arithmatex">\(y\)</span>, such that the vertices <span class="arithmatex">\(y\)</span> and <span class="arithmatex">\(\lnot y\)</span> are both reachable from <span class="arithmatex">\(x\)</span> in the implication graph.
+This would cause a contradiction, because <span class="arithmatex">\(x = \text{true}\)</span> implies that <span class="arithmatex">\(y = \text{true}\)</span> and <span class="arithmatex">\(\lnot y = \text{true}\)</span>.
+Let us prove this by contradiction.
+Suppose that <span class="arithmatex">\(y\)</span> and <span class="arithmatex">\(\lnot y\)</span> are both reachable from <span class="arithmatex">\(x\)</span>, then by the property of the implication graph <span class="arithmatex">\(\lnot x\)</span> is reachable from both <span class="arithmatex">\(y\)</span> and <span class="arithmatex">\(\lnot y\)</span>.
+By transitivity this results that <span class="arithmatex">\(\lnot x\)</span> is reachable by <span class="arithmatex">\(x\)</span>, which contradicts the assumption.</p>
+<p>So we have constructed an algorithm that finds the required values of variables under the assumption that for any variable <span class="arithmatex">\(x\)</span> the vertices <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(\lnot x\)</span> are in different strongly connected components.
+Above showed the correctness of this algorithm.
+Consequently we simultaneously proved the above criterion for the existence of a solution.</p>
+<h2 id="implementation">Implementation:<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Now we can implement the entire algorithm.
+First we construct the graph of implications and find all strongly connected components.
+This can be accomplished with Kosaraju's algorithm in <span class="arithmatex">\(O(n + m)\)</span> time.
+In the second traversal of the graph Kosaraju's algorithm visits the strongly connected components in topological order, therefore it is easy to compute <span class="arithmatex">\(\text{comp}[v]\)</span> for each vertex <span class="arithmatex">\(v\)</span>.</p>
+<p>Afterwards we can choose the assignment of <span class="arithmatex">\(x\)</span> by comparing <span class="arithmatex">\(\text{comp}[x]\)</span> and <span class="arithmatex">\(\text{comp}[\lnot x]\)</span>. 
+If <span class="arithmatex">\(\text{comp}[x] = \text{comp}[\lnot x]\)</span> we return <span class="arithmatex">\(\text{false}\)</span> to indicate that there doesn't exist a valid assignment that satisfies the 2-SAT problem.</p>
+<p>Below is the implementation of the solution of the 2-SAT problem for the already constructed graph of implication <span class="arithmatex">\(adj\)</span> and the transpose graph <span class="arithmatex">\(adj^{\intercal}\)</span> (in which the direction of each edge is reversed).
+In the graph the vertices with indices <span class="arithmatex">\(2k\)</span> and <span class="arithmatex">\(2k+1\)</span> are the two vertices corresponding to variable <span class="arithmatex">\(k\)</span> with <span class="arithmatex">\(2k+1\)</span> corresponding to the negated variable.</p>
+<pre class="highlight"><code class="language-cpp">struct TwoSatSolver {
+    int n_vars;
+    int n_vertices;
+    vector&lt;vector&lt;int&gt;&gt; adj, adj_t;
+    vector&lt;bool&gt; used;
+    vector&lt;int&gt; order, comp;
+    vector&lt;bool&gt; assignment;
+
+    TwoSatSolver(int _n_vars) : n_vars(_n_vars), n_vertices(2 * n_vars), adj(n_vertices), adj_t(n_vertices), used(n_vertices), order(), comp(n_vertices, -1), assignment(n_vars) {
+        order.reserve(n_vertices);
+    }
+    void dfs1(int v) {
+        used[v] = true;
+        for (int u : adj[v]) {
+            if (!used[u])
+                dfs1(u);
+        }
+        order.push_back(v);
+    }
+
+    void dfs2(int v, int cl) {
+        comp[v] = cl;
+        for (int u : adj_t[v]) {
+            if (comp[u] == -1)
+                dfs2(u, cl);
+        }
+    }
+
+    bool solve_2SAT() {
+        order.clear();
+        used.assign(n_vertices, false);
+        for (int i = 0; i &lt; n_vertices; ++i) {
+            if (!used[i])
+                dfs1(i);
+        }
+
+        comp.assign(n_vertices, -1);
+        for (int i = 0, j = 0; i &lt; n_vertices; ++i) {
+            int v = order[n_vertices - i - 1];
+            if (comp[v] == -1)
+                dfs2(v, j++);
+        }
+
+        assignment.assign(n_vars, false);
+        for (int i = 0; i &lt; n_vertices; i += 2) {
+            if (comp[i] == comp[i + 1])
+                return false;
+            assignment[i / 2] = comp[i] &gt; comp[i + 1];
+        }
+        return true;
+    }
+
+    void add_disjunction(int a, bool na, int b, bool nb) {
+        // na and nb signify whether a and b are to be negated 
+        a = 2 * a ^ na;
+        b = 2 * b ^ nb;
+        int neg_a = a ^ 1;
+        int neg_b = b ^ 1;
+        adj[neg_a].push_back(b);
+        adj[neg_b].push_back(a);
+        adj_t[b].push_back(neg_a);
+        adj_t[a].push_back(neg_b);
+    }
+
+    static void example_usage() {
+        TwoSatSolver solver(3); // a, b, c
+        solver.add_disjunction(0, false, 1, true);  //     a  v  not b
+        solver.add_disjunction(0, true, 1, true);   // not a  v  not b
+        solver.add_disjunction(1, false, 2, false); //     b  v      c
+        solver.add_disjunction(0, false, 0, false); //     a  v      a
+        assert(solver.solve_2SAT() == true);
+        auto expected = vector&lt;bool&gt;{true, false, true};
+        assert(solver.assignment == expected);
+    }
+};</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://codeforces.com/contest/776/problem/D">Codeforces: The Door Problem</a></li>
+<li><a href="https://open.kattis.com/problems/illumination">Kattis: Illumination</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3081">UVA: Rectangles</a></li>
+<li><a href="https://codeforces.com/problemset/problem/1215/F">Codeforces : Radio Stations</a></li>
+<li><a href="https://cses.fi/problemset/task/1684">CSES : Giant Pizza</a></li>
+<li><a href="https://codeforces.com/contest/1971/problem/H">Codeforces: +-1</a></li>
+<li><a href="https://codeforces.com/gym/104772/problem/C">Gym: (C) Colorful Village</a></li>
+<li><a href="https://szkopul.edu.pl/problemset/problem/xNjwUvwdHQoQTFBrmyG8vD1O/site/?key=statement">POI: Renovation</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/2SAT.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

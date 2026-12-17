@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Factorial unit modulo a prime · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Factorial unit modulo a prime</h1><p>Use Wilson blocks to find the residue after stripping every factor p from n!, and compute the exponent of p by Legendre’s formula.</p>
+<dl><dt>Input and behavior</dt><dd>Prime p must fit the precomputed table. Query n is nonnegative. The unit value differs from n! mod p when n is at least p.</dd>
+<dt>Complexity</dt><dd>O(p) products and storage for the table, then O(log_p(n)+1) steps per query.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/factorial_mod_prime.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "primality.hpp"
+
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+class PrimeFactorial {
+public:
+    explicit PrimeFactorial(std::uint64_t prime) : prime_(prime) {
+        if (!is_prime_u64(prime)) throw std::invalid_argument("modulus must be prime");
+        if (prime &gt; std::numeric_limits&lt;std::size_t&gt;::max()) {
+            throw std::length_error("factorial table size overflow");
+        }
+        factorial_.resize(static_cast&lt;std::size_t&gt;(prime), 1);
+        for (std::size_t i = 1; i &lt; factorial_.size(); ++i) {
+            factorial_[i] = mul_mod(factorial_[i - 1], i, prime_);
+        }
+    }
+
+    // The residue of n! after removing every factor equal to prime_.
+    std::uint64_t unit(std::uint64_t n) const {
+        std::uint64_t result = 1;
+        while (n != 0) {
+            const auto blocks = n / prime_;
+            result = mul_mod(result, factorial_[static_cast&lt;std::size_t&gt;(n % prime_)], prime_);
+            if (blocks &amp; 1) result = prime_ - result;
+            n = blocks;
+        }
+        return result;
+    }
+
+    std::uint64_t exponent(std::uint64_t n) const {
+        std::uint64_t result = 0;
+        while (n != 0) {
+            n /= prime_;
+            result += n;
+        }
+        return result;
+    }
+
+private:
+    std::uint64_t prime_;
+    std::vector&lt;std::uint64_t&gt; factorial_;
+};
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/factorial_mod_prime.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""p-adic factorial unit residues and Legendre valuations."""
+
+from .primality import is_prime_u64
+
+
+class PrimeFactorial:
+    def __init__(self, prime: int) -&gt; None:
+        if not is_prime_u64(prime):
+            raise ValueError("modulus must be prime")
+        self._prime = prime
+        self._factorial = [1] * prime
+        for i in range(1, prime):
+            self._factorial[i] = self._factorial[i - 1] * i % prime
+
+    def unit(self, n: int) -&gt; int:
+        if n &lt; 0:
+            raise ValueError("factorial index must be nonnegative")
+        result = 1
+        while n:
+            n, remainder = divmod(n, self._prime)
+            result = result * self._factorial[remainder] % self._prime
+            if n &amp; 1:
+                result = self._prime - result
+        return result
+
+    def exponent(self, n: int) -&gt; int:
+        if n &lt; 0:
+            raise ValueError("factorial index must be nonnegative")
+        result = 0
+        while n:
+            n //= self._prime
+            result += n
+        return result
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/factorial-modulo.html">Factorial modulo p</a></li><li><a href="../reference/algebra/factorial-divisors.html">Finding Power of Factorial Divisor</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

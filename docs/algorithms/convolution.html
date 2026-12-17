@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>FFT and number theoretic transform · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>FFT and number theoretic transform</h1><p>Multiply polynomials using a floating-point FFT or an exact radix-two NTT modulo 998244353.</p>
+<dl><dt>Input and behavior</dt><dd>FFT assumes finite real coefficients and approximate arithmetic. NTT requires output length at most 2^23. C++ NTT coefficients are unsigned. Either operation returns an empty result for empty input.</dd>
+<dt>Complexity</dt><dd>O(N log N) time and O(N) space for padded transform length N.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/convolution.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "modular_power.hpp"
+
+#include &lt;bit&gt;
+#include &lt;cmath&gt;
+#include &lt;complex&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;numbers&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+inline constexpr std::uint64_t ntt_modulus = 998244353;
+
+namespace math_detail {
+template&lt;class T&gt;
+void reverse_index_bits(std::vector&lt;T&gt;&amp; values) {
+    const auto n = values.size();
+    std::size_t reversed = 0;
+    for (std::size_t i = 1; i &lt; n; ++i) {
+        auto bit = n &gt;&gt; 1;
+        while ((reversed &amp; bit) != 0) {
+            reversed ^= bit;
+            bit &gt;&gt;= 1;
+        }
+        reversed ^= bit;
+        if (i &lt; reversed) std::swap(values[i], values[reversed]);
+    }
+}
+
+inline void fft(std::vector&lt;std::complex&lt;double&gt;&gt;&amp; values, bool inverse) {
+    const auto n = values.size();
+    reverse_index_bits(values);
+    for (std::size_t half = 1; half &lt; n; half *= 2) {
+        const auto angle = (inverse ? -1 : 1) * std::numbers::pi / static_cast&lt;double&gt;(half);
+        const auto root = std::polar(1.0, angle);
+        for (std::size_t block = 0; block &lt; n; block += 2 * half) {
+            std::complex&lt;double&gt; factor{1.0};
+            for (std::size_t j = 0; j &lt; half; ++j) {
+                auto&amp; a = values[block + j];
+                auto&amp; b = values[block + j + half];
+                const auto other = factor * b;
+                b = a - other;
+                a += other;
+                factor *= root;
+            }
+        }
+    }
+    if (inverse) {
+        for (auto&amp; value : values) value /= static_cast&lt;double&gt;(n);
+    }
+}
+
+inline void ntt(std::vector&lt;std::uint64_t&gt;&amp; values, bool inverse) {
+    constexpr auto modulus = ntt_modulus;
+    const auto n = values.size();
+    reverse_index_bits(values);
+    for (std::size_t half = 1; half &lt; n; half *= 2) {
+        const auto exponent = (modulus - 1) / (2 * half);
+        const auto root = pow_mod(3, inverse ? modulus - 1 - exponent : exponent, modulus);
+        for (std::size_t block = 0; block &lt; n; block += 2 * half) {
+            std::uint64_t factor = 1;
+            for (std::size_t j = 0; j &lt; half; ++j) {
+                auto&amp; a = values[block + j];
+                auto&amp; b = values[block + j + half];
+                const auto other = factor * b % modulus;
+                b = subtract_reduced(a, other, modulus);
+                a = add_reduced(a, other, modulus);
+                factor = factor * root % modulus;
+            }
+        }
+    }
+    if (inverse) {
+        const auto scale = pow_mod(n, modulus - 2, modulus);
+        for (auto&amp; value : values) value = value * scale % modulus;
+    }
+}
+
+inline std::size_t convolution_size(std::size_t a, std::size_t b, std::size_t limit) {
+    if (a &gt; limit || b - 1 &gt; limit - a) {
+        throw std::length_error("convolution transform too large");
+    }
+    return a + (b - 1);
+}
+}  // namespace math_detail
+
+inline std::vector&lt;double&gt; convolution_fft(const std::vector&lt;double&gt;&amp; a,
+                                            const std::vector&lt;double&gt;&amp; b) {
+    if (a.empty() || b.empty()) return {};
+    constexpr auto max_power = std::bit_floor(std::numeric_limits&lt;std::size_t&gt;::max());
+    const auto count = math_detail::convolution_size(a.size(), b.size(), max_power);
+    const auto size = std::bit_ceil(count);
+    std::vector&lt;std::complex&lt;double&gt;&gt; left(size), right(size);
+    for (std::size_t i = 0; i &lt; a.size(); ++i) left[i] = a[i];
+    for (std::size_t i = 0; i &lt; b.size(); ++i) right[i] = b[i];
+    math_detail::fft(left, false);
+    math_detail::fft(right, false);
+    for (std::size_t i = 0; i &lt; size; ++i) left[i] *= right[i];
+    math_detail::fft(left, true);
+    std::vector&lt;double&gt; result(count);
+    for (std::size_t i = 0; i &lt; count; ++i) result[i] = std::real(left[i]);
+    return result;
+}
+
+inline std::vector&lt;std::uint64_t&gt; convolution_ntt(const std::vector&lt;std::uint64_t&gt;&amp; a,
+                                                   const std::vector&lt;std::uint64_t&gt;&amp; b) {
+    if (a.empty() || b.empty()) return {};
+    constexpr auto modulus = ntt_modulus;
+    const auto count = math_detail::convolution_size(a.size(), b.size(), 1U &lt;&lt; 23);
+    const auto size = std::bit_ceil(count);
+    std::vector&lt;std::uint64_t&gt; left(size), right(size);
+    for (std::size_t i = 0; i &lt; a.size(); ++i) left[i] = a[i] % modulus;
+    for (std::size_t i = 0; i &lt; b.size(); ++i) right[i] = b[i] % modulus;
+    math_detail::ntt(left, false);
+    math_detail::ntt(right, false);
+    for (std::size_t i = 0; i &lt; size; ++i) left[i] = left[i] * right[i] % modulus;
+    math_detail::ntt(left, true);
+    left.resize(count);
+    return left;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/convolution.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Radix-two FFT for real coefficients and exact NTT modulo 998244353."""
+
+from cmath import exp
+from math import pi
+
+NTT_MODULUS = 998244353
+
+
+def _bit_reverse(values: list) -&gt; None:
+    reverse = 0
+    n = len(values)
+    for i in range(1, n):
+        bit = n &gt;&gt; 1
+        while reverse &amp; bit:
+            reverse ^= bit
+            bit &gt;&gt;= 1
+        reverse ^= bit
+        if i &lt; reverse:
+            values[i], values[reverse] = values[reverse], values[i]
+
+
+def _fft(values: list[complex], inverse: bool) -&gt; None:
+    _bit_reverse(values)
+    n = len(values)
+    half = 1
+    while half &lt; n:
+        root = exp((-1j if inverse else 1j) * pi / half)
+        for block in range(0, n, 2 * half):
+            factor = 1 + 0j
+            for a in range(block, block + half):
+                b = a + half
+                other = factor * values[b]
+                values[a], values[b] = values[a] + other, values[a] - other
+                factor *= root
+        half *= 2
+    if inverse:
+        for i in range(n):
+            values[i] /= n
+
+
+def _ntt(values: list[int], inverse: bool) -&gt; None:
+    _bit_reverse(values)
+    modulus = NTT_MODULUS
+    n = len(values)
+    half = 1
+    while half &lt; n:
+        exponent = (modulus - 1) // (2 * half)
+        root = pow(3, -exponent if inverse else exponent, modulus)
+        for block in range(0, n, 2 * half):
+            factor = 1
+            for a in range(block, block + half):
+                b = a + half
+                other = factor * values[b] % modulus
+                values[a], values[b] = (values[a] + other) % modulus, (values[a] - other) % modulus
+                factor = factor * root % modulus
+        half *= 2
+    if inverse:
+        scale = pow(n, -1, modulus)
+        for i in range(n):
+            values[i] = values[i] * scale % modulus
+
+
+def convolution_fft(a: list[float], b: list[float]) -&gt; list[float]:
+    if not a or not b:
+        return []
+    count = len(a) + len(b) - 1
+    size = 1 &lt;&lt; (count - 1).bit_length()
+    left = [complex(value) for value in a] + [0j] * (size - len(a))
+    right = [complex(value) for value in b] + [0j] * (size - len(b))
+    _fft(left, False)
+    _fft(right, False)
+    for i in range(size):
+        left[i] *= right[i]
+    _fft(left, True)
+    return [value.real for value in left[:count]]
+
+
+def convolution_ntt(a: list[int], b: list[int]) -&gt; list[int]:
+    if not a or not b:
+        return []
+    count = len(a) + len(b) - 1
+    if count &gt; 1 &lt;&lt; 23:
+        raise ValueError("NTT transform too large for 998244353")
+    size = 1 &lt;&lt; (count - 1).bit_length()
+    modulus = NTT_MODULUS
+    left = [value % modulus for value in a] + [0] * (size - len(a))
+    right = [value % modulus for value in b] + [0] * (size - len(b))
+    _ntt(left, False)
+    _ntt(right, False)
+    for i in range(size):
+        left[i] = left[i] * right[i] % modulus
+    _ntt(left, True)
+    return left[:count]
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/fft.html">Fast Fourier transform</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

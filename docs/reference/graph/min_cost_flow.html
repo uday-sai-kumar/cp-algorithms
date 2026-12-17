@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Minimum-cost flow · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/min_cost_flow.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-minimum-cost-flow.html">Successive shortest-path minimum-cost flow</a></li></ul></div><h1 id="minimum-cost-flow-successive-shortest-path-algorithm">Minimum-cost flow - Successive shortest path algorithm<a class="headerlink" href="#minimum-cost-flow-successive-shortest-path-algorithm" title="Permanent link">&para;</a></h1>
+<p>Given a network <span class="arithmatex">\(G\)</span> consisting of <span class="arithmatex">\(n\)</span> vertices and <span class="arithmatex">\(m\)</span> edges.
+For each edge (generally speaking, oriented edges, but see below), the capacity (a non-negative integer) and the cost per unit of flow along this edge (some integer) are given.
+Also the source <span class="arithmatex">\(s\)</span> and the sink <span class="arithmatex">\(t\)</span> are marked.</p>
+<p>For a given value <span class="arithmatex">\(K\)</span>, we have to find a flow of this quantity, and among all flows of this quantity we have to choose the flow with the lowest cost.
+This task is called <strong>minimum-cost flow problem</strong>.</p>
+<p>Sometimes the task is given a little differently:
+you want to find the maximum flow, and among all maximum flows we want to find the one with the least cost.
+This is called the <strong>minimum-cost maximum-flow problem</strong>.</p>
+<p>Both these problems can be solved effectively with the algorithm of successive shortest paths.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>This algorithm is very similar to the <a href="edmonds_karp.html">Edmonds-Karp</a> for computing the maximum flow.</p>
+<h3 id="simplest-case">Simplest case<a class="headerlink" href="#simplest-case" title="Permanent link">&para;</a></h3>
+<p>First we only consider the simplest case, where the graph is oriented, and there is at most one edge between any pair of vertices (e.g. if <span class="arithmatex">\((i, j)\)</span> is an edge in the graph, then <span class="arithmatex">\((j, i)\)</span> cannot be part in it as well).</p>
+<p>Let <span class="arithmatex">\(U_{i j}\)</span> be the capacity of an edge <span class="arithmatex">\((i, j)\)</span> if this edge exists.
+And let <span class="arithmatex">\(C_{i j}\)</span> be the cost per unit of flow along this edge <span class="arithmatex">\((i, j)\)</span>.
+And finally let <span class="arithmatex">\(F_{i, j}\)</span> be the flow along the edge <span class="arithmatex">\((i, j)\)</span>.
+Initially all flow values are zero.</p>
+<p>We <strong>modify</strong> the network as follows:
+for each edge <span class="arithmatex">\((i, j)\)</span> we add the <strong>reverse edge</strong> <span class="arithmatex">\((j, i)\)</span> to the network with the capacity <span class="arithmatex">\(U_{j i} = 0\)</span> and the cost <span class="arithmatex">\(C_{j i} = -C_{i j}\)</span>.
+Since, according to our restrictions, the edge <span class="arithmatex">\((j, i)\)</span> was not in the network before, we still have a network that is not a multigraph (graph with multiple edges).
+In addition we will always keep the condition <span class="arithmatex">\(F_{j i} = -F_{i j}\)</span> true during the steps of the algorithm.</p>
+<p>We define the <strong>residual network</strong> for some fixed flow <span class="arithmatex">\(F\)</span> as follows (just like in the Ford-Fulkerson algorithm):
+the residual network contains only unsaturated edges (i.e. edges in which <span class="arithmatex">\(F_{i j} &lt; U_{i j}\)</span>), and the residual capacity of each such edge is <span class="arithmatex">\(R_{i j} = U_{i j} - F_{i j}\)</span>.</p>
+<p>Now we can talk about the <strong>algorithm</strong> to compute the minimum-cost flow.
+At each iteration of the algorithm we find the shortest path in the residual graph from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span>.
+In contrast to Edmonds-Karp, we look for the shortest path in terms of the cost of the path instead of the number of edges.
+If no such path exists anymore, then the algorithm terminates. If the current flow has not yet reached <span class="arithmatex">\(K\)</span>, then no flow of value <span class="arithmatex">\(K\)</span> exists; otherwise <span class="arithmatex">\(F\)</span> is the desired flow.
+If a path was found, we increase the flow along it as much as possible (i.e. we find the minimal residual capacity <span class="arithmatex">\(R\)</span> of the path, and increase the flow by it, and reduce the back edges by the same amount).
+If at some point the flow reaches the value <span class="arithmatex">\(K\)</span>, then we stop the algorithm (note that in the last iteration of the algorithm it is necessary to increase the flow by only such an amount so that the final flow value doesn't surpass <span class="arithmatex">\(K\)</span>).</p>
+<p>It is not difficult to see, that if we set <span class="arithmatex">\(K\)</span> to infinity, then the algorithm will find the minimum-cost maximum-flow.
+So both variations of the problem can be solved by the same algorithm.</p>
+<h3 id="undirected-graphs-multigraphs">Undirected graphs / multigraphs<a class="headerlink" href="#undirected-graphs-multigraphs" title="Permanent link">&para;</a></h3>
+<p>The case of an undirected graph or a multigraph doesn't differ conceptually from the algorithm above.
+The algorithm will also work on these graphs.
+However it becomes a little more difficult to implement it.</p>
+<p>An <strong>undirected edge</strong> <span class="arithmatex">\((i, j)\)</span> is actually the same as two oriented edges <span class="arithmatex">\((i, j)\)</span> and <span class="arithmatex">\((j, i)\)</span> with the same capacity and cost.
+Since the above-described minimum-cost flow algorithm generates a back edge for each directed edge, so it splits the undirected edge into <span class="arithmatex">\(4\)</span> directed edges, and we actually get a <strong>multigraph</strong>.</p>
+<p>How do we deal with <strong>multiple edges</strong>?
+First the flow for each of the multiple edges must be kept separately.
+Secondly, when searching for the shortest path, it is necessary to take into account that it is important which of the multiple edges is used in the path.
+Thus instead of the usual ancestor array we additionally must store the edge number from which we came from along with the ancestor.
+Thirdly, as the flow increases along a certain edge, it is necessary to reduce the flow along the back edge.
+Since we have multiple edges, we have to store the edge number for the reversed edge for each edge.</p>
+<p>There are no other obstructions with undirected graphs or multigraphs.</p>
+<h3 id="complexity">Complexity<a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h3>
+<p>The algorithm here is generally exponential in the size of the input. To be more specific, in the worst case it may push only as much as <span class="arithmatex">\(1\)</span> unit of flow on each iteration, taking <span class="arithmatex">\(O(F)\)</span> iterations to find a minimum-cost flow of size <span class="arithmatex">\(F\)</span>, making a total runtime to be <span class="arithmatex">\(O(F \cdot T)\)</span>, where <span class="arithmatex">\(T\)</span> is the time required to find the shortest path from source to sink.</p>
+<p>If <a href="bellman_ford.html">Bellman-Ford</a> algorithm is used for this, it makes the running time <span class="arithmatex">\(O(F mn)\)</span>. It is also possible to modify <a href="dijkstra.html">Dijkstra's algorithm</a>, so that it needs <span class="arithmatex">\(O(nm)\)</span> pre-processing as an initial step and then works in <span class="arithmatex">\(O(m \log n)\)</span> per iteration, making the overall running time to be <span class="arithmatex">\(O(mn + F m \log n)\)</span>. <a href="http://web.archive.org/web/20211009144446/https://min-25.hatenablog.com/entry/2018/03/19/235802">Here</a> is a generator of a graph, on which such algorithm would require <span class="arithmatex">\(O(2^{n/2} n^2 \log n)\)</span> time.</p>
+<p>The modified Dijkstra's algorithm uses so-called potentials from <a href="https://en.wikipedia.org/wiki/Johnson%27s_algorithm">Johnson's algorithm</a>. It is possible to combine the ideas of this algorithm and Dinic's algorithm to reduce the number of iterations from <span class="arithmatex">\(F\)</span> to <span class="arithmatex">\(\min(F, nC)\)</span>, where <span class="arithmatex">\(C\)</span> is the maximum cost found among edges. You may read further about potentials and their combination with Dinic algorithm <a href="https://codeforces.com/blog/entry/105658">here</a>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here is an implementation using the <a href="bellman_ford.html">SPFA algorithm</a> for the simplest case.</p>
+<pre class="highlight"><code class="language-cpp">struct Edge
+{
+    int from, to, capacity, cost;
+};
+
+vector&lt;vector&lt;int&gt;&gt; adj, cost, capacity;
+
+const int INF = 1e9;
+
+void shortest_paths(int n, int v0, vector&lt;int&gt;&amp; d, vector&lt;int&gt;&amp; p) {
+    d.assign(n, INF);
+    d[v0] = 0;
+    vector&lt;bool&gt; inq(n, false);
+    queue&lt;int&gt; q;
+    q.push(v0);
+    p.assign(n, -1);
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        inq[u] = false;
+        for (int v : adj[u]) {
+            if (capacity[u][v] &gt; 0 &amp;&amp; d[v] &gt; d[u] + cost[u][v]) {
+                d[v] = d[u] + cost[u][v];
+                p[v] = u;
+                if (!inq[v]) {
+                    inq[v] = true;
+                    q.push(v);
+                }
+            }
+        }
+    }
+}
+
+int min_cost_flow(int N, vector&lt;Edge&gt; edges, int K, int s, int t) {
+    adj.assign(N, vector&lt;int&gt;());
+    cost.assign(N, vector&lt;int&gt;(N, 0));
+    capacity.assign(N, vector&lt;int&gt;(N, 0));
+    for (Edge e : edges) {
+        adj[e.from].push_back(e.to);
+        adj[e.to].push_back(e.from);
+        cost[e.from][e.to] = e.cost;
+        cost[e.to][e.from] = -e.cost;
+        capacity[e.from][e.to] = e.capacity;
+    }
+
+    int flow = 0;
+    int cost = 0;
+    vector&lt;int&gt; d, p;
+    while (flow &lt; K) {
+        shortest_paths(N, s, d, p);
+        if (d[t] == INF)
+            break;
+
+        // find max flow on that path
+        int f = K - flow;
+        int cur = t;
+        while (cur != s) {
+            f = min(f, capacity[p[cur]][cur]);
+            cur = p[cur];
+        }
+
+        // apply flow
+        flow += f;
+        cost += f * d[t];
+        cur = t;
+        while (cur != s) {
+            capacity[p[cur]][cur] -= f;
+            capacity[cur][p[cur]] += f;
+            cur = p[cur];
+        }
+    }
+
+    if (flow &lt; K)
+        return -1;
+    else
+        return cost;
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://cses.fi/problemset/task/2129">CSES - Task Assignment</a></li>
+<li><a href="https://cses.fi/problemset/task/2131">CSES - Grid Puzzle II</a></li>
+<li><a href="https://atcoder.jp/contests/abc247/tasks/abc247_g">AtCoder - Dream Team</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/min_cost_flow.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Binomial Coefficients · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/combinatorics/binomial-coefficients.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/combinatorial_counts.html">Binomial, Catalan and factorial valuations</a></li></ul></div><h1 id="binomial-coefficients">Binomial Coefficients<a class="headerlink" href="#binomial-coefficients" title="Permanent link">&para;</a></h1>
+<p>Binomial coefficients <span class="arithmatex">\(\binom n k\)</span> are the number of ways to select a set of <span class="arithmatex">\(k\)</span> elements from <span class="arithmatex">\(n\)</span> different elements without taking into account the order of arrangement of these elements (i.e., the number of unordered sets).</p>
+<p>Binomial coefficients are also the coefficients in the expansion of <span class="arithmatex">\((a + b) ^ n\)</span> (so-called binomial theorem):</p>
+<div class="arithmatex">\[ (a+b)^n = \binom n 0 a^n + \binom n 1 a^{n-1} b + \binom n 2 a^{n-2} b^2 + \cdots + \binom n k a^{n-k} b^k + \cdots + \binom n n b^n \]</div>
+<p>It is believed that this formula, as well as the triangle which allows efficient calculation of the coefficients, was discovered by Blaise Pascal in the 17th century. Nevertheless, it was known to the Chinese mathematician Yang Hui, who lived in the 13th century. Perhaps it was discovered by a Persian scholar Omar Khayyam. Moreover, Indian mathematician Pingala, who lived  earlier in the 3rd. BC, got similar results. The merit of the Newton is that he generalized this formula for exponents that are not natural.</p>
+<h2 id="calculation">Calculation<a class="headerlink" href="#calculation" title="Permanent link">&para;</a></h2>
+<p><strong>Analytic formula</strong> for the calculation:</p>
+<div class="arithmatex">\[ \binom n k = \frac {n!} {k!(n-k)!} \]</div>
+<p>This formula can be easily deduced from the problem of ordered arrangement (number of ways to select <span class="arithmatex">\(k\)</span> different elements from <span class="arithmatex">\(n\)</span> different elements). First, let's count the number of ordered selections of <span class="arithmatex">\(k\)</span> elements. There are <span class="arithmatex">\(n\)</span> ways to select the first element, <span class="arithmatex">\(n-1\)</span> ways to select the second element, <span class="arithmatex">\(n-2\)</span> ways to select the third element, and so on. As a result, we get the formula of the number of ordered arrangements: <span class="arithmatex">\(n (n-1) (n-2) \cdots (n - k + 1) = \frac {n!} {(n-k)!}\)</span>. We can easily move to unordered arrangements, noting that each unordered arrangement corresponds to exactly <span class="arithmatex">\(k!\)</span> ordered arrangements (<span class="arithmatex">\(k!\)</span> is the number of possible permutations of <span class="arithmatex">\(k\)</span> elements). We get the final formula by dividing <span class="arithmatex">\(\frac {n!} {(n-k)!}\)</span> by <span class="arithmatex">\(k!\)</span>.</p>
+<p><strong>Recurrence formula</strong> (which is associated with the famous "Pascal's Triangle"):</p>
+<div class="arithmatex">\[ \binom n k = \binom {n-1} {k-1} + \binom {n-1} k \]</div>
+<p>It is easy to deduce this using the analytic formula.</p>
+<p>Note that for <span class="arithmatex">\(n \lt k\)</span> the value of <span class="arithmatex">\(\binom n k\)</span> is assumed to be zero.</p>
+<h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">&para;</a></h2>
+<p>Binomial coefficients have many different properties. Here are the simplest of them:</p>
+<ul>
+<li>
+<p>Symmetry rule:</p>
+<div class="arithmatex">\[ \binom n k = \binom n {n-k} \]</div>
+</li>
+<li>
+<p>Factoring in:</p>
+<div class="arithmatex">\[ \binom n k = \frac n k \binom {n-1} {k-1} \]</div>
+</li>
+<li>
+<p>Sum over <span class="arithmatex">\(k\)</span>:</p>
+<div class="arithmatex">\[ \sum_{k = 0}^n \binom n k = 2 ^ n \]</div>
+</li>
+<li>
+<p>Sum over <span class="arithmatex">\(n\)</span>:</p>
+<div class="arithmatex">\[ \sum_{m = 0}^n \binom m k = \binom {n + 1} {k + 1} \]</div>
+</li>
+<li>
+<p>Sum over <span class="arithmatex">\(n\)</span> and <span class="arithmatex">\(k\)</span>:</p>
+<div class="arithmatex">\[ \sum_{k = 0}^m  \binom {n + k} k = \binom {n + m + 1} m \]</div>
+</li>
+<li>
+<p>Sum of the squares:</p>
+<div class="arithmatex">\[ {\binom n 0}^2 + {\binom n 1}^2 + \cdots + {\binom n n}^2 = \binom {2n} n \]</div>
+</li>
+<li>
+<p>Weighted sum:</p>
+<div class="arithmatex">\[ 1 \binom n 1 + 2 \binom n 2 + \cdots + n \binom n n = n 2^{n-1} \]</div>
+</li>
+<li>
+<p>Connection with the <a href="../algebra/fibonacci-numbers.html">Fibonacci numbers</a>:</p>
+<div class="arithmatex">\[ \binom n 0 + \binom {n-1} 1 + \cdots + \binom {n-k} k + \cdots + \binom 0 n = F_{n+1} \]</div>
+</li>
+</ul>
+<h2 id="calculation_1">Calculation<a class="headerlink" href="#calculation_1" title="Permanent link">&para;</a></h2>
+<h3 id="straightforward-calculation-using-analytical-formula">Straightforward calculation using analytical formula<a class="headerlink" href="#straightforward-calculation-using-analytical-formula" title="Permanent link">&para;</a></h3>
+<p>The first, straightforward formula is very easy to code, but this method is likely to overflow even for relatively small values of <span class="arithmatex">\(n\)</span> and <span class="arithmatex">\(k\)</span> (even if the answer completely fit into some datatype, the calculation of the intermediate factorials can lead to overflow). Therefore, this method often can only be used with <a href="../algebra/big-integer.html">long arithmetic</a>:</p>
+<pre class="highlight"><code class="language-cpp">int C(int n, int k) {
+    int res = 1;
+    for (int i = n - k + 1; i &lt;= n; ++i)
+        res *= i;
+    for (int i = 2; i &lt;= k; ++i)
+        res /= i;
+    return res;
+}</code></pre>
+<h3 id="improved-implementation">Improved implementation<a class="headerlink" href="#improved-implementation" title="Permanent link">&para;</a></h3>
+<p>Note that in the above implementation numerator and denominator have the same number of factors (<span class="arithmatex">\(k\)</span>), each of which is greater than or equal to 1. Therefore, we can replace our fraction with a product <span class="arithmatex">\(k\)</span> fractions, each of which is real-valued. However, on each step after multiplying current answer by each of the next fractions the answer will still be integer (this follows from the property of factoring in). </p>
+<p>C++ implementation:</p>
+<pre class="highlight"><code class="language-cpp">int C(int n, int k) {
+    double res = 1;
+    for (int i = 1; i &lt;= k; ++i)
+        res = res * (n - k + i) / i;
+    return (int)(res + 0.01);
+}</code></pre>
+<p>Here we carefully cast the floating point number to an integer, taking into account that due to the accumulated errors, it may be slightly less than the true value (for example, <span class="arithmatex">\(2.99999\)</span> instead of <span class="arithmatex">\(3\)</span>).</p>
+<h3 id="pascals-triangle">Pascal's Triangle<a class="headerlink" href="#pascals-triangle" title="Permanent link">&para;</a></h3>
+<p>By using the recurrence relation we can construct a table of binomial coefficients (Pascal's triangle) and take the result from it. The advantage of this method is that intermediate results never exceed the answer and calculating each new table element requires only one addition. The flaw is slow execution for large <span class="arithmatex">\(n\)</span> and <span class="arithmatex">\(k\)</span> if you just need a single value and not the whole table (because in order to calculate <span class="arithmatex">\(\binom n k\)</span> you will need to build a table of all <span class="arithmatex">\(\binom i j, 1 \le i \le n, 1 \le j \le n\)</span>, or at least to <span class="arithmatex">\(1 \le j \le \min (i, 2k)\)</span>). The time complexity can be considered to be <span class="arithmatex">\(\mathcal{O}(n^2)\)</span>.</p>
+<p>C++ implementation:</p>
+<pre class="highlight"><code class="language-cpp">const int maxn = ...;
+int C[maxn + 1][maxn + 1];
+C[0][0] = 1;
+for (int n = 1; n &lt;= maxn; ++n) {
+    C[n][0] = C[n][n] = 1;
+    for (int k = 1; k &lt; n; ++k)
+        C[n][k] = C[n - 1][k - 1] + C[n - 1][k];
+}</code></pre>
+<p>If the entire table of values is not necessary, storing only two last rows of it is sufficient (current <span class="arithmatex">\(n\)</span>-th row and the previous <span class="arithmatex">\(n-1\)</span>-th).</p>
+<h3 id="calculation-in-o1">Calculation in <span class="arithmatex">\(O(1)\)</span><a class="headerlink" href="#calculation-in-o1" title="Permanent link">&para;</a></h3>
+<p>Finally, in some situations it is beneficial to precompute all the factorials in order to produce any necessary binomial coefficient with only two divisions later. This can be advantageous when using <a href="../algebra/big-integer.html">long arithmetic</a>, when the memory does not allow precomputation of the whole Pascal's triangle.</p>
+<h2 id="computing-binomial-coefficients-modulo-m">Computing binomial coefficients modulo <span class="arithmatex">\(m\)</span><a class="headerlink" href="#computing-binomial-coefficients-modulo-m" title="Permanent link">&para;</a></h2>
+<p>Quite often you come across the problem of computing binomial coefficients modulo some <span class="arithmatex">\(m\)</span>.</p>
+<h3 id="binomial-coefficient-for-small-n">Binomial coefficient for small <span class="arithmatex">\(n\)</span><a class="headerlink" href="#binomial-coefficient-for-small-n" title="Permanent link">&para;</a></h3>
+<p>The previously discussed approach of Pascal's triangle can be used to calculate all values of <span class="arithmatex">\(\binom{n}{k} \bmod m\)</span> for reasonably small <span class="arithmatex">\(n\)</span>, since it requires time complexity <span class="arithmatex">\(\mathcal{O}(n^2)\)</span>. This approach can handle any modulo, since only addition operations are used.</p>
+<h3 id="binomial-coefficient-modulo-large-prime">Binomial coefficient modulo large prime<a class="headerlink" href="#binomial-coefficient-modulo-large-prime" title="Permanent link">&para;</a></h3>
+<p>The formula for the binomial coefficients is</p>
+<div class="arithmatex">\[\binom n k = \frac {n!} {k!(n-k)!},\]</div>
+<p>so if we want to compute it modulo some prime <span class="arithmatex">\(m &gt; n\)</span> we get</p>
+<div class="arithmatex">\[\binom n k \equiv n! \cdot (k!)^{-1} \cdot ((n-k)!)^{-1} \mod m.\]</div>
+<p>First we precompute all factorials modulo <span class="arithmatex">\(m\)</span> up to <span class="arithmatex">\(\text{MAXN}!\)</span> in <span class="arithmatex">\(O(\text{MAXN})\)</span> time.</p>
+<pre class="highlight"><code class="language-cpp">factorial[0] = 1;
+for (int i = 1; i &lt;= MAXN; i++) {
+    factorial[i] = factorial[i - 1] * i % m;
+}</code></pre>
+<p>And afterwards we can compute the binomial coefficient in <span class="arithmatex">\(O(\log m)\)</span> time.</p>
+<pre class="highlight"><code class="language-cpp">long long binomial_coefficient(int n, int k) {
+    return factorial[n] * inverse(factorial[k] * factorial[n - k] % m) % m;
+}</code></pre>
+<p>We even can compute the binomial coefficient in <span class="arithmatex">\(O(1)\)</span> time if we precompute the inverses of all factorials in <span class="arithmatex">\(O(\text{MAXN} \log m)\)</span> using the regular method for computing the inverse, or even in <span class="arithmatex">\(O(\text{MAXN})\)</span> time using the congruence <span class="arithmatex">\((x!)^{-1} \equiv ((x-1)!)^{-1} \cdot x^{-1}\)</span> and the method for <a href="../algebra/module-inverse.html#mod-inv-all-num">computing all inverses</a> in <span class="arithmatex">\(O(n)\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">long long binomial_coefficient(int n, int k) {
+    return factorial[n] * inverse_factorial[k] % m * inverse_factorial[n - k] % m;
+}</code></pre>
+<h3 id="mod-prime-pow">Binomial coefficient modulo prime power<a class="headerlink" href="#mod-prime-pow" title="Permanent link">&para;</a></h3>
+<p>Here we want to compute the binomial coefficient modulo some prime power, i.e. <span class="arithmatex">\(m = p^b\)</span> for some prime <span class="arithmatex">\(p\)</span>.
+If <span class="arithmatex">\(p &gt; \max(k, n-k)\)</span>, then we can use the same method as described in the previous section.
+But if <span class="arithmatex">\(p \le \max(k, n-k)\)</span>, then at least one of <span class="arithmatex">\(k!\)</span> and <span class="arithmatex">\((n-k)!\)</span> are not coprime with <span class="arithmatex">\(m\)</span>, and therefore we cannot compute the inverses - they don't exist.
+Nevertheless we can compute the binomial coefficient.</p>
+<p>The idea is the following:
+We compute for each <span class="arithmatex">\(x!\)</span> the biggest exponent <span class="arithmatex">\(c\)</span> such that <span class="arithmatex">\(p^c\)</span> divides <span class="arithmatex">\(x!\)</span>, i.e. <span class="arithmatex">\(p^c ~|~ x!\)</span>.
+Let <span class="arithmatex">\(c(x)\)</span> be that number.
+And let <span class="arithmatex">\(g(x) := \frac{x!}{p^{c(x)}}\)</span>.
+Then we can write the binomial coefficient as:</p>
+<div class="arithmatex">\[\binom n k = \frac {g(n) p^{c(n)}} {g(k) p^{c(k)} g(n-k) p^{c(n-k)}} = \frac {g(n)} {g(k) g(n-k)}p^{c(n) - c(k) - c(n-k)}\]</div>
+<p>The interesting thing is, that <span class="arithmatex">\(g(x)\)</span> is now free from the prime divisor <span class="arithmatex">\(p\)</span>.
+Therefore <span class="arithmatex">\(g(x)\)</span> is coprime to m, and we can compute the modular inverses of <span class="arithmatex">\(g(k)\)</span> and <span class="arithmatex">\(g(n-k)\)</span>.</p>
+<p>After precomputing all values for <span class="arithmatex">\(g\)</span> and <span class="arithmatex">\(c\)</span>, which can be done efficiently using dynamic programming in <span class="arithmatex">\(\mathcal{O}(n)\)</span>, we can compute the binomial coefficient in <span class="arithmatex">\(O(\log m)\)</span> time.
+Or precompute all inverses and all powers of <span class="arithmatex">\(p\)</span>, and then compute the binomial coefficient in <span class="arithmatex">\(O(1)\)</span>.</p>
+<p>Notice, if <span class="arithmatex">\(c(n) - c(k) - c(n-k) \ge b\)</span>, than <span class="arithmatex">\(p^b ~|~ p^{c(n) - c(k) - c(n-k)}\)</span>, and the binomial coefficient is <span class="arithmatex">\(0\)</span>.</p>
+<h3 id="binomial-coefficient-modulo-an-arbitrary-number">Binomial coefficient modulo an arbitrary number<a class="headerlink" href="#binomial-coefficient-modulo-an-arbitrary-number" title="Permanent link">&para;</a></h3>
+<p>Now we compute the binomial coefficient modulo some arbitrary modulus <span class="arithmatex">\(m\)</span>.</p>
+<p>Let the prime factorization of <span class="arithmatex">\(m\)</span> be <span class="arithmatex">\(m = p_1^{e_1} p_2^{e_2} \cdots p_h^{e_h}\)</span>.
+We can compute the binomial coefficient modulo <span class="arithmatex">\(p_i^{e_i}\)</span> for every <span class="arithmatex">\(i\)</span>.
+This gives us <span class="arithmatex">\(h\)</span> different congruences.
+Since all moduli <span class="arithmatex">\(p_i^{e_i}\)</span> are coprime, we can apply the <a href="../algebra/chinese-remainder-theorem.html">Chinese Remainder Theorem</a> to compute the binomial coefficient modulo the product of the moduli, which is the desired binomial coefficient modulo <span class="arithmatex">\(m\)</span>.</p>
+<h3 id="binomial-coefficient-for-large-n-and-small-modulo">Binomial coefficient for large <span class="arithmatex">\(n\)</span> and small modulo<a class="headerlink" href="#binomial-coefficient-for-large-n-and-small-modulo" title="Permanent link">&para;</a></h3>
+<p>When <span class="arithmatex">\(n\)</span> is too large, the <span class="arithmatex">\(\mathcal{O}(n)\)</span> algorithms discussed above become impractical. However, if the modulo <span class="arithmatex">\(m\)</span> is small there are still ways to calculate <span class="arithmatex">\(\binom{n}{k} \bmod m\)</span>.</p>
+<p>When the modulo <span class="arithmatex">\(m\)</span> is prime, there are 2 options:</p>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Lucas&#x27;s_theorem">Lucas's theorem</a> can be applied which breaks the problem of computing <span class="arithmatex">\(\binom{n}{k} \bmod m\)</span> into <span class="arithmatex">\(\log_m n\)</span> problems of the form <span class="arithmatex">\(\binom{x_i}{y_i} \bmod m\)</span> where <span class="arithmatex">\(x_i, y_i &lt; m\)</span>.  If each reduced coefficient is calculated using precomputed factorials and inverse factorials, the complexity is <span class="arithmatex">\(\mathcal{O}(m + \log_m n)\)</span>.</li>
+<li>The method of computing <a href="../algebra/factorial-modulo.html">factorial modulo P</a> can be used to get the required <span class="arithmatex">\(g\)</span> and <span class="arithmatex">\(c\)</span> values and use them as described in the section of <a href="#mod-prime-pow">modulo prime power</a>. This takes <span class="arithmatex">\(\mathcal{O}(m \log_m n)\)</span>.</li>
+</ul>
+<p>When <span class="arithmatex">\(m\)</span> is not prime but square-free, the prime factors of <span class="arithmatex">\(m\)</span> can be obtained and the coefficient modulo each prime factor can be calculated using either of the above methods, and the overall answer can be obtained by the Chinese Remainder Theorem.</p>
+<p>When <span class="arithmatex">\(m\)</span> is not square-free, a <a href="https://web.archive.org/web/20170202003812/http://www.dms.umontreal.ca/~andrew/PDF/BinCoeff.pdf">generalization of Lucas's theorem for prime powers</a> can be applied instead of Lucas's theorem.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.codechef.com/LTIME24/problems/NWAYS/">Codechef - Number of ways</a></li>
+<li><a href="http://codeforces.com/problemset/problem/407/C">Codeforces - Curious Array</a></li>
+<li><a href="http://www.lightoj.com/volume_showproblem.php?problem=1419">LightOj - Necklaces</a></li>
+<li><a href="https://www.hackerearth.com/problem/algorithm/binomial-coefficient-1/description/">HACKEREARTH: Binomial Coefficient</a></li>
+<li><a href="http://www.spoj.com/problems/ADATEAMS/">SPOJ - Ada and Teams</a></li>
+<li><a href="http://www.spoj.com/problems/UCV2013E/">SPOJ - Greedy Walking</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=5137">UVa 13214 - The Robot's Grid</a></li>
+<li><a href="http://www.spoj.com/problems/GOODB/">SPOJ - Good Predictions</a></li>
+<li><a href="http://www.spoj.com/problems/HC12/">SPOJ - Card Game</a></li>
+<li><a href="http://www.spoj.com/problems/HLP_RAMS/">SPOJ - Topper Rama Rao</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=5095">UVa 13184 - Counting Edges and Graphs</a></li>
+<li><a href="http://codeforces.com/contest/785/problem/D">Codeforces - Anton and School 2</a></li>
+<li><a href="http://codeforces.com/contest/760/problem/F">Codeforces - Bacterial Melee</a></li>
+<li><a href="http://codeforces.com/contest/872/problem/E">Codeforces - Points, Lines and Ready-made Titles</a></li>
+<li><a href="https://www.spoj.com/problems/DCEPC13D/">SPOJ - The Ultimate Riddle</a></li>
+<li><a href="https://www.codechef.com/MAY17/problems/SANDWICH/">CodeChef - Long Sandwich</a></li>
+<li><a href="https://codeforces.com/problemset/problem/1696/E">Codeforces - Placing Jinas</a></li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://fishi.devtail.io/weblog/2015/06/25/computing-large-binomial-coefficients-modulo-prime-non-prime/">Blog fishi.devtail.io</a></li>
+<li><a href="https://math.stackexchange.com/questions/95491/n-choose-k-bmod-m-using-chinese-remainder-theorem">Question on Mathematics StackExchange</a></li>
+<li><a href="https://discuss.codechef.com/questions/98129/your-approach-to-solve-sandwich">Question on CodeChef Discuss</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/combinatorics/binomial-coefficients.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Vertical decomposition · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/vertical_decomposition.html">Original publication</a></div><h1 id="vertical-decomposition">Vertical decomposition<a class="headerlink" href="#vertical-decomposition" title="Permanent link">&para;</a></h1>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>Vertical decomposition is a powerful technique used in various geometry problems. The general idea is to cut the plane into several vertical stripes
+with some "good" properties and solve the problem for these stripes independently. We will illustrate the idea on some examples.</p>
+<h2 id="area-of-the-union-of-triangles">Area of the union of triangles<a class="headerlink" href="#area-of-the-union-of-triangles" title="Permanent link">&para;</a></h2>
+<p>Suppose that there are <span class="arithmatex">\(n\)</span> triangles on a plane and we are to find the area of their union. The problem would be easy if the triangles didn't intersect, so
+let's get rid of these intersections by dividing the plane into vertical stripes by drawing vertical lines through all vertices and all points of intersection of
+sides of different triangles. There may be <span class="arithmatex">\(O(n^2)\)</span> such lines so we obtained <span class="arithmatex">\(O(n^2)\)</span> stripes. Now consider some vertical stripe. Each non-vertical segment either crosses it from left to right or doesn't cross at all.
+Also, no two segments intersect strictly inside the stripe. It means that the part of the union of triangles that lies inside this stripe is composed of disjoint trapezoids with bases lying on the sides of the stripe.
+This property allows us to compute the area inside each stripe with a following scanline algorithm. Each segment crossing the stripe is either upper or lower, depending on whether the interior of the corresponding triangle
+is above or below the segment. We can visualize each upper segment as an opening bracket and each lower segment as a closing bracket and decompose the stripe into trapezoids by decomposing the bracket sequence into smaller correct bracket sequences. This algorithm requires <span class="arithmatex">\(O(n^3\log n)\)</span> time and <span class="arithmatex">\(O(n^2)\)</span> memory.</p>
+<h3 id="optimization-1">Optimization 1<a class="headerlink" href="#optimization-1" title="Permanent link">&para;</a></h3>
+<p>Firstly we will reduce the runtime to <span class="arithmatex">\(O(n^2\log n)\)</span>. Instead of generating trapezoids for each stripe let's fix some triangle side (segment <span class="arithmatex">\(s = (s_0, s_1)\)</span>) and find the set of stripes where this segment is a side of some trapezoid. Note that in this case we only have to find the stripes where the balance of brackets below (or above, in case of a lower segment) <span class="arithmatex">\(s\)</span> is zero. It means that instead of running vertical scanline for each stripe we can run a horizontal scanline for all parts of other segments which affect the balance of brackets with respect to <span class="arithmatex">\(s\)</span>.
+For simplicity we will show how to do this for an upper segment, the algorithm for lower segments is similar. Consider some other non-vertical segment <span class="arithmatex">\(t = (t_0, t_1)\)</span> and find the intersection <span class="arithmatex">\([x_1, x_2]\)</span> of projections of <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> on <span class="arithmatex">\(Ox\)</span>. If this intersection is empty or consists of one point, <span class="arithmatex">\(t\)</span> can be discarded since <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> do not intersect the interior of the same stripe. Otherwise consider the intersection <span class="arithmatex">\(I\)</span> of <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span>. There are three cases.</p>
+<ol>
+<li>
+<p><span class="arithmatex">\(I = \varnothing\)</span></p>
+<p>In this case <span class="arithmatex">\(t\)</span> is either above or below <span class="arithmatex">\(s\)</span> on <span class="arithmatex">\([x_1, x_2]\)</span>. If <span class="arithmatex">\(t\)</span> is above, it doesn't affect whether <span class="arithmatex">\(s\)</span> is a side of some trapezoid or not.
+If <span class="arithmatex">\(t\)</span> is below <span class="arithmatex">\(s\)</span>, we should add <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(-1\)</span> to the balance of bracket sequences for all stripes in <span class="arithmatex">\([x_1, x_2]\)</span>, depending on whether <span class="arithmatex">\(t\)</span> is upper or lower.</p>
+</li>
+<li>
+<p><span class="arithmatex">\(I\)</span> consists of a single point <span class="arithmatex">\(p\)</span></p>
+<p>This case can be reduced to the previous one by splitting <span class="arithmatex">\([x_1, x_2]\)</span> into <span class="arithmatex">\([x_1, p_x]\)</span> and <span class="arithmatex">\([p_x, x_2]\)</span>.</p>
+</li>
+<li>
+<p><span class="arithmatex">\(I\)</span> is some segment <span class="arithmatex">\(l\)</span></p>
+<p>This case means that the parts of <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> for <span class="arithmatex">\(x\in[x_1, x_2]\)</span> coincide. If <span class="arithmatex">\(t\)</span> is lower, <span class="arithmatex">\(s\)</span> is clearly not a side of a trapezoid.
+Otherwise, it could happen that both <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> can be considered as a side of some trapezoid. In order to resolve this ambiguity, we can
+decide that only the segment with the lowest index should be considered as a side (here we suppose that triangle sides are enumerated in some way). So, if <span class="arithmatex">\(index(s) &lt; index(t)\)</span>, we should ignore this case,
+otherwise we should mark that <span class="arithmatex">\(s\)</span> can never be a side on <span class="arithmatex">\([x_1, x_2]\)</span> (for example, by adding a corresponding event with balance <span class="arithmatex">\(-2\)</span>).</p>
+</li>
+</ol>
+<p>Here is a graphic representation of the three cases.</p>
+<div>
+  <img src="triangle_union.png" alt="Visual">
+</div>
+
+<p>Finally we should remark on processing all the additions of <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(-1\)</span> on all stripes in <span class="arithmatex">\([x_1, x_2]\)</span>. For each addition of <span class="arithmatex">\(w\)</span> on <span class="arithmatex">\([x_1, x_2]\)</span> we can create events <span class="arithmatex">\((x_1, w),\ (x_2, -w)\)</span>
+and process all these events with a sweep line.</p>
+<h3 id="optimization-2">Optimization 2<a class="headerlink" href="#optimization-2" title="Permanent link">&para;</a></h3>
+<p>Note that if we apply the previous optimization, we no longer have to find all stripes explicitly. This reduces the memory consumption to <span class="arithmatex">\(O(n)\)</span>.</p>
+<h2 id="intersection-of-convex-polygons">Intersection of convex polygons<a class="headerlink" href="#intersection-of-convex-polygons" title="Permanent link">&para;</a></h2>
+<p>Another usage of vertical decomposition is to compute the intersection of two convex polygons in linear time. Suppose the plane is split into vertical stripes by vertical lines passing through each
+vertex of each polygon. Then if we consider one of the input polygons and some stripe, their intersection is either a trapezoid, a triangle or a point. Therefore we can simply intersect these shapes for each vertical stripe and merge these intersections into a single polygon.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Below is the code that calculates area of the union of a set of triangles in <span class="arithmatex">\(O(n^2\log n)\)</span> time and <span class="arithmatex">\(O(n)\)</span> memory.</p>
+<pre class="highlight"><code class="language-cpp">typedef double dbl;
+
+const dbl eps = 1e-9;
+
+inline bool eq(dbl x, dbl y){
+    return fabs(x - y) &lt; eps;
+}
+
+inline bool lt(dbl x, dbl y){
+    return x &lt; y - eps;
+}
+
+inline bool gt(dbl x, dbl y){
+    return x &gt; y + eps;
+}
+
+inline bool le(dbl x, dbl y){
+    return x &lt; y + eps;
+}
+
+inline bool ge(dbl x, dbl y){
+    return x &gt; y - eps;
+}
+
+struct pt{
+    dbl x, y;
+    inline pt operator - (const pt &amp; p)const{
+        return pt{x - p.x, y - p.y};
+    }
+    inline pt operator + (const pt &amp; p)const{
+        return pt{x + p.x, y + p.y};
+    }
+    inline pt operator * (dbl a)const{
+        return pt{x * a, y * a};
+    }
+    inline dbl cross(const pt &amp; p)const{
+        return x * p.y - y * p.x;
+    }
+    inline dbl dot(const pt &amp; p)const{
+        return x * p.x + y * p.y;
+    }
+    inline bool operator == (const pt &amp; p)const{
+        return eq(x, p.x) &amp;&amp; eq(y, p.y);
+    }
+};
+
+struct Line{
+    pt p[2];
+    Line(){}
+    Line(pt a, pt b):p{a, b}{}
+    pt vec()const{
+        return p[1] - p[0];
+    }
+    pt&amp; operator [](size_t i){
+        return p[i];
+    }
+};
+
+inline bool lexComp(const pt &amp; l, const pt &amp; r){
+    if(fabs(l.x - r.x) &gt; eps){
+        return l.x &lt; r.x;
+    }
+    else return l.y &lt; r.y;
+}
+
+vector&lt;pt&gt; interSegSeg(Line l1, Line l2){
+    if(eq(l1.vec().cross(l2.vec()), 0)){
+        if(!eq(l1.vec().cross(l2[0] - l1[0]), 0))
+            return {};
+        if(!lexComp(l1[0], l1[1]))
+            swap(l1[0], l1[1]);
+        if(!lexComp(l2[0], l2[1]))
+            swap(l2[0], l2[1]);
+        pt l = lexComp(l1[0], l2[0]) ? l2[0] : l1[0];
+        pt r = lexComp(l1[1], l2[1]) ? l1[1] : l2[1];
+        if(l == r)
+            return {l};
+        else return lexComp(l, r) ? vector&lt;pt&gt;{l, r} : vector&lt;pt&gt;();
+    }
+    else{
+        dbl s = (l2[0] - l1[0]).cross(l2.vec()) / l1.vec().cross(l2.vec());
+        pt inter = l1[0] + l1.vec() * s;
+        if(ge(s, 0) &amp;&amp; le(s, 1) &amp;&amp; le((l2[0] - inter).dot(l2[1] - inter), 0))
+            return {inter};
+        else
+            return {};
+    }
+}
+inline char get_segtype(Line segment, pt other_point){
+    if(eq(segment[0].x, segment[1].x))
+        return 0;
+    if(!lexComp(segment[0], segment[1]))
+        swap(segment[0], segment[1]);
+    return (segment[1] - segment[0]).cross(other_point - segment[0]) &gt; 0 ? 1 : -1;
+}
+
+dbl union_area(vector&lt;tuple&lt;pt, pt, pt&gt; &gt; triangles){
+    vector&lt;Line&gt; segments(3 * triangles.size());
+    vector&lt;char&gt; segtype(segments.size());
+    for(size_t i = 0; i &lt; triangles.size(); i++){
+        pt a, b, c;
+        tie(a, b, c) = triangles[i];
+        segments[3 * i] = lexComp(a, b) ? Line(a, b) : Line(b, a);
+        segtype[3 * i] = get_segtype(segments[3 * i], c);
+        segments[3 * i + 1] = lexComp(b, c) ? Line(b, c) : Line(c, b);
+        segtype[3 * i + 1] = get_segtype(segments[3 * i + 1], a);
+        segments[3 * i + 2] = lexComp(c, a) ? Line(c, a) : Line(a, c);
+        segtype[3 * i + 2] = get_segtype(segments[3 * i + 2], b);
+    }
+    vector&lt;dbl&gt; k(segments.size()), b(segments.size());
+    for(size_t i = 0; i &lt; segments.size(); i++){
+        if(segtype[i]){
+            k[i] = (segments[i][1].y - segments[i][0].y) / (segments[i][1].x - segments[i][0].x);
+            b[i] = segments[i][0].y - k[i] * segments[i][0].x;
+        }
+    }
+    dbl ans = 0;
+    for(size_t i = 0; i &lt; segments.size(); i++){
+        if(!segtype[i])
+            continue;
+        dbl l = segments[i][0].x, r = segments[i][1].x;
+        vector&lt;pair&lt;dbl, int&gt; &gt; evts;
+        for(size_t j = 0; j &lt; segments.size(); j++){
+            if(!segtype[j] || i == j)
+                continue;
+            dbl l1 = segments[j][0].x, r1 = segments[j][1].x;
+            if(ge(l1, r) || ge(l, r1))
+                continue;
+            dbl common_l = max(l, l1), common_r = min(r, r1);
+            auto pts = interSegSeg(segments[i], segments[j]);
+            if(pts.empty()){
+                dbl yl1 = k[j] * common_l + b[j];
+                dbl yl = k[i] * common_l + b[i];
+                if(lt(yl1, yl) == (segtype[i] == 1)){
+                    int evt_type = -segtype[i] * segtype[j];
+                    evts.emplace_back(common_l, evt_type);
+                    evts.emplace_back(common_r, -evt_type);
+                }
+            }
+            else if(pts.size() == 1u){
+                dbl yl = k[i] * common_l + b[i], yl1 = k[j] * common_l + b[j];
+                int evt_type = -segtype[i] * segtype[j];
+                if(lt(yl1, yl) == (segtype[i] == 1)){
+                    evts.emplace_back(common_l, evt_type);
+                    evts.emplace_back(pts[0].x, -evt_type);
+                }
+                yl = k[i] * common_r + b[i], yl1 = k[j] * common_r + b[j];
+                if(lt(yl1, yl) == (segtype[i] == 1)){
+                    evts.emplace_back(pts[0].x, evt_type);
+                    evts.emplace_back(common_r, -evt_type);
+                }
+            }
+            else{
+                if(segtype[j] != segtype[i] || j &gt; i){
+                    evts.emplace_back(common_l, -2);
+                    evts.emplace_back(common_r, 2);
+                }
+            }
+        }
+        evts.emplace_back(l, 0);
+        sort(evts.begin(), evts.end());
+        size_t j = 0;
+        int balance = 0;
+        while(j &lt; evts.size()){
+            size_t ptr = j;
+            while(ptr &lt; evts.size() &amp;&amp; eq(evts[j].first, evts[ptr].first)){
+                balance += evts[ptr].second;
+                ++ptr;
+            }
+            if(!balance &amp;&amp; !eq(evts[j].first, r)){
+                dbl next_x = ptr == evts.size() ? r : evts[ptr].first;
+                ans -= segtype[i] * (k[i] * (next_x + evts[j].first) + 2 * b[i]) * (next_x - evts[j].first);
+            }
+            j = ptr;
+        }
+    }
+    return ans/2;
+}
+</code></pre>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/contest/62/problem/C">Codeforces 62C Inquisition</a></li>
+<li><a href="https://codeforces.com/contest/107/problem/E">Codeforces 107E Darts</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/vertical_decomposition.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

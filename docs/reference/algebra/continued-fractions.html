@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Continued fractions · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/continued-fractions.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/continued_fractions.html">Continued fractions and convergents</a></li></ul></div>
+<h1 id="continued-fractions">Continued fractions<a class="headerlink" href="#continued-fractions" title="Permanent link">&para;</a></h1>
+<p><strong>Continued fraction</strong> is a representation of a real number as a specific convergent sequence of rational numbers. They are useful in competitive programming because they are easy to compute and can be efficiently used to find the best possible rational approximation of the underlying real number (among all numbers whose denominator doesn't exceed a given value).</p>
+<p>Besides that, continued fractions are closely related to Euclidean algorithm which makes them useful in a bunch of number-theoretical problems.</p>
+<h2 id="continued-fraction-representation">Continued fraction representation<a class="headerlink" href="#continued-fraction-representation" title="Permanent link">&para;</a></h2>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>Let <span class="arithmatex">\(a_0, a_1, \dots, a_k \in \mathbb Z\)</span> and <span class="arithmatex">\(a_1, a_2, \dots, a_k \geq 1\)</span>. Then the expression</p>
+<div class="arithmatex">\[r=a_0 + \frac{1}{a_1 + \frac{1}{\dots + \frac{1}{a_k}}},\]</div>
+<p>is called the <strong>continued fraction representation</strong> of the rational number <span class="arithmatex">\(r\)</span> and is denoted shortly as <span class="arithmatex">\(r=[a_0;a_1,a_2,\dots,a_k]\)</span>.</p>
+</div>
+<details class="example">
+<summary>Example</summary>
+<p>Let <span class="arithmatex">\(r = \frac{5}{3}\)</span>. There are two ways to represent it as a continued fraction:</p>
+<div class="arithmatex">\[
+\begin{align}
+r = [1;1,1,1] &amp;= 1+\frac{1}{1+\frac{1}{1+\frac{1}{1}}},\\
+r = [1;1,2] &amp;= 1+\frac{1}{1+\frac{1}{2}}.
+\end{align}
+\]</div>
+</details>
+<p>It can be proven that any rational number can be represented as a continued fraction in exactly <span class="arithmatex">\(2\)</span> ways:</p>
+<div class="arithmatex">\[r = [a_0;a_1,\dots,a_k,1] = [a_0;a_1,\dots,a_k+1].\]</div>
+<p>Moreover, the length <span class="arithmatex">\(k\)</span> of such continued fraction is estimated as <span class="arithmatex">\(k = O(\log \min(p, q))\)</span> for <span class="arithmatex">\(r=\frac{p}{q}\)</span>.</p>
+<p>The reasoning behind this will be clear once we delve into the details of the continued fraction construction.</p>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>Let <span class="arithmatex">\(a_0,a_1,a_2, \dots\)</span> be an integer sequence such that <span class="arithmatex">\(a_1, a_2, \dots \geq 1\)</span>. Let <span class="arithmatex">\(r_k = [a_0; a_1, \dots, a_k]\)</span>. Then the expression</p>
+<div class="arithmatex">\[r = a_0 + \frac{1}{a_1 + \frac{1}{a_2+\dots}} = \lim\limits_{k \to \infty} r_k.\]</div>
+<p>is called the <strong>continued fraction representation</strong> of the irrational number <span class="arithmatex">\(r\)</span> and is denoted shortly as <span class="arithmatex">\(r = [a_0;a_1,a_2,\dots]\)</span>.</p>
+</div>
+<p>Note that for <span class="arithmatex">\(r=[a_0;a_1,\dots]\)</span> and integer <span class="arithmatex">\(k\)</span>, it holds that <span class="arithmatex">\(r+k = [a_0+k; a_1, \dots]\)</span>.</p>
+<p>Another important observation is that <span class="arithmatex">\(\frac{1}{r}=[0;a_0, a_1, \dots]\)</span> when <span class="arithmatex">\(a_0 &gt; 0\)</span> and <span class="arithmatex">\(\frac{1}{r} = [a_1; a_2, \dots]\)</span> when <span class="arithmatex">\(a_0 = 0\)</span>.</p>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>In the definition above, rational numbers <span class="arithmatex">\(r_0, r_1, r_2, \dots\)</span> are called the <strong>convergents</strong> of <span class="arithmatex">\(r\)</span>.</p>
+<p>Correspondingly, individual <span class="arithmatex">\(r_k = [a_0; a_1, \dots, a_k] = \frac{p_k}{q_k}\)</span> is called the <span class="arithmatex">\(k\)</span>-th <strong>convergent</strong> of <span class="arithmatex">\(r\)</span>.</p>
+</div>
+<details class="example">
+<summary>Example</summary>
+<p>Consider <span class="arithmatex">\(r = [1; 1, 1, 1, \dots]\)</span>. It can be proven by induction that <span class="arithmatex">\(r_k = \frac{F_{k+2}}{F_{k+1}}\)</span>, where <span class="arithmatex">\(F_k\)</span> is the Fibonacci sequence defined as <span class="arithmatex">\(F_0 = 0\)</span>, <span class="arithmatex">\(F_1 = 1\)</span> and <span class="arithmatex">\(F_{k} = F_{k-1} + F_{k-2}\)</span>. From the Binet's formula, it is known that</p>
+<div class="arithmatex">\[r_k = \frac{\phi^{k+2} - \psi^{k+2}}{\phi^{k+1} - \psi^{k+1}},\]</div>
+<p>where <span class="arithmatex">\(\phi = \frac{1+\sqrt{5}}{2} \approx 1.618\)</span> is the golden ratio and <span class="arithmatex">\(\psi = \frac{1-\sqrt{5}}{2} = -\frac{1}{\phi} \approx -0.618\)</span>. Thus,</p>
+<div class="arithmatex">\[r = 1+\frac{1}{1+\frac{1}{1+\dots}}=\lim\limits_{k \to \infty} r_k = \phi = \frac{1+\sqrt{5}}{2}.\]</div>
+<p>Note that in this specific case, an alternative way to find <span class="arithmatex">\(r\)</span> would be to solve the equation</p>
+<div class="arithmatex">\[r = 1+\frac{1}{r} \implies r^2 = r + 1. \]</div>
+</details>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>Let <span class="arithmatex">\(r_k = [a_0; a_1, \dots, a_{k-1}, a_k]\)</span>. The numbers <span class="arithmatex">\([a_0; a_1, \dots, a_{k-1}, t]\)</span> for <span class="arithmatex">\(1 \leq t \leq a_k\)</span> are called <strong>semiconvergents</strong>.</p>
+<p>We will typically refer to (semi)convergents that are greater than <span class="arithmatex">\(r\)</span> as <strong>upper</strong> (semi)convergents and to those that are less than <span class="arithmatex">\(r\)</span> as <strong>lower</strong> (semi)convergents.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>Complementary to convergents, we define the <strong><a href="https://en.wikipedia.org/wiki/Complete_quotient">complete quotients</a></strong> as <span class="arithmatex">\(s_k = [a_k; a_{k+1}, a_{k+2}, \dots]\)</span>.</p>
+<p>Correspondingly, we will call an individual <span class="arithmatex">\(s_k\)</span> the <span class="arithmatex">\(k\)</span>-th complete quotient of <span class="arithmatex">\(r\)</span>.</p>
+</div>
+<p>From the definitions above, one can conclude that <span class="arithmatex">\(s_k \geq 1\)</span> for <span class="arithmatex">\(k \geq 1\)</span>.</p>
+<p>Treating <span class="arithmatex">\([a_0; a_1, \dots, a_k]\)</span> as a formal algebraic expression and allowing arbitrary real numbers instead of <span class="arithmatex">\(a_i\)</span>, we obtain</p>
+<div class="arithmatex">\[r = [a_0; a_1, \dots, a_{k-1}, s_k].\]</div>
+<p>In particular, <span class="arithmatex">\(r = [s_0] = s_0\)</span>. On the other hand, we can express <span class="arithmatex">\(s_k\)</span> as</p>
+<div class="arithmatex">\[s_k = [a_k; s_{k+1}] = a_k + \frac{1}{s_{k+1}},\]</div>
+<p>meaning that we can compute <span class="arithmatex">\(a_k = \lfloor s_k \rfloor\)</span> and <span class="arithmatex">\(s_{k+1} = (s_k - a_k)^{-1}\)</span> from <span class="arithmatex">\(s_k\)</span>.</p>
+<p>The sequence <span class="arithmatex">\(a_0, a_1, \dots\)</span> is well-defined unless <span class="arithmatex">\(s_k=a_k\)</span> which only happens when <span class="arithmatex">\(r\)</span> is a rational number.</p>
+<p>Thus the continued fraction representation is uniquely defined for any irrational number <span class="arithmatex">\(r\)</span>.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>In the code snippets we will mostly assume finite continued fractions.</p>
+<p>From <span class="arithmatex">\(s_k\)</span>, the transition to <span class="arithmatex">\(s_{k+1}\)</span> looks like</p>
+<div class="arithmatex">\[s_k =\left\lfloor s_k \right\rfloor + \frac{1}{s_{k+1}}.\]</div>
+<p>From this expression, the next complete quotient <span class="arithmatex">\(s_{k+1}\)</span> is obtained as</p>
+<div class="arithmatex">\[s_{k+1} = \left(s_k-\left\lfloor s_k\right\rfloor\right)^{-1}.\]</div>
+<p>For <span class="arithmatex">\(s_k=\frac{p}{q}\)</span> it means that</p>
+<div class="arithmatex">\[
+s_{k+1} = \left(\frac{p}{q}-\left\lfloor \frac{p}{q} \right\rfloor\right)^{-1} = \frac{q}{p-q\cdot \lfloor \frac{p}{q} \rfloor} = \frac{q}{p \bmod q}.
+\]</div>
+<p>Thus, the computation of a continued fraction representation for <span class="arithmatex">\(r=\frac{p}{q}\)</span> follows the steps of the Euclidean algorithm for <span class="arithmatex">\(p\)</span> and <span class="arithmatex">\(q\)</span>.</p>
+<p>From this also follows that <span class="arithmatex">\(\gcd(p_k, q_k) = 1\)</span> for <span class="arithmatex">\(\frac{p_k}{q_k} = [a_0; a_1, \dots, a_k]\)</span>. Hence, convergents are always irreducible.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>C++</label><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-cpp">auto fraction(int p, int q) {
+    vector&lt;int&gt; a;
+    while(q) {
+        a.push_back(p / q);
+        tie(p, q) = make_pair(q, p % q);
+    }
+    return a;
+}</code></pre>
+</div>
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py">def fraction(p, q):
+    a = []
+    while q:
+        a.append(p // q)
+        p, q = q, p % q
+    return a</code></pre>
+</div>
+</div>
+</div>
+<h2 id="key-results">Key results<a class="headerlink" href="#key-results" title="Permanent link">&para;</a></h2>
+<p>To provide some motivation for further study of continued fraction, we give some key facts now.</p>
+<details class="note">
+<summary>Recurrence</summary>
+<p>For the convergents <span class="arithmatex">\(r_k = \frac{p_k}{q_k}\)</span>, the following recurrence stands, allowing their fast computation:</p>
+<div class="arithmatex">\[\frac{p_k}{q_k}=\frac{a_k p_{k-1} + p_{k-2}}{a_k q_{k-1} + q_{k-2}},\]</div>
+<p>where <span class="arithmatex">\(\frac{p_{-1}}{q_{-1}}=\frac{1}{0}\)</span> and <span class="arithmatex">\(\frac{p_{-2}}{q_{-2}}=\frac{0}{1}\)</span>.</p>
+</details>
+<details class="note">
+<summary>Deviations</summary>
+<p>The deviation of <span class="arithmatex">\(r_k = \frac{p_k}{q_k}\)</span> from <span class="arithmatex">\(r\)</span> can be generally estimated as</p>
+<div class="arithmatex">\[\left|\frac{p_k}{q_k}-r\right| \leq \frac{1}{q_k q_{k+1}} \leq \frac{1}{q_k^2}.\]</div>
+<p>Multiplying both sides with <span class="arithmatex">\(q_k\)</span>, we obtain alternate estimation:</p>
+<div class="arithmatex">\[|p_k - q_k r| \leq \frac{1}{q_{k+1}}.\]</div>
+<p>From the recurrence above it follows that <span class="arithmatex">\(q_k\)</span> grows at least as fast as Fibonacci numbers.</p>
+<p>On the picture below you may see the visualization of how convergents <span class="arithmatex">\(r_k\)</span> approach <span class="arithmatex">\(r=\frac{1+\sqrt 5}{2}\)</span>:</p>
+<p><img alt="" src="https://upload.wikimedia.org/wikipedia/commons/b/b4/Golden_ration_convergents.svg"></p>
+<p><span class="arithmatex">\(r=\frac{1+\sqrt 5}{2}\)</span> is depicted by blue dotted line. Odd convergents approach it from above and even convergents approach it from below.</p>
+</details>
+<details class="note">
+<summary>Lattice hulls</summary>
+<p>Consider convex hulls of points above and below the line <span class="arithmatex">\(y=rx\)</span>.</p>
+<p>Odd convergents <span class="arithmatex">\((q_k;p_k)\)</span> are the vertices of the upper hull, while the even convergents <span class="arithmatex">\((q_k;p_k)\)</span> are the vertices of the bottom hull.</p>
+<p>All integers vertices on the hulls are obtained as <span class="arithmatex">\((q;p)\)</span> such that</p>
+<div class="arithmatex">\[\frac{p}{q} = \frac{tp_{k-1} + p_{k-2}}{tq_{k-1} + q_{k-2}}\]</div>
+<p>for integer <span class="arithmatex">\(0 \leq t \leq a_k\)</span>. In other words, the set of lattice points on the hulls corresponds to the set of semiconvergents.</p>
+<p>On the picture below, you may see the convergents and semiconvergents (intermediate gray points) of <span class="arithmatex">\(r=\frac{9}{7}\)</span>.</p>
+<p><img alt="" src="https://upload.wikimedia.org/wikipedia/commons/9/92/Continued_convergents_geometry.svg"></p>
+</details>
+<details class="note">
+<summary>Best approximations</summary>
+<p>Let <span class="arithmatex">\(\frac{p}{q}\)</span> be the fraction to minimize <span class="arithmatex">\(\left|r-\frac{p}{q}\right|\)</span> subject to <span class="arithmatex">\(q \leq x\)</span> for some <span class="arithmatex">\(x\)</span>.</p>
+<p>Then <span class="arithmatex">\(\frac{p}{q}\)</span> is a semiconvergent of <span class="arithmatex">\(r\)</span>.</p>
+</details>
+<p>The last fact allows to find the best rational approximations of <span class="arithmatex">\(r\)</span> by checking its semiconvergents.</p>
+<p>Below you will find the further explanation and a bit of intuition and interpretation for these facts.</p>
+<h2 id="convergents">Convergents<a class="headerlink" href="#convergents" title="Permanent link">&para;</a></h2>
+<p>Let's take a closer look at the convergents that were defined earlier. For <span class="arithmatex">\(r=[a_0, a_1, a_2, \dots]\)</span>, its convergents are</p>
+<div class="arithmatex">\[\begin{gather}
+r_0=[a_0],\\r_1=[a_0, a_1],\\ \dots,\\ r_k=[a_0, a_1, \dots, a_k].
+\end{gather}\]</div>
+<p>Convergents are the core concept of continued fractions, so it is important to study their properties.</p>
+<p>For the number <span class="arithmatex">\(r\)</span>, its <span class="arithmatex">\(k\)</span>-th convergent <span class="arithmatex">\(r_k = \frac{p_k}{q_k}\)</span> can be computed as</p>
+<div class="arithmatex">\[r_k = \frac{P_k(a_0,a_1,\dots,a_k)}{P_{k-1}(a_1,\dots,a_k)} = \frac{a_k p_{k-1} + p_{k-2}}{a_k q_{k-1} + q_{k-2}},\]</div>
+<p>where <span class="arithmatex">\(P_k(a_0,\dots,a_k)\)</span> is <a href="https://en.wikipedia.org/wiki/Continuant_(mathematics)">the continuant</a>, a multivariate polynomial defined as</p>
+<div class="arithmatex">\[P_k(x_0,x_1,\dots,x_k) = \det \begin{bmatrix}
+x_k &amp; 1 &amp; 0 &amp; \dots &amp; 0 \\
+-1 &amp; x_{k-1} &amp; 1 &amp; \dots &amp; 0 \\
+0 &amp; -1 &amp; x_2 &amp; . &amp; \vdots \\
+\vdots &amp; \vdots &amp; . &amp; \ddots &amp; 1 \\
+0 &amp; 0 &amp; \dots &amp; -1 &amp; x_0
+\end{bmatrix}_{\textstyle .}\]</div>
+<p>Thus, <span class="arithmatex">\(r_k\)</span> is a weighted <a href="https://en.wikipedia.org/wiki/Mediant_(mathematics)">mediant</a> of <span class="arithmatex">\(r_{k-1}\)</span> and <span class="arithmatex">\(r_{k-2}\)</span>.</p>
+<p>For consistency, two additional convergents <span class="arithmatex">\(r_{-1} = \frac{1}{0}\)</span> and <span class="arithmatex">\(r_{-2} = \frac{0}{1}\)</span> are defined.</p>
+<details class="hint">
+<summary>Detailed explanation</summary>
+<p>The numerator and the denominator of <span class="arithmatex">\(r_k\)</span> can be seen as multivariate polynomials of <span class="arithmatex">\(a_0, a_1, \dots, a_k\)</span>:</p>
+<div class="arithmatex">\[r_k = \frac{P_k(a_0, a_1, \dots, a_k)}{Q_k(a_0,a_1, \dots, a_k)}.\]</div>
+<p>From the definition of convergents,</p>
+<div class="arithmatex">\[r_k = a_0 + \frac{1}{[a_1;a_2,\dots, a_k]}= a_0 + \frac{Q_{k-1}(a_1, \dots, a_k)}{P_{k-1}(a_1, \dots, a_k)} = \frac{a_0 P_{k-1}(a_1, \dots, a_k) + Q_{k-1}(a_1, \dots, a_k)}{P_{k-1}(a_1, \dots, a_k)}.\]</div>
+<p>From this follows <span class="arithmatex">\(Q_k(a_0, \dots, a_k) = P_{k-1}(a_1, \dots, a_k)\)</span>. This yields the relation</p>
+<div class="arithmatex">\[P_k(a_0, \dots, a_k) = a_0 P_{k-1}(a_1, \dots, a_k) + P_{k-2}(a_2, \dots, a_k).\]</div>
+<p>Initially, <span class="arithmatex">\(r_0 = \frac{a_0}{1}\)</span> and <span class="arithmatex">\(r_1 = \frac{a_0 a_1 + 1}{a_1}\)</span>, thus</p>
+<div class="arithmatex">\[\begin{align}P_0(a_0)&amp;=a_0,\\ P_1(a_0, a_1) &amp;= a_0 a_1 + 1.\end{align}\]</div>
+<p>For consistency, it is convenient to define <span class="arithmatex">\(P_{-1} = 1\)</span> and <span class="arithmatex">\(P_{-2}=0\)</span> and formally say that <span class="arithmatex">\(r_{-1} = \frac{1}{0}\)</span> and <span class="arithmatex">\(r_{-2}=\frac{0}{1}\)</span>.</p>
+<p>From numerical analysis, it is known that the determinant of an arbitrary tridiagonal matrix</p>
+<div class="arithmatex">\[T_k = \det \begin{bmatrix}
+a_0 &amp; b_0 &amp; 0 &amp; \dots &amp; 0 \\
+c_0 &amp; a_1 &amp; b_1 &amp; \dots &amp; 0 \\
+0 &amp; c_1 &amp; a_2 &amp; . &amp; \vdots \\
+\vdots &amp; \vdots &amp; . &amp; \ddots &amp; c_{k-1} \\
+0 &amp; 0 &amp; \dots &amp; b_{k-1} &amp; a_k
+\end{bmatrix}\]</div>
+<p>can be computed recursively as <span class="arithmatex">\(T_k = a_k T_{k-1} - b_{k-1} c_{k-1} T_{k-2}\)</span>. Comparing it to <span class="arithmatex">\(P_k\)</span>, we get a direct expression</p>
+<div class="arithmatex">\[P_k = \det \begin{bmatrix}
+x_k &amp; 1 &amp; 0 &amp; \dots &amp; 0 \\
+-1 &amp; x_{k-1} &amp; 1 &amp; \dots &amp; 0 \\
+0 &amp; -1 &amp; x_2 &amp; . &amp; \vdots \\
+\vdots &amp; \vdots &amp; . &amp; \ddots &amp; 1 \\
+0 &amp; 0 &amp; \dots &amp; -1 &amp; x_0
+\end{bmatrix}_{\textstyle .}\]</div>
+<p>This polynomial is also known as <a href="https://en.wikipedia.org/wiki/Continuant_(mathematics)">the continuant</a> due to its close relation with continued fraction. The continuant won't change if the sequence on the main diagonal is reversed. This yields an alternative formula to compute it:</p>
+<div class="arithmatex">\[P_k(a_0, \dots, a_k) = a_k P_{k-1}(a_0, \dots, a_{k-1}) + P_{k-2}(a_0, \dots, a_{k-2}).\]</div>
+</details>
+<h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
+<p>We will compute the convergents as a pair of sequences <span class="arithmatex">\(p_{-2}, p_{-1}, p_0, p_1, \dots, p_k\)</span> and <span class="arithmatex">\(q_{-2}, q_{-1}, q_0, q_1, \dots, q_k\)</span>:</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>C++</label><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-cpp">auto convergents(vector&lt;int&gt; a) {
+    vector&lt;int&gt; p = {0, 1};
+    vector&lt;int&gt; q = {1, 0};
+    for(auto it: a) {
+        p.push_back(p[p.size() - 1] * it + p[p.size() - 2]);
+        q.push_back(q[q.size() - 1] * it + q[q.size() - 2]);
+    }
+    return make_pair(p, q);
+}</code></pre>
+</div>
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py">def convergents(a):
+    p = [0, 1]
+    q = [1, 0]
+    for it in a:
+        p.append(p[-1]*it + p[-2])
+        q.append(q[-1]*it + q[-2])
+    return p, q</code></pre>
+</div>
+</div>
+</div>
+<h2 id="trees-of-continued-fractions">Trees of continued fractions<a class="headerlink" href="#trees-of-continued-fractions" title="Permanent link">&para;</a></h2>
+<p>There are two major ways to unite all possible continued fractions into useful tree structures.</p>
+<h3 id="stern-brocot-tree">Stern-Brocot tree<a class="headerlink" href="#stern-brocot-tree" title="Permanent link">&para;</a></h3>
+<p><a href="../others/stern_brocot_tree_farey_sequences.html">The Stern-Brocot tree</a> is a binary search tree that contains all distinct positive rational numbers.</p>
+<p>The tree generally looks as follows:</p>
+
+<img src="https://upload.wikimedia.org/wikipedia/commons/3/37/SternBrocotTree.svg">
+
+<a href="https://commons.wikimedia.org/wiki/File:SternBrocotTree.svg">The image</a> by <a href="https://commons.wikimedia.org/wiki/User:Aaron_Rotenberg">Aaron Rotenberg</a> is licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.en">CC BY-SA 3.0</a>
+
+
+
+<p>Fractions <span class="arithmatex">\(\frac{0}{1}\)</span> and <span class="arithmatex">\(\frac{1}{0}\)</span> are "virtually" kept on the left and right sides of the tree correspondingly.</p>
+<p>Then the fraction in a node is a mediant <span class="arithmatex">\(\frac{a+c}{b+d}\)</span> of two fractions <span class="arithmatex">\(\frac{a}{b}\)</span> and <span class="arithmatex">\(\frac{c}{d}\)</span> above it.</p>
+<p>The recurrence <span class="arithmatex">\(\frac{p_k}{q_k}=\frac{a_k p_{k-1} + p_{k-2}}{a_k q_{k-1} + q_{k-2}}\)</span> means that the continued fraction representation encodes the path to <span class="arithmatex">\(\frac{p_k}{q_k}\)</span> in the tree. To find <span class="arithmatex">\([a_0; a_1, \dots, a_{k}, 1]\)</span>, one has to make <span class="arithmatex">\(a_0\)</span> moves to the right, <span class="arithmatex">\(a_1\)</span> moves to the left, <span class="arithmatex">\(a_2\)</span> moves to the right and so on up to <span class="arithmatex">\(a_k\)</span>.</p>
+<p>The parent of <span class="arithmatex">\([a_0; a_1, \dots, a_k,1]\)</span> then is the fraction obtained by taking one step back in the last used direction.</p>
+<p>In other words, it is <span class="arithmatex">\([a_0; a_1, \dots, a_k-1,1]\)</span> when <span class="arithmatex">\(a_k &gt; 1\)</span> and <span class="arithmatex">\([a_0; a_1, \dots, a_{k-1}, 1]\)</span> when <span class="arithmatex">\(a_k = 1\)</span>.</p>
+<p>Thus the children of <span class="arithmatex">\([a_0; a_1, \dots, a_k, 1]\)</span> are <span class="arithmatex">\([a_0; a_1, \dots, a_k+1, 1]\)</span> and <span class="arithmatex">\([a_0; a_1, \dots, a_k, 1, 1]\)</span>.</p>
+<p>Let's index the Stern-Brocot tree. The root vertex is assigned an index <span class="arithmatex">\(1\)</span>. Then for a vertex <span class="arithmatex">\(v\)</span>, the index of its left child is assigned by changing the leading bit of <span class="arithmatex">\(v\)</span> from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(10\)</span> and for the right child, it's assigned by changing the leading bit from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(11\)</span>:</p>
+<img src="https://upload.wikimedia.org/wikipedia/commons/1/18/Stern-brocot-index.svg" width="500px">
+
+<p>In this indexing, the continued fraction representation of a rational number specifies the <a href="https://en.wikipedia.org/wiki/Run-length_encoding">run-length encoding</a> of its binary index.</p>
+<p>For <span class="arithmatex">\(\frac{5}{2} = [2;2] = [2;1,1]\)</span>, its index is <span class="arithmatex">\(1011_2\)</span> and its run-length encoding, considering bits in the ascending order, is <span class="arithmatex">\([2;1,1]\)</span>.</p>
+<p>Another example is <span class="arithmatex">\(\frac{2}{5} = [0;2,2]=[0;2,1,1]\)</span>, which has index <span class="arithmatex">\(1100_2\)</span> and its run-length encoding is, indeed, <span class="arithmatex">\([0;2,2]\)</span>.</p>
+<p>It is worth noting that the Stern-Brocot tree is, in fact, a <a href="../data_structures/treap.html">treap</a>. That is, it is a binary search tree by <span class="arithmatex">\(\frac{p}{q}\)</span>, but it is a heap by both <span class="arithmatex">\(p\)</span> and <span class="arithmatex">\(q\)</span>.</p>
+<div class="admonition example">
+<p class="admonition-title">Comparing continued fractions</p>
+<p>You're given <span class="arithmatex">\(A=[a_0; a_1, \dots, a_n]\)</span> and <span class="arithmatex">\(B=[b_0; b_1, \dots, b_m]\)</span>. Which fraction is smaller?</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>Assume for now that <span class="arithmatex">\(A\)</span> and <span class="arithmatex">\(B\)</span> are irrational and their continued fraction representations denote an infinite descent in the Stern-Brocot tree.</p>
+<p>As we already mentioned, in this representation <span class="arithmatex">\(a_0\)</span> denotes the number of right turns in the descent, <span class="arithmatex">\(a_1\)</span> denotes the number of consequent left turns and so on. Therefore, when we compare <span class="arithmatex">\(a_k\)</span> and <span class="arithmatex">\(b_k\)</span>, if <span class="arithmatex">\(a_k = b_k\)</span> we should just move on to comparing <span class="arithmatex">\(a_{k+1}\)</span> and <span class="arithmatex">\(b_{k+1}\)</span>. Otherwise, if we're at right descents, we should check if <span class="arithmatex">\(a_k &lt; b_k\)</span> and if we're at left descents, we should check if <span class="arithmatex">\(a_k &gt; b_k\)</span> to tell whether <span class="arithmatex">\(A &lt; B\)</span>.</p>
+<p>In other words, for irrational <span class="arithmatex">\(A\)</span> and <span class="arithmatex">\(B\)</span> it would be <span class="arithmatex">\(A &lt; B\)</span> if and only if <span class="arithmatex">\((a_0, -a_1, a_2, -a_3, \dots) &lt; (b_0, -b_1, b_2, -b_3, \dots)\)</span> with lexicographical comparison.</p>
+<p>Now, formally using <span class="arithmatex">\(\infty\)</span> as an element of continued fraction representation it is possible to emulate irrational numbers <span class="arithmatex">\(A-\varepsilon\)</span> and <span class="arithmatex">\(A+\varepsilon\)</span>, that is, elements that are smaller (greater) than <span class="arithmatex">\(A\)</span>, but greater (smaller) than any other real number. Specifically, for <span class="arithmatex">\(A=[a_0; a_1, \dots, a_n]\)</span>, one of these two elements can be emulated as <span class="arithmatex">\([a_0; a_1, \dots, a_n, \infty]\)</span> and the other can be emulated as <span class="arithmatex">\([a_0; a_1, \dots, a_n - 1, 1, \infty]\)</span>.</p>
+<p>Which one corresponds to <span class="arithmatex">\(A-\varepsilon\)</span> and which one to <span class="arithmatex">\(A+\varepsilon\)</span> can be determined by the parity of <span class="arithmatex">\(n\)</span> or by comparing them as irrational numbers.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># check if a &lt; b assuming that a[-1] = b[-1] = infty and a != b
+def less(a, b):
+    a = [(-1)**i*a[i] for i in range(len(a))]
+    b = [(-1)**i*b[i] for i in range(len(b))]
+    return a &lt; b
+
+# [a0; a1, ..., ak] -&gt; [a0, a1, ..., ak-1, 1]
+def expand(a):
+    if a: # empty a = inf
+        a[-1] -= 1
+        a.append(1)
+    return a
+
+# return a-eps, a+eps
+def pm_eps(a):
+    b = expand(a.copy())
+    a.append(float('inf'))
+    b.append(float('inf'))
+    return (a, b) if less(a, b) else (b, a)</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title">Best inner point</p>
+<p>You're given <span class="arithmatex">\(\frac{0}{1} \leq \frac{p_0}{q_0} &lt; \frac{p_1}{q_1} \leq \frac{1}{0}\)</span>. Find the rational number <span class="arithmatex">\(\frac{p}{q}\)</span> such that <span class="arithmatex">\((q; p)\)</span> is lexicographically smallest and <span class="arithmatex">\(\frac{p_0}{q_0} &lt; \frac{p}{q} &lt; \frac{p_1}{q_1}\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>In terms of the Stern-Brocot tree it means that we need to find the LCA of <span class="arithmatex">\(\frac{p_0}{q_0}\)</span> and <span class="arithmatex">\(\frac{p_1}{q_1}\)</span>. Due to the connection between Stern-Brocot tree and continued fraction, this LCA would roughly correspond to the largest common prefix of continued fraction representations for <span class="arithmatex">\(\frac{p_0}{q_0}\)</span> and <span class="arithmatex">\(\frac{p_1}{q_1}\)</span>.</p>
+<p>So, if <span class="arithmatex">\(\frac{p_0}{q_0} = [a_0; a_1, \dots, a_{k-1}, a_k, \dots]\)</span> and <span class="arithmatex">\(\frac{p_1}{q_1} = [a_0; a_1, \dots, a_{k-1}, b_k, \dots]\)</span> are irrational numbers, the LCA is <span class="arithmatex">\([a_0; a_1, \dots, \min(a_k, b_k)+1]\)</span>.</p>
+<p>For rational <span class="arithmatex">\(r_0\)</span> and <span class="arithmatex">\(r_1\)</span>, one of them could be the LCA itself which would require us to casework it. To simplify the solution for rational <span class="arithmatex">\(r_0\)</span> and <span class="arithmatex">\(r_1\)</span>, it is possible to use continued fraction representation of <span class="arithmatex">\(r_0 + \varepsilon\)</span> and <span class="arithmatex">\(r_1 - \varepsilon\)</span> which was derived in the previous problem.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># finds lexicographically smallest (q, p)
+# such that p0/q0 &lt; p/q &lt; p1/q1
+def middle(p0, q0, p1, q1):
+    a0 = pm_eps(fraction(p0, q0))[1]
+    a1 = pm_eps(fraction(p1, q1))[0]
+    a = []
+    for i in range(min(len(a0), len(a1))):
+        a.append(min(a0[i], a1[i]))
+        if a0[i] != a1[i]:
+            break
+    a[-1] += 1
+    p, q = convergents(a)
+    return p[-1], q[-1]</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://codingcompetitions.withgoogle.com/codejam/round/0000000000051679/0000000000146184">GCJ 2019, Round 2 - New Elements: Part 2</a></p>
+<p>You're given <span class="arithmatex">\(N\)</span> positive integer pairs <span class="arithmatex">\((C_i, J_i)\)</span>. You need to find a positive integer pair <span class="arithmatex">\((x, y)\)</span> such that <span class="arithmatex">\(C_i x + J_i y\)</span> is a strictly increasing sequence.</p>
+<p>Among such pairs, find the lexicographically minimum one.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>Rephrasing the statement, <span class="arithmatex">\(A_i x + B_i y\)</span> must be positive for all <span class="arithmatex">\(i\)</span>, where <span class="arithmatex">\(A_i = C_i - C_{i-1}\)</span> and <span class="arithmatex">\(B_i = J_i - J_{i-1}\)</span>.</p>
+<p>Among such equations we have four significant groups for <span class="arithmatex">\(A_i x + B_i y &gt; 0\)</span>:</p>
+<ol>
+<li><span class="arithmatex">\(A_i, B_i &gt; 0\)</span> can be ignored since we're looking for <span class="arithmatex">\(x, y &gt; 0\)</span>.</li>
+<li><span class="arithmatex">\(A_i, B_i \leq 0\)</span> would provide "IMPOSSIBLE" as an answer.</li>
+<li><span class="arithmatex">\(A_i &gt; 0\)</span>, <span class="arithmatex">\(B_i \leq 0\)</span>. Such constraints are equivalent to <span class="arithmatex">\(\frac{y}{x} &lt; \frac{A_i}{-B_i}\)</span>.</li>
+<li><span class="arithmatex">\(A_i \leq 0\)</span>, <span class="arithmatex">\(B_i &gt; 0\)</span>. Such constraints are equivalent to <span class="arithmatex">\(\frac{y}{x} &gt; \frac{-A_i}{B_i}\)</span>.</li>
+</ol>
+<p>Let <span class="arithmatex">\(\frac{p_0}{q_0}\)</span> be the largest <span class="arithmatex">\(\frac{-A_i}{B_i}\)</span> from the fourth group and <span class="arithmatex">\(\frac{p_1}{q_1}\)</span> be the smallest <span class="arithmatex">\(\frac{A_i}{-B_i}\)</span> from the third group.</p>
+<p>The problem is now, given <span class="arithmatex">\(\frac{p_0}{q_0} &lt; \frac{p_1}{q_1}\)</span>, find a fraction <span class="arithmatex">\(\frac{p}{q}\)</span> such that <span class="arithmatex">\((q;p)\)</span> is lexicographically smallest and <span class="arithmatex">\(\frac{p_0}{q_0} &lt; \frac{p}{q} &lt; \frac{p_1}{q_1}\)</span>.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py">    def solve():
+    n = int(input())
+    C = [0] * n
+    J = [0] * n
+    # p0/q0 &lt; y/x &lt; p1/q1
+    p0, q0 = 0, 1
+    p1, q1 = 1, 0
+    fail = False
+    for i in range(n):
+        C[i], J[i] = map(int, input().split())
+        if i &gt; 0:
+            A = C[i] - C[i-1]
+            B = J[i] - J[i-1]
+            if A &lt;= 0 and B &lt;= 0:
+                fail = True
+            elif B &gt; 0 and A &lt; 0: # y/x &gt; (-A)/B if B &gt; 0
+                if (-A)*q0 &gt; p0*B:
+                    p0, q0 = -A, B
+            elif B &lt; 0 and A &gt; 0: # y/x &lt; A/(-B) if B &lt; 0
+                if A*q1 &lt; p1*(-B):
+                    p1, q1 = A, -B
+    if p0*q1 &gt;= p1*q0 or fail:
+        return 'IMPOSSIBLE'
+
+    p, q = middle(p0, q0, p1, q1)
+    return str(q) + ' ' + str(p)</code></pre>
+</div>
+</div>
+</div>
+</details>
+<h3 id="calkin-wilf-tree">Calkin-Wilf tree<a class="headerlink" href="#calkin-wilf-tree" title="Permanent link">&para;</a></h3>
+<p>A somewhat simpler way to organize continued fractions in a binary tree is the <a href="https://en.wikipedia.org/wiki/Calkin–Wilf_tree">Calkin-Wilf tree</a>.</p>
+<p>The tree generally looks like this:</p>
+
+<img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Calkin–Wilf_tree.svg" width="500px">
+<a href="https://commons.wikimedia.org/wiki/File:Calkin–Wilf_tree.svg">The image</a> by <a href="https://commons.wikimedia.org/wiki/User:Olli_Niemitalo">Olli Niemitalo</a>, <a href="https://commons.wikimedia.org/wiki/User:Proz">Proz</a> is licensed under <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0 1.0</a>
+
+
+<p>In the root of the tree, the number <span class="arithmatex">\(\frac{1}{1}\)</span> is located. Then, for the vertex with a number <span class="arithmatex">\(\frac{p}{q}\)</span>, its children are <span class="arithmatex">\(\frac{p}{p+q}\)</span> and <span class="arithmatex">\(\frac{p+q}{q}\)</span>.</p>
+<p>Unlike the Stern-Brocot tree, the Calkin-Wilf tree is not a binary <em>search</em> tree, so it can't be used to perform rational binary search.</p>
+<p>In the Calkin-Wilf tree, the direct parent of a fraction <span class="arithmatex">\(\frac{p}{q}\)</span> is <span class="arithmatex">\(\frac{p-q}{q}\)</span> when <span class="arithmatex">\(p&gt;q\)</span> and <span class="arithmatex">\(\frac{p}{q-p}\)</span> otherwise.</p>
+<p>For the Stern-Brocot tree, we used the recurrence for convergents. To draw the connection between the continued fraction and the Calkin-Wilf tree, we should recall the recurrence for complete quotients. If <span class="arithmatex">\(s_k = \frac{p}{q}\)</span>, then <span class="arithmatex">\(s_{k+1} = \frac{q}{p \mod q} = \frac{q}{p-\lfloor p/q \rfloor \cdot q}\)</span>.</p>
+<p>On the other hand, if we repeatedly go from <span class="arithmatex">\(s_k = \frac{p}{q}\)</span> to its parent in the Calkin-Wilf tree when <span class="arithmatex">\(p &gt; q\)</span>, we will end up in <span class="arithmatex">\(\frac{p \mod q}{q} = \frac{1}{s_{k+1}}\)</span>. If we continue doing so, we will end up in <span class="arithmatex">\(s_{k+2}\)</span>, then <span class="arithmatex">\(\frac{1}{s_{k+3}}\)</span> and so on. From this we can deduce that:</p>
+<ol>
+<li>When <span class="arithmatex">\(a_0&gt; 0\)</span>, the direct parent of <span class="arithmatex">\([a_0; a_1, \dots, a_k]\)</span> in the Calkin-Wilf tree is <span class="arithmatex">\(\frac{p-q}{q}=[a_0 - 1; a_1, \dots, a_k]\)</span>.</li>
+<li>When <span class="arithmatex">\(a_0 = 0\)</span> and <span class="arithmatex">\(a_1 &gt; 1\)</span>, its direct parent is <span class="arithmatex">\(\frac{p}{q-p} = [0; a_1 - 1, a_2, \dots, a_k]\)</span>.</li>
+<li>And when <span class="arithmatex">\(a_0 = 0\)</span> and <span class="arithmatex">\(a_1 = 1\)</span>, its direct parent is <span class="arithmatex">\(\frac{p}{q-p} = [a_2; a_3, \dots, a_k]\)</span>.</li>
+</ol>
+<p>Correspondingly, children of <span class="arithmatex">\(\frac{p}{q} = [a_0; a_1, \dots, a_k]\)</span> are</p>
+<ol>
+<li><span class="arithmatex">\(\frac{p+q}{q}=1+\frac{p}{q}\)</span>, which is <span class="arithmatex">\([a_0+1; a_1, \dots, a_k]\)</span>,</li>
+<li><span class="arithmatex">\(\frac{p}{p+q} = \frac{1}{1+\frac{q}{p}}\)</span>, which is <span class="arithmatex">\([0, 1, a_0, a_1, \dots, a_k]\)</span> for <span class="arithmatex">\(a_0 &gt; 0\)</span> and <span class="arithmatex">\([0, a_1+1, a_2, \dots, a_k]\)</span> for <span class="arithmatex">\(a_0=0\)</span>.</li>
+</ol>
+<p>Noteworthy, if we enumerate vertices of the Calkin-Wilf tree in the breadth-first search order (that is, the root has a number <span class="arithmatex">\(1\)</span>, and the children of the vertex <span class="arithmatex">\(v\)</span> have indices <span class="arithmatex">\(2v\)</span> and <span class="arithmatex">\(2v+1\)</span> correspondingly), the index of the rational number in the Calkin-Wilf tree would be the same as in the Stern-Brocot tree.</p>
+<p>Thus, numbers on the same levels of the Stern-Brocot tree and the Calkin-Wilf tree are the same, but their ordering differs through the <a href="https://en.wikipedia.org/wiki/Bit-reversal_permutation">bit-reversal permutation</a>.</p>
+<h2 id="convergence">Convergence<a class="headerlink" href="#convergence" title="Permanent link">&para;</a></h2>
+<p>For the number <span class="arithmatex">\(r\)</span> and its <span class="arithmatex">\(k\)</span>-th convergent <span class="arithmatex">\(r_k=\frac{p_k}{q_k}\)</span> the following formula stands:</p>
+<div class="arithmatex">\[r_k = a_0 + \sum\limits_{i=1}^k \frac{(-1)^{i-1}}{q_i q_{i-1}}.\]</div>
+<p>In particular, it means that </p>
+<div class="arithmatex">\[r_k - r_{k-1} = \frac{(-1)^{k-1}}{q_k q_{k-1}}\]</div>
+<p>and </p>
+<div class="arithmatex">\[p_k q_{k-1} - p_{k-1} q_k = (-1)^{k-1}.\]</div>
+<p>From this we can conclude that</p>
+<div class="arithmatex">\[\left| r-\frac{p_k}{q_k} \right| \leq \frac{1}{q_{k+1}q_k} \leq \frac{1}{q_k^2}.\]</div>
+<p>The latter inequality is due to the fact that <span class="arithmatex">\(r_k\)</span> and <span class="arithmatex">\(r_{k+1}\)</span> are generally located on different sides of <span class="arithmatex">\(r\)</span>, thus</p>
+<div class="arithmatex">\[|r-r_k| = |r_k-r_{k+1}|-|r-r_{k+1}| \leq |r_k - r_{k+1}|.\]</div>
+<details class="tip">
+<summary>Detailed explanation</summary>
+<p>To estimate <span class="arithmatex">\(|r-r_k|\)</span>, we start by estimating the difference between adjacent convergents. By definition,</p>
+<div class="arithmatex">\[\frac{p_k}{q_k} - \frac{p_{k-1}}{q_{k-1}} = \frac{p_k q_{k-1} - p_{k-1} q_k}{q_k q_{k-1}}.\]</div>
+<p>Replacing <span class="arithmatex">\(p_k\)</span> and <span class="arithmatex">\(q_k\)</span> in the numerator with their recurrences, we get</p>
+<div class="arithmatex">\[\begin{align} p_k q_{k-1} - p_{k-1} q_k &amp;= (a_k p_{k-1} + p_{k-2}) q_{k-1} - p_{k-1} (a_k q_{k-1} + q_{k-2})
+\\&amp;= p_{k-2} q_{k-1} - p_{k-1} q_{k-2},\end{align}\]</div>
+<p>thus the numerator of <span class="arithmatex">\(r_k - r_{k-1}\)</span> is always the negated numerator of <span class="arithmatex">\(r_{k-1} - r_{k-2}\)</span>. It, in turn, equals to <span class="arithmatex">\(1\)</span> for</p>
+<div class="arithmatex">\[r_1 - r_0=\left(a_0+\frac{1}{a_1}\right)-a_0=\frac{1}{a_1},\]</div>
+<p>thus</p>
+<div class="arithmatex">\[r_k - r_{k-1} = \frac{(-1)^{k-1}}{q_k q_{k-1}}.\]</div>
+<p>This yields an alternative representation of <span class="arithmatex">\(r_k\)</span> as a partial sum of infinite series:</p>
+<div class="arithmatex">\[r_k = (r_k - r_{k-1}) + \dots + (r_1 - r_0) + r_0
+= a_0 + \sum\limits_{i=1}^k \frac{(-1)^{i-1}}{q_i q_{i-1}}.\]</div>
+<p>From the recurrent relation it follows that <span class="arithmatex">\(q_k\)</span> monotonously increases at least as fast as Fibonacci numbers, thus</p>
+<div class="arithmatex">\[r = \lim\limits_{k \to \infty} r_k = a_0 + \sum\limits_{i=1}^\infty \frac{(-1)^{i-1}}{q_i q_{i-1}}\]</div>
+<p>is always well-defined, as the underlying series always converge. Noteworthy, the residual series</p>
+<div class="arithmatex">\[r-r_k = \sum\limits_{i=k+1}^\infty \frac{(-1)^{i-1}}{q_i q_{i-1}}\]</div>
+<p>has the same sign as <span class="arithmatex">\((-1)^k\)</span> due to how fast <span class="arithmatex">\(q_i q_{i-1}\)</span> decreases. Hence even-indexed <span class="arithmatex">\(r_k\)</span> approach <span class="arithmatex">\(r\)</span> from below while odd-indexed <span class="arithmatex">\(r_k\)</span> approach it from above:</p>
+<p><img src="https://upload.wikimedia.org/wikipedia/commons/b/b4/Golden_ration_convergents.svg" width="600px">
+<em>Convergents of <span class="arithmatex">\(r=\phi = \frac{1+\sqrt{5}}{2}=[1;1,1,\dots]\)</span> and their distance from <span class="arithmatex">\(r\)</span>.</em></p>
+<p>From this picture we can see that</p>
+<div class="arithmatex">\[|r-r_k| = |r_k - r_{k+1}| - |r-r_{k+1}| \leq |r_k - r_{k+1}|,\]</div>
+<p>thus the distance between <span class="arithmatex">\(r\)</span> and <span class="arithmatex">\(r_k\)</span> is never larger than the distance between <span class="arithmatex">\(r_k\)</span> and <span class="arithmatex">\(r_{k+1}\)</span>:</p>
+<div class="arithmatex">\[\left|r-\frac{p_k}{q_k}\right| \leq \frac{1}{q_k q_{k+1}} \leq \frac{1}{q_k^2}.\]</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title">Extended Euclidean?</p>
+<p>You're given <span class="arithmatex">\(A, B, C \in \mathbb Z\)</span>. Find <span class="arithmatex">\(x, y \in \mathbb Z\)</span> such that <span class="arithmatex">\(Ax + By = C\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>Although this problem is typically solved with the <a href="extended-euclid-algorithm.html">extended Euclidean algorithm</a>, there is a simple and straightforward solution with continued fractions.</p>
+<p>Let <span class="arithmatex">\(\frac{A}{B}=[a_0; a_1, \dots, a_k]\)</span>. It was proved above that <span class="arithmatex">\(p_k q_{k-1} - p_{k-1} q_k = (-1)^{k-1}\)</span>. Substituting <span class="arithmatex">\(p_k\)</span> and <span class="arithmatex">\(q_k\)</span> with <span class="arithmatex">\(A\)</span> and <span class="arithmatex">\(B\)</span>, we get</p>
+<div class="arithmatex">\[Aq_{k-1} - Bp_{k-1} = (-1)^{k-1} g,\]</div>
+<p>where <span class="arithmatex">\(g = \gcd(A, B)\)</span>. If <span class="arithmatex">\(C\)</span> is divisible by <span class="arithmatex">\(g\)</span>, then the solution is <span class="arithmatex">\(x = (-1)^{k-1}\frac{C}{g} q_{k-1}\)</span> and <span class="arithmatex">\(y = (-1)^{k}\frac{C}{g} p_{k-1}\)</span>.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># return (x, y) such that Ax+By=C
+# assumes that such (x, y) exists
+def dio(A, B, C):
+    p, q = convergents(fraction(A, B))
+    C //= A // p[-1] # divide by gcd(A, B)
+    t = (-1) if len(p) % 2 else 1
+    return t*C*q[-2], -t*C*p[-2]</code></pre>
+</div>
+</div>
+</div>
+</details>
+<h2 id="linear-fractional-transformations">Linear fractional transformations<a class="headerlink" href="#linear-fractional-transformations" title="Permanent link">&para;</a></h2>
+<p>Another important concept for continued fractions are the so-called <a href="https://en.wikipedia.org/wiki/Linear_fractional_transformation">linear fractional transformations</a>.</p>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>A <strong>linear fractional transformation</strong> is a function <span class="arithmatex">\(f : \mathbb R \to \mathbb R\)</span> such that <span class="arithmatex">\(f(x) = \frac{ax+b}{cx+d}\)</span> for some <span class="arithmatex">\(a,b,c,d \in \mathbb R\)</span>.</p>
+</div>
+<p>A composition <span class="arithmatex">\((L_0 \circ L_1)(x) = L_0(L_1(x))\)</span> of linear fractional transforms <span class="arithmatex">\(L_0(x)=\frac{a_0 x + b_0}{c_0 x + d_0}\)</span> and <span class="arithmatex">\(L_1(x)=\frac{a_1 x + b_1}{c_1 x + d_1}\)</span> is itself a linear fractional transform:</p>
+<div class="arithmatex">\[\frac{a_0\frac{a_1 x + b_1}{c_1 x + d_1} + b_0}{c_0 \frac{a_1 x + b_1}{c_1 x + d_1} + d_0} = \frac{a_0(a_1 x + b_1) + b_0 (c_1 x + d_1)}{c_0 (a_1 x + b_1) + d_0 (c_1 x + d_1)} = \frac{(a_0 a_1 + b_0 c_1) x + (a_0 b_1 + b_0 d_1)}{(c_0 a_1 + d_0 c_1) x + (c_0 b_1 + d_0 d_1)}.\]</div>
+<p>Inverse of a linear fractional transform, is also a linear fractional transform:</p>
+<div class="arithmatex">\[y = \frac{ax+b}{cx+d} \iff y(cx+d) = ax + b \iff x = -\frac{dy-b}{cy-a}.\]</div>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://dmoj.ca/problem/dmopc19c7p4">DMOPC '19 Contest 7 P4 - Bob and Continued Fractions</a></p>
+<p>You're given an array of positive integers <span class="arithmatex">\(a_1, \dots, a_n\)</span>. You need to answer <span class="arithmatex">\(m\)</span> queries. Each query is to compute <span class="arithmatex">\([a_l; a_{l+1}, \dots, a_r]\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>We can solve this problem with the segment tree if we're able to concatenate continued fractions.</p>
+<p>It's generally true that <span class="arithmatex">\([a_0; a_1, \dots, a_k, b_0, b_1, \dots, b_k] = [a_0; a_1, \dots, a_k, [b_1; b_2, \dots, b_k]]\)</span>.</p>
+<p>Let's denote <span class="arithmatex">\(L_{k}(x) = [a_k; x] = a_k + \frac{1}{x} = \frac{a_k\cdot x+1}{1\cdot x + 0}\)</span>. Note that <span class="arithmatex">\(L_k(\infty) = a_k\)</span>. In this notion, it holds that</p>
+<div class="arithmatex">\[[a_0; a_1, \dots, a_k, x] = [a_0; [a_1; [\dots; [a_k; x]]]] = (L_0 \circ L_1 \circ \dots \circ L_k)(x) = \frac{p_k x + p_{k-1}}{q_k x + q_{k-1}}.\]</div>
+<p>Thus, the problem boils down to the computation of</p>
+<div class="arithmatex">\[(L_l \circ L_{l+1} \circ \dots \circ L_r)(\infty).\]</div>
+<p>Composition of transforms is associative, so it's possible to compute in each node of a segment tree the composition of transforms in its subtree.</p>
+</details>
+<div class="admonition example">
+<p class="admonition-title">Linear fractional transformation of a continued fraction</p>
+<p>Let <span class="arithmatex">\(L(x) = \frac{ax+b}{cx+d}\)</span>. Compute the continued fraction representation <span class="arithmatex">\([b_0; b_1, \dots, b_m]\)</span> of <span class="arithmatex">\(L(A)\)</span> for <span class="arithmatex">\(A=[a_0; a_1, \dots, a_n]\)</span>.</p>
+<p><em>This allows to compute <span class="arithmatex">\(A + \frac{p}{q} = \frac{qA + p}{q}\)</span> and <span class="arithmatex">\(A \cdot \frac{p}{q} = \frac{p A}{q}\)</span> for any <span class="arithmatex">\(\frac{p}{q}\)</span>.</em></p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>As we noted above, <span class="arithmatex">\([a_0; a_1, \dots, a_k] = (L_{a_0} \circ L_{a_1} \circ \dots \circ L_{a_k})(\infty)\)</span>, hence <span class="arithmatex">\(L([a_0; a_1, \dots, a_k]) = (L \circ L_{a_0} \circ L_{a_1} \circ \dots L_{a_k})(\infty)\)</span>.</p>
+<p>Hence, by consequentially adding <span class="arithmatex">\(L_{a_0}\)</span>, <span class="arithmatex">\(L_{a_1}\)</span> and so on we would be able to compute</p>
+<div class="arithmatex">\[(L \circ L_{a_0} \circ \dots \circ L_{a_k})(x) = L\left(\frac{p_k x + p_{k-1}}{q_k x + q_{k-1}}\right)=\frac{a_k x + b_k}{c_k x + d_k}.\]</div>
+<p>Since <span class="arithmatex">\(L(x)\)</span> is invertible, it is also monotonous in <span class="arithmatex">\(x\)</span>. Therefore, for any <span class="arithmatex">\(x \geq 0\)</span> it holds that <span class="arithmatex">\(L(\frac{p_k x + p_{k-1}}{q_k x + q_{k-1}})\)</span> is between <span class="arithmatex">\(L(\frac{p_k}{q_k}) = \frac{a_k}{c_k}\)</span> and <span class="arithmatex">\(L(\frac{p_{k-1}}{q_{k-1}}) = \frac{b_k}{d_k}\)</span>.</p>
+<p>Moreover, for <span class="arithmatex">\(x=[a_{k+1}; \dots, a_n]\)</span> it is equal to <span class="arithmatex">\(L(A)\)</span>. Hence, <span class="arithmatex">\(b_0 = \lfloor L(A) \rfloor\)</span> is between <span class="arithmatex">\(\lfloor L(\frac{p_k}{q_k}) \rfloor\)</span> and <span class="arithmatex">\(\lfloor L(\frac{p_{k-1}}{q_{k-1}}) \rfloor\)</span>. When they're equal, they're also equal to <span class="arithmatex">\(b_0\)</span>.</p>
+<p>Note that <span class="arithmatex">\(L(A) = (L_{b_0} \circ L_{b_1} \circ \dots \circ L_{b_m})(\infty)\)</span>. Knowing <span class="arithmatex">\(b_0\)</span>, we can compose <span class="arithmatex">\(L_{b_0}^{-1}\)</span> with the current transform and continue adding <span class="arithmatex">\(L_{a_{k+1}}\)</span>, <span class="arithmatex">\(L_{a_{k+2}}\)</span> and so on, looking for new floors to agree, from which we would be able to deduce <span class="arithmatex">\(b_1\)</span> and so on until we recover all values of <span class="arithmatex">\([b_0; b_1, \dots, b_m]\)</span>.</p>
+</details>
+<div class="admonition example">
+<p class="admonition-title">Continued fraction arithmetics</p>
+<p>Let <span class="arithmatex">\(A=[a_0; a_1, \dots, a_n]\)</span> and <span class="arithmatex">\(B=[b_0; b_1, \dots, b_m]\)</span>. Compute the continued fraction representations of <span class="arithmatex">\(A+B\)</span> and <span class="arithmatex">\(A \cdot B\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>Idea here is similar to the previous problem, but instead of <span class="arithmatex">\(L(x) = \frac{ax+b}{cx+d}\)</span> you should consider bilinear fractional transform <span class="arithmatex">\(L(x, y) = \frac{axy+bx+cy+d}{exy+fx+gy+h}\)</span>.</p>
+<p>Rather than <span class="arithmatex">\(L(x) \mapsto L(L_{a_k}(x))\)</span> you would change your current transform as <span class="arithmatex">\(L(x, y) \mapsto L(L_{a_k}(x), y)\)</span> or <span class="arithmatex">\(L(x, y) \mapsto L(x, L_{b_k}(y))\)</span>.</p>
+<p>Then, you check if <span class="arithmatex">\(\lfloor \frac{a}{e} \rfloor = \lfloor \frac{b}{f} \rfloor = \lfloor \frac{c}{g} \rfloor = \lfloor \frac{d}{h} \rfloor\)</span> and if they all agree, you use this value as <span class="arithmatex">\(c_k\)</span> in the resulting fraction and change the transform as</p>
+<div class="arithmatex">\[L(x, y) \mapsto \frac{1}{L(x, y) - c_k}.\]</div>
+</details>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>A continued fraction <span class="arithmatex">\(x = [a_0; a_1, \dots]\)</span> is said to be <strong>periodic</strong> if <span class="arithmatex">\(x = [a_0; a_1, \dots, a_k, x]\)</span> for some <span class="arithmatex">\(k\)</span>.</p>
+<p>A continued fraction <span class="arithmatex">\(x = [a_0; a_1, \dots]\)</span> is said to be <strong>eventually periodic</strong> if <span class="arithmatex">\(x = [a_0; a_1, \dots, a_k, y]\)</span>, where <span class="arithmatex">\(y\)</span> is periodic.</p>
+</div>
+<p>For <span class="arithmatex">\(x = [1; 1, 1, \dots]\)</span> it holds that <span class="arithmatex">\(x = 1 + \frac{1}{x}\)</span>, thus <span class="arithmatex">\(x^2 = x + 1\)</span>. There is a generic connection between periodic continued fractions and quadratic equations. Consider the following equation:</p>
+<div class="arithmatex">\[ x = [a_0; a_1, \dots, a_k, x].\]</div>
+<p>On one hand, this equation means that the continued fraction representation of <span class="arithmatex">\(x\)</span> is periodic with the period <span class="arithmatex">\(k+1\)</span>.</p>
+<p>On the other hand, using the formula for convergents, this equation means that</p>
+<div class="arithmatex">\[x = \frac{p_k x + p_{k-1}}{q_k x + q_{k-1}}.\]</div>
+<p>That is, <span class="arithmatex">\(x\)</span> is a linear fractional transformation of itself. It follows from the equation that <span class="arithmatex">\(x\)</span> is a root of the second degree equation:</p>
+<div class="arithmatex">\[q_k x^2 + (q_{k-1}-p_k)x - p_{k-1} = 0.\]</div>
+<p>Similar reasoning stands for continued fractions that are eventually periodic, that is <span class="arithmatex">\(x = [a_0; a_1, \dots, a_k, y]\)</span> for <span class="arithmatex">\(y=[b_0; b_1, \dots, b_k, y]\)</span>. Indeed, from first equation we derive that <span class="arithmatex">\(x = L_0(y)\)</span> and from second equation that <span class="arithmatex">\(y = L_1(y)\)</span>, where <span class="arithmatex">\(L_0\)</span> and <span class="arithmatex">\(L_1\)</span> are linear fractional transformations. Therefore,</p>
+<div class="arithmatex">\[x = (L_0 \circ L_1)(y) = (L_0 \circ L_1 \circ L_0^{-1})(x).\]</div>
+<p>One can further prove (and it was first done by Lagrange) that for arbitrary quadratic equation <span class="arithmatex">\(ax^2+bx+c=0\)</span> with integer coefficients, its solution <span class="arithmatex">\(x\)</span> is an eventually periodic continued fraction.</p>
+<div class="admonition example">
+<p class="admonition-title">Quadratic irrationality</p>
+<p>Find the continued fraction of <span class="arithmatex">\(\alpha = \frac{x+y\sqrt{n}}{z}\)</span> where <span class="arithmatex">\(x, y, z, n \in \mathbb Z\)</span> and <span class="arithmatex">\(n &gt; 0\)</span> is not a perfect square.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>For the <span class="arithmatex">\(k\)</span>-th complete quotient <span class="arithmatex">\(s_k\)</span> of the number it generally holds that</p>
+<div class="arithmatex">\[\alpha = [a_0; a_1, \dots, a_{k-1}, s_k] = \frac{s_k p_{k-1} + p_{k-2}}{s_k q_{k-1} + q_{k-2}}.\]</div>
+<p>Therefore, </p>
+<div class="arithmatex">\[s_k = -\frac{\alpha q_{k-1} - p_{k-1}}{\alpha q_k - p_k} = -\frac{q_{k-1} y \sqrt n + (x q_{k-1} - z p_{k-1})}{q_k y \sqrt n + (xq_k-zp_k)}.\]</div>
+<p>Multiplying the numerator and denominator by <span class="arithmatex">\((xq_k - zp_k) - q_k y \sqrt n\)</span>, we'll get rid of <span class="arithmatex">\(\sqrt n\)</span> in the denominator, thus the complete quotients are of form</p>
+<div class="arithmatex">\[s_k = \frac{x_k + y_k \sqrt n}{z_k}.\]</div>
+<p>Let's find <span class="arithmatex">\(s_{k+1}\)</span>, assuming that <span class="arithmatex">\(s_k\)</span> is known.</p>
+<p>First of all, <span class="arithmatex">\(a_k = \lfloor s_k \rfloor = \left\lfloor \frac{x_k + y_k \lfloor \sqrt n \rfloor}{z_k} \right\rfloor\)</span>. Then,</p>
+<div class="arithmatex">\[s_{k+1} = \frac{1}{s_k-a_k} = \frac{z_k}{(x_k - z_k a_k) + y_k \sqrt n} = \frac{z_k (x_k - y_k a_k) - y_k z_k \sqrt n}{(x_k - y_k a_k)^2 - y_k^2 n}.\]</div>
+<p>Thus, if we denote <span class="arithmatex">\(t_k = x_k - y_k a_k\)</span>, it will hold that</p>
+<div class="arithmatex">\[\begin{align}x_{k+1} &amp;=&amp; z_k t_k, \\ y_{k+1} &amp;=&amp; -y_k z_k, \\ z_{k+1} &amp;=&amp; t_k^2 - y_k^2 n.\end{align}\]</div>
+<p>Nice thing about such representation is that if we reduce <span class="arithmatex">\(x_{k+1}, y_{k+1}, z_{k+1}\)</span> by their greatest common divisor, the result would be unique. Therefore, we may use it to check whether the current state has already been repeated and also to check where was the previous index that had this state.</p>
+<p>Below is the code to compute the continued fraction representation for <span class="arithmatex">\(\alpha = \sqrt n\)</span>:</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># compute the continued fraction of sqrt(n)
+def sqrt(n):
+    n0 = math.floor(math.sqrt(n))
+    x, y, z = 1, 0, 1
+    a = []
+    def step(x, y, z):
+        a.append((x * n0 + y) // z)
+        t = y - a[-1]*z
+        x, y, z = -z*x, z*t, t**2 - n*x**2
+        g = math.gcd(x, math.gcd(y, z))
+        return x // g, y // g, z // g
+
+    used = dict()
+    for i in range(n):
+        used[x, y, z] = i
+        x, y, z = step(x, y, z)
+        if (x, y, z) in used:
+            return a</code></pre>
+</div>
+</div>
+</div>
+<p>Using the same <code>step</code> function but different initial <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span> and <span class="arithmatex">\(z\)</span> it is possible to compute it for arbitrary <span class="arithmatex">\(\frac{x+y \sqrt{n}}{z}\)</span>.</p>
+</details>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://timus.online/problem.aspx?space=1&amp;num=1814">Tavrida NU Akai Contest - Continued Fraction</a></p>
+<p>You're given <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(k\)</span>, <span class="arithmatex">\(x\)</span> is not a perfect square. Let <span class="arithmatex">\(\sqrt x = [a_0; a_1, \dots]\)</span>, find <span class="arithmatex">\(\frac{p_k}{q_k}=[a_0; a_1, \dots, a_k]\)</span> for <span class="arithmatex">\(0 \leq k \leq 10^9\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>After computing the period of <span class="arithmatex">\(\sqrt x\)</span>, it is possible to compute <span class="arithmatex">\(a_k\)</span> using binary exponentiation on the linear fractional transformation induced by the continued fraction representation. To find the resulting transformation, you compress the period of size <span class="arithmatex">\(T\)</span> into a single transformation and repeat it <span class="arithmatex">\(\lfloor \frac{k-1}{T}\rfloor\)</span> times, after which you manually combine it with the remaining transformations.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py">x, k = map(int, input().split())
+
+mod = 10**9+7
+
+# compose (A[0]*x + A[1]) / (A[2]*x + A[3]) and (B[0]*x + B[1]) / (B[2]*x + B[3])
+def combine(A, B):
+    return [t % mod for t in [A[0]*B[0]+A[1]*B[2], A[0]*B[1]+A[1]*B[3], A[2]*B[0]+A[3]*B[2], A[2]*B[1]+A[3]*B[3]]]
+
+A = [1, 0, 0, 1] # (x + 0) / (0*x + 1) = x
+
+a = sqrt(x)
+
+T = len(a) - 1 # period of a
+
+# apply ak + 1/x = (ak*x+1)/(1x+0) to (Ax + B) / (Cx + D)
+for i in reversed(range(1, len(a))):
+    A = combine([a[i], 1, 1, 0], A)
+
+def bpow(A, n):
+    return [1, 0, 0, 1] if not n else combine(A, bpow(A, n-1)) if n % 2 else bpow(combine(A, A), n // 2)
+
+
+C = (0, 1, 0, 0) # = 1 / 0
+while k % T:
+    i = k % T
+    C = combine([a[i], 1, 1, 0], C)
+    k -= 1
+
+C = combine(bpow(A, k // T), C)
+C = combine([a[0], 1, 1, 0], C)
+print(str(C[1]) + '/' + str(C[3]))</code></pre>
+</div>
+</div>
+</div>
+</details>
+<h2 id="geometric-interpretation">Geometric interpretation<a class="headerlink" href="#geometric-interpretation" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(\vec r_k = (q_k;p_k)\)</span> for the convergent <span class="arithmatex">\(r_k = \frac{p_k}{q_k}\)</span>. Then, the following recurrence holds:</p>
+<div class="arithmatex">\[\vec r_k = a_k \vec r_{k-1} + \vec r_{k-2}.\]</div>
+<p>Let <span class="arithmatex">\(\vec r = (1;r)\)</span>. Then, each vector <span class="arithmatex">\((x;y)\)</span> corresponds to the number that is equal to its slope coefficient <span class="arithmatex">\(\frac{y}{x}\)</span>.</p>
+<p>With the notion of <a href="../geometry/basic-geometry.html">pseudoscalar product</a> <span class="arithmatex">\((x_1;y_1) \times (x_2;y_2) = x_1 y_2 - x_2 y_1\)</span>, it can be shown (see the explanation below) that</p>
+<div class="arithmatex">\[s_k = -\frac{\vec r_{k-2} \times \vec r}{\vec r_{k-1} \times \vec r} = \left|\frac{\vec r_{k-2} \times \vec r}{\vec r_{k-1} \times \vec r}\right|.\]</div>
+<p>The last equation is due to the fact that <span class="arithmatex">\(r_{k-1}\)</span> and <span class="arithmatex">\(r_{k-2}\)</span> lie on the different sides of <span class="arithmatex">\(r\)</span>, thus pseudoscalar products of <span class="arithmatex">\(\vec r_{k-1}\)</span> and <span class="arithmatex">\(\vec r_{k-2}\)</span> with <span class="arithmatex">\(\vec r\)</span> have distinct signs. With <span class="arithmatex">\(a_k = \lfloor s_k \rfloor\)</span> in mind, formula for <span class="arithmatex">\(\vec r_k\)</span> now looks like</p>
+<div class="arithmatex">\[\vec r_k = \vec r_{k-2} + \left\lfloor \left| \frac{\vec r \times \vec r_{k-2}}{\vec r \times \vec r_{k-1}}\right|\right\rfloor \vec r_{k-1}.\]</div>
+<p>Note that <span class="arithmatex">\(\vec r_k \times r = (q;p) \times (1;r) = qr - p\)</span>, thus</p>
+<div class="arithmatex">\[a_k = \left\lfloor \left| \frac{q_{k-1}r-p_{k-1}}{q_{k-2}r-p_{k-2}} \right| \right\rfloor.\]</div>
+<details class="hint">
+<summary>Explanation</summary>
+<p>As we have already noted, <span class="arithmatex">\(a_k = \lfloor s_k \rfloor\)</span>, where <span class="arithmatex">\(s_k = [a_k; a_{k+1}, a_{k+2}, \dots]\)</span>. On the other hand, from the convergent recurrence we derive that</p>
+<div class="arithmatex">\[r = [a_0; a_1, \dots, a_{k-1}, s_k] = \frac{s_k p_{k-1} + p_{k-2}}{s_k q_{k-1} + q_{k-2}}.\]</div>
+<p>In vector form, it rewrites as</p>
+<div class="arithmatex">\[\vec r \parallel s_k \vec r_{k-1} + \vec r_{k-2},\]</div>
+<p>meaning that <span class="arithmatex">\(\vec r\)</span> and <span class="arithmatex">\(s_k \vec r_{k-1} + \vec r_{k-2}\)</span> are collinear (that is, have the same slope coefficient). Taking the <a href="../geometry/basic-geometry.html">pseudoscalar product</a> of both parts with <span class="arithmatex">\(\vec r\)</span>, we get</p>
+<div class="arithmatex">\[0 = s_k (\vec r_{k-1} \times \vec r) + (\vec r_{k-2} \times \vec r),\]</div>
+<p>which yields the final formula</p>
+<div class="arithmatex">\[s_k = -\frac{\vec r_{k-2} \times \vec r}{\vec r_{k-1} \times \vec r}.\]</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title">Nose stretching algorithm</p>
+<p>Each time you add <span class="arithmatex">\(\vec r_{k-1}\)</span> to the vector <span class="arithmatex">\(\vec p\)</span>, the value of <span class="arithmatex">\(\vec p \times \vec r\)</span> is increased by <span class="arithmatex">\(\vec r_{k-1} \times \vec r\)</span>.</p>
+<p>Thus, <span class="arithmatex">\(a_k=\lfloor s_k \rfloor\)</span> is the maximum integer number of <span class="arithmatex">\(\vec r_{k-1}\)</span> vectors that can be added to <span class="arithmatex">\(\vec r_{k-2}\)</span> without changing the sign of the cross product with <span class="arithmatex">\(\vec r\)</span>.</p>
+<p>In other words, <span class="arithmatex">\(a_k\)</span> is the maximum integer number of times you can add <span class="arithmatex">\(\vec r_{k-1}\)</span> to <span class="arithmatex">\(\vec r_{k-2}\)</span> without crossing the line defined by <span class="arithmatex">\(\vec r\)</span>:</p>
+<p><img src="https://upload.wikimedia.org/wikipedia/commons/9/92/Continued_convergents_geometry.svg" width="700px">
+<em>Convergents of <span class="arithmatex">\(r=\frac{7}{9}=[0;1,3,2]\)</span>. Semiconvergents correspond to intermediate points between gray arrows.</em></p>
+<p>On the picture above, <span class="arithmatex">\(\vec r_2 = (4;3)\)</span> is obtained by repeatedly adding <span class="arithmatex">\(\vec r_1 = (1;1)\)</span> to <span class="arithmatex">\(\vec r_0 = (1;0)\)</span>.</p>
+<p>When it is not possible to further add <span class="arithmatex">\(\vec r_1\)</span> to <span class="arithmatex">\(\vec r_0\)</span> without crossing the <span class="arithmatex">\(y=rx\)</span> line, we go to the other side and repeatedly add <span class="arithmatex">\(\vec r_2\)</span> to <span class="arithmatex">\(\vec r_1\)</span> to obtain <span class="arithmatex">\(\vec r_3 = (9;7)\)</span>.</p>
+<p>This procedure generates exponentially longer vectors, that approach the line.</p>
+<p>For this property, the procedure of generating consequent convergent vectors was dubbed the <strong>nose stretching algorithm</strong> by Boris Delaunay.</p>
+</div>
+<p>If we look on the triangle drawn on points <span class="arithmatex">\(\vec r_{k-2}\)</span>, <span class="arithmatex">\(\vec r_{k}\)</span> and <span class="arithmatex">\(\vec 0\)</span> we will notice that its doubled area is</p>
+<div class="arithmatex">\[|\vec r_{k-2} \times \vec r_k| = |\vec r_{k-2} \times (\vec r_{k-2} + a_k \vec r_{k-1})| = a_k |\vec r_{k-2} \times \vec r_{k-1}| = a_k.\]</div>
+<p>Combined with the <a href="../geometry/picks-theorem.html">Pick's theorem</a>, it means that there are no lattice points strictly inside the triangle and the only lattice points on its border are <span class="arithmatex">\(\vec 0\)</span> and <span class="arithmatex">\(\vec r_{k-2} + t \cdot \vec r_{k-1}\)</span> for all integer <span class="arithmatex">\(t\)</span> such that <span class="arithmatex">\(0 \leq t \leq a_k\)</span>. When joined for all possible <span class="arithmatex">\(k\)</span> it means that there are no integer points in the space between polygons formed by even-indexed and odd-indexed convergent vectors.</p>
+<p>This, in turn, means that <span class="arithmatex">\(\vec r_k\)</span> with odd coefficients form a convex hull of lattice points with <span class="arithmatex">\(x \geq 0\)</span> above the line <span class="arithmatex">\(y=rx\)</span>, while <span class="arithmatex">\(\vec r_k\)</span> with even coefficients form a convex hull of lattice points with <span class="arithmatex">\(x &gt; 0\)</span> below the line <span class="arithmatex">\(y=rx\)</span>.</p>
+<div class="admonition info">
+<p class="admonition-title">Definition</p>
+<p>These polygons are also known as <strong>Klein polygons</strong>, named after Felix Klein who first suggested this geometric interpretation to the continued fractions.</p>
+</div>
+<h2 id="problem-examples">Problem examples<a class="headerlink" href="#problem-examples" title="Permanent link">&para;</a></h2>
+<p>Now that the most important facts and concepts were introduced, it is time to delve into specific problem examples.</p>
+<div class="admonition example">
+<p class="admonition-title">Convex hull under the line</p>
+<p>Find the convex hull of lattice points <span class="arithmatex">\((x;y)\)</span> such that <span class="arithmatex">\(0 \leq x \leq N\)</span> and <span class="arithmatex">\(0 \leq y \leq rx\)</span> for <span class="arithmatex">\(r=[a_0;a_1,\dots,a_k]=\frac{p_k}{q_k}\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>If we were considering the unbounded set <span class="arithmatex">\(0 \leq x\)</span>, the upper convex hull would be given by the line <span class="arithmatex">\(y=rx\)</span> itself.</p>
+<p>However, with additional constraint <span class="arithmatex">\(x \leq N\)</span> we'd need to eventually deviate from the line to maintain proper convex hull.</p>
+<p>Let <span class="arithmatex">\(t = \lfloor \frac{N}{q_k}\rfloor\)</span>, then first <span class="arithmatex">\(t\)</span> lattice points on the hull after <span class="arithmatex">\((0;0)\)</span> are <span class="arithmatex">\(\alpha \cdot (q_k; p_k)\)</span> for integer <span class="arithmatex">\(1 \leq \alpha \leq t\)</span>.</p>
+<p>However <span class="arithmatex">\((t+1)(q_k; p_k)\)</span> can't be next lattice point since <span class="arithmatex">\((t+1)q_k\)</span> is greater than <span class="arithmatex">\(N\)</span>.</p>
+<p>To get to the next lattice points in the hull, we should get to the point <span class="arithmatex">\((x;y)\)</span> which diverges from <span class="arithmatex">\(y=rx\)</span> by the smallest margin, while maintaining <span class="arithmatex">\(x \leq N\)</span>.</p>
+<p><img src="https://upload.wikimedia.org/wikipedia/commons/b/b1/Lattice-hull.svg" width="500px">
+Convex hull of lattice points under <span class="arithmatex">\(y=\frac{4}{7}x\)</span> for <span class="arithmatex">\(0 \leq x \leq 19\)</span> consists of points <span class="arithmatex">\((0;0), (7;4), (14;8), (16;9), (18;10), (19;10)\)</span>.</p>
+<p>Let <span class="arithmatex">\((x; y)\)</span> be the last current point in the convex hull. Then the next point <span class="arithmatex">\((x'; y')\)</span> is such that <span class="arithmatex">\(x' \leq N\)</span> and <span class="arithmatex">\((x'; y') - (x; y) = (\Delta x; \Delta y)\)</span> is as close to the line <span class="arithmatex">\(y=rx\)</span> as possible. In other words, <span class="arithmatex">\((\Delta x; \Delta y)\)</span> maximizes <span class="arithmatex">\(r \Delta x - \Delta y\)</span> subject to <span class="arithmatex">\(\Delta x \leq N - x\)</span> and <span class="arithmatex">\(\Delta y \leq r \Delta x\)</span>.</p>
+<p>Points like that lie on the convex hull of lattice points below <span class="arithmatex">\(y=rx\)</span>. In other words, <span class="arithmatex">\((\Delta x; \Delta y)\)</span> must be a lower semiconvergent of <span class="arithmatex">\(r\)</span>.</p>
+<p>That being said, <span class="arithmatex">\((\Delta x; \Delta y)\)</span> is of form <span class="arithmatex">\((q_{i-1}; p_{i-1}) + t \cdot (q_i; p_i)\)</span> for some odd number <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(0 \leq t &lt; a_i\)</span>.</p>
+<p>To find such <span class="arithmatex">\(i\)</span>, we can traverse all possible <span class="arithmatex">\(i\)</span> starting from the largest one and use <span class="arithmatex">\(t = \lfloor \frac{N-x-q_{i-1}}{q_i} \rfloor\)</span> for <span class="arithmatex">\(i\)</span> such that <span class="arithmatex">\(N-x-q_{i-1} \geq 0\)</span>.</p>
+<p>With <span class="arithmatex">\((\Delta x; \Delta y) = (q_{i-1}; p_{i-1}) + t \cdot (q_i; p_i)\)</span>, the condition <span class="arithmatex">\(\Delta y \leq r \Delta x\)</span> would be preserved by semiconvergent properties.</p>
+<p>And <span class="arithmatex">\(t &lt; a_i\)</span> would hold because we already exhausted semiconvergents obtained from <span class="arithmatex">\(i+2\)</span>, hence <span class="arithmatex">\(x + q_{i-1} + a_i q_i = x+q_{i+1}\)</span> is greater than <span class="arithmatex">\(N\)</span>.</p>
+<p>Now that we may add <span class="arithmatex">\((\Delta x; \Delta y)\)</span>, to <span class="arithmatex">\((x;y)\)</span> for <span class="arithmatex">\(k = \lfloor \frac{N-x}{\Delta x} \rfloor\)</span> times before we exceed <span class="arithmatex">\(N\)</span>, after which we would try the next semiconvergent.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>C++</label><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-cpp">// returns [ah, ph, qh] such that points r[i]=(ph[i], qh[i]) constitute upper convex hull
+// of lattice points on 0 &lt;= x &lt;= N and 0 &lt;= y &lt;= r * x, where r = [a0; a1, a2, ...]
+// and there are ah[i]-1 integer points on the segment between r[i] and r[i+1]
+auto hull(auto a, int N) {
+    auto [p, q] = convergents(a);
+    int t = N / q.back();
+    vector ah = {t};
+    vector ph = {0, t*p.back()};
+    vector qh = {0, t*q.back()};
+
+    for(int i = q.size() - 1; i &gt;= 0; i--) {
+        if(i % 2) {
+            while(qh.back() + q[i - 1] &lt;= N) {
+                t = (N - qh.back() - q[i - 1]) / q[i];
+                int dp = p[i - 1] + t * p[i];
+                int dq = q[i - 1] + t * q[i];
+                int k = (N - qh.back()) / dq;
+                ah.push_back(k);
+                ph.push_back(ph.back() + k * dp);
+                qh.push_back(qh.back() + k * dq);
+            }
+        }
+    }
+    return make_tuple(ah, ph, qh);
+}</code></pre>
+</div>
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># returns [ah, ph, qh] such that points r[i]=(ph[i], qh[i]) constitute upper convex hull
+# of lattice points on 0 &lt;= x &lt;= N and 0 &lt;= y &lt;= r * x, where r = [a0; a1, a2, ...]
+# and there are ah[i]-1 integer points on the segment between r[i] and r[i+1]
+def hull(a, N):
+    p, q = convergents(a)
+    t = N // q[-1]
+    ah = [t]
+    ph = [0, t*p[-1]]
+    qh = [0, t*q[-1]]
+    for i in reversed(range(len(q))):
+        if i % 2 == 1:
+            while qh[-1] + q[i-1] &lt;= N:
+                t = (N - qh[-1] - q[i-1]) // q[i]
+                dp = p[i-1] + t*p[i]
+                dq = q[i-1] + t*q[i]
+                k = (N - qh[-1]) // dq
+                ah.append(k)
+                ph.append(ph[-1] + k * dp)
+                qh.append(qh[-1] + k * dq)
+    return ah, ph, qh</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://timus.online/problem.aspx?space=1&amp;num=1430">Timus - Crime and Punishment</a></p>
+<p>You're given integer numbers <span class="arithmatex">\(A\)</span>, <span class="arithmatex">\(B\)</span> and <span class="arithmatex">\(N\)</span>. Find <span class="arithmatex">\(x \geq 0\)</span> and <span class="arithmatex">\(y \geq 0\)</span> such that <span class="arithmatex">\(Ax + By \leq N\)</span> and <span class="arithmatex">\(Ax + By\)</span> is the maximum possible.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>In this problem it holds that <span class="arithmatex">\(1 \leq A, B, N \leq 2 \cdot 10^9\)</span>, so it can be solved in <span class="arithmatex">\(O(\sqrt N)\)</span>. However, there is <span class="arithmatex">\(O(\log N)\)</span> solution with continued fractions.</p>
+<p>For our convenience, we will invert the direction of <span class="arithmatex">\(x\)</span> by doing a substitution <span class="arithmatex">\(x \mapsto \lfloor \frac{N}{A}\rfloor - x\)</span>, so that now we need to find the point <span class="arithmatex">\((x; y)\)</span> such that <span class="arithmatex">\(0 \leq x \leq \lfloor \frac{N}{A} \rfloor\)</span>, <span class="arithmatex">\(By - Ax \leq N \;\bmod\; A\)</span> and <span class="arithmatex">\(By - Ax\)</span> is the maximum possible. Optimal <span class="arithmatex">\(y\)</span> for each <span class="arithmatex">\(x\)</span> has a value of <span class="arithmatex">\(\lfloor \frac{Ax + (N \bmod A)}{B} \rfloor\)</span>.</p>
+<p>To treat it more generically, we will write a function that finds the best point on <span class="arithmatex">\(0 \leq x \leq N\)</span> and <span class="arithmatex">\(y = \lfloor \frac{Ax+B}{C} \rfloor\)</span>.</p>
+<p>Core solution idea in this problem essentially repeats the previous problem, but instead of using lower semiconvergents to diverge from line, you use upper semiconvergents to get closer to the line without crossing it and without violating <span class="arithmatex">\(x \leq N\)</span>. Unfortunately, unlike the previous problem, you need to make sure that you don't cross the <span class="arithmatex">\(y=\frac{Ax+B}{C}\)</span> line while getting closer to it, so you should keep it in mind when calculating semiconvergent's coefficient <span class="arithmatex">\(t\)</span>.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># (x, y) such that y = (A*x+B) // C,
+# Cy - Ax is max and 0 &lt;= x &lt;= N.
+def closest(A, B, C, N):
+    # y &lt;= (A*x + B)/C &lt;=&gt; diff(x, y) &lt;= B
+    def diff(x, y):
+        return C*y-A*x
+    a = fraction(A, C)
+    p, q = convergents(a)
+    ph = [B // C]
+    qh = [0]
+    for i in range(2, len(q) - 1):
+        if i % 2 == 0:
+            while diff(qh[-1] + q[i+1], ph[-1] + p[i+1]) &lt;= B:
+                t = 1 + (diff(qh[-1] + q[i-1], ph[-1] + p[i-1]) - B - 1) // abs(diff(q[i], p[i]))
+                dp = p[i-1] + t*p[i]
+                dq = q[i-1] + t*q[i]
+                k = (N - qh[-1]) // dq
+                if k == 0:
+                    return qh[-1], ph[-1]
+                if diff(dq, dp) != 0:
+                    k = min(k, (B - diff(qh[-1], ph[-1])) // diff(dq, dp))
+                qh.append(qh[-1] + k*dq)
+                ph.append(ph[-1] + k*dp)
+    return qh[-1], ph[-1]
+
+def solve(A, B, N):
+    x, y = closest(A, N % A, B, N // A)
+    return N // A - x, y</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://www.codechef.com/problems/ES">June Challenge 2017 - Euler Sum</a></p>
+<p>Compute <span class="arithmatex">\(\sum\limits_{x=1}^N \lfloor ex \rfloor\)</span>, where <span class="arithmatex">\(e = [2; 1, 2, 1, 1, 4, 1, 1, 6, 1, \dots, 1, 2n, 1, \dots]\)</span> is the Euler's number and <span class="arithmatex">\(N \leq 10^{4000}\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>This sum is equal to the number of lattice point <span class="arithmatex">\((x;y)\)</span> such that <span class="arithmatex">\(1 \leq x \leq N\)</span> and <span class="arithmatex">\(1 \leq y \leq ex\)</span>.    </p>
+<p>After constructing the convex hull of the points below <span class="arithmatex">\(y=ex\)</span>, this number can be computed using <a href="../geometry/picks-theorem.html">Pick's theorem</a>:</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>C++</label><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-cpp">// sum floor(k * x) for k in [1, N] and x = [a0; a1, a2, ...]
+int sum_floor(auto a, int N) {
+    N++;
+    auto [ah, ph, qh] = hull(a, N);
+
+    // The number of lattice points within a vertical right trapezoid
+    // on points (0; 0) - (0; y1) - (dx; y2) - (dx; 0) that has
+    // a+1 integer points on the segment (0; y1) - (dx; y2).
+    auto picks = [](int y1, int y2, int dx, int a) {
+        int b = y1 + y2 + a + dx;
+        int A = (y1 + y2) * dx;
+        return (A - b + 2) / 2 + b - (y2 + 1);
+    };
+
+    int ans = 0;
+    for(size_t i = 1; i &lt; qh.size(); i++) {
+        ans += picks(ph[i - 1], ph[i], qh[i] - qh[i - 1], ah[i - 1]);
+    }
+    return ans - N;
+}</code></pre>
+</div>
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># sum floor(k * x) for k in [1, N] and x = [a0; a1, a2, ...]
+def sum_floor(a, N):
+    N += 1
+    ah, ph, qh = hull(a, N)
+
+    # The number of lattice points within a vertical right trapezoid
+    # on points (0; 0) - (0; y1) - (dx; y2) - (dx; 0) that has
+    # a+1 integer points on the segment (0; y1) - (dx; y2).
+    def picks(y1, y2, dx, a):
+        b = y1 + y2 + a + dx
+        A = (y1 + y2) * dx
+        return (A - b + 2) // 2 + b - (y2 + 1)
+
+    ans = 0
+    for i in range(1, len(qh)):
+        ans += picks(ph[i-1], ph[i], qh[i]-qh[i-1], ah[i-1])
+    return ans - N</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://open.kattis.com/problems/itsamodmodmodmodworld">NAIPC 2019 - It's a Mod, Mod, Mod, Mod World</a></p>
+<p>Given <span class="arithmatex">\(p\)</span>, <span class="arithmatex">\(q\)</span> and <span class="arithmatex">\(n\)</span>, compute <span class="arithmatex">\(\sum\limits_{i=1}^n [p \cdot i \bmod q]\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>This problem reduces to the previous one if you note that <span class="arithmatex">\(a \bmod b = a - \lfloor \frac{a}{b} \rfloor b\)</span>. With this fact, the sum reduces to</p>
+<div class="arithmatex">\[\sum\limits_{i=1}^n \left(p \cdot i - \left\lfloor \frac{p \cdot i}{q} \right\rfloor q\right) = \frac{pn(n+1)}{2}-q\sum\limits_{i=1}^n \left\lfloor \frac{p \cdot i}{q}\right\rfloor.\]</div>
+<p>However, summing up <span class="arithmatex">\(\lfloor rx \rfloor\)</span> for <span class="arithmatex">\(x\)</span> from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(N\)</span> is something that we're capable of from the previous problem.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>C++</label><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-cpp">void solve(int p, int q, int N) {
+    cout &lt;&lt; p * N * (N + 1) / 2 - q * sum_floor(fraction(p, q), N) &lt;&lt; "\n";
+}</code></pre>
+</div>
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py">def solve(p, q, N):
+    return p * N * (N + 1) // 2 - q * sum_floor(fraction(p, q), N)</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://judge.yosupo.jp/problem/sum_of_floor_of_linear">Library Checker - Sum of Floor of Linear</a></p>
+<p>Given <span class="arithmatex">\(N\)</span>, <span class="arithmatex">\(M\)</span>, <span class="arithmatex">\(A\)</span> and <span class="arithmatex">\(B\)</span>, compute <span class="arithmatex">\(\sum\limits_{i=0}^{N-1} \lfloor \frac{A \cdot i + B}{M} \rfloor\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>This is the most technically troublesome problem so far.</p>
+<p>It is possible to use the same approach and construct the full convex hull of points below the line <span class="arithmatex">\(y = \frac{Ax+B}{M}\)</span>.</p>
+<p>We already know how to solve it for <span class="arithmatex">\(B = 0\)</span>. Moreover, we already know how to construct this convex hull up to the closest lattice point to this line on <span class="arithmatex">\([0, N-1]\)</span> segment (this is done in the "Crime and Punishment" problem above.</p>
+<p>Now we should note that once we reached the closest point to the line, we can just assume that the line in fact passes through the closest point, as there are no other lattice points on <span class="arithmatex">\([0, N-1]\)</span> in between the actual line and the line moved slightly below to pass through the closest point.</p>
+<p>That being said, to construct the full convex hull below the line <span class="arithmatex">\(y=\frac{Ax+B}{M}\)</span> on <span class="arithmatex">\([0, N-1]\)</span>, we can construct it up to the closest point to the line on <span class="arithmatex">\([0, N-1]\)</span> and then continue as if the line passes through this point, reusing algorithm for constructing convex hull with <span class="arithmatex">\(B=0\)</span>:</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># hull of lattice (x, y) such that C*y &lt;= A*x+B
+def hull(A, B, C, N):
+    def diff(x, y):
+        return C*y-A*x
+    a = fraction(A, C)
+    p, q = convergents(a)
+    ah = []
+    ph = [B // C]
+    qh = [0]
+
+    def insert(dq, dp):
+        k = (N - qh[-1]) // dq
+        if diff(dq, dp) &gt; 0:
+            k = min(k, (B - diff(qh[-1], ph[-1])) // diff(dq, dp))
+        ah.append(k)
+        qh.append(qh[-1] + k*dq)
+        ph.append(ph[-1] + k*dp)
+
+    for i in range(1, len(q) - 1):
+        if i % 2 == 0:
+            while diff(qh[-1] + q[i+1], ph[-1] + p[i+1]) &lt;= B:
+                t = (B - diff(qh[-1] + q[i+1], ph[-1] + p[i+1])) // abs(diff(q[i], p[i]))
+                dp = p[i+1] - t*p[i]
+                dq = q[i+1] - t*q[i]
+                if dq &lt; 0 or qh[-1] + dq &gt; N:
+                    break
+                insert(dq, dp)
+
+    insert(q[-1], p[-1])
+
+    for i in reversed(range(len(q))):
+        if i % 2 == 1:
+            while qh[-1] + q[i-1] &lt;= N:
+                t = (N - qh[-1] - q[i-1]) // q[i]
+                dp = p[i-1] + t*p[i]
+                dq = q[i-1] + t*q[i]
+                insert(dq, dp)
+    return ah, ph, qh</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://codeforces.com/gym/102354/problem/I">OKC 2 - From Modular to Rational</a></p>
+<p>There is a rational number <span class="arithmatex">\(\frac{p}{q}\)</span> such that <span class="arithmatex">\(1 \leq p, q \leq 10^9\)</span>. You may ask the value of <span class="arithmatex">\(p q^{-1}\)</span> modulo <span class="arithmatex">\(m \sim 10^9\)</span> for several prime numbers <span class="arithmatex">\(m\)</span>. Recover <span class="arithmatex">\(\frac{p}{q}\)</span>.</p>
+<p><em>Equivalent formulation:</em> Find <span class="arithmatex">\(x\)</span> that delivers the minimum of <span class="arithmatex">\(Ax \;\bmod\; M\)</span> for <span class="arithmatex">\(1 \leq x \leq N\)</span>.</p>
+</div>
+<details class="hint">
+<summary>Solution</summary>
+<p>Due to Chinese remainder theorem, asking the result modulo several prime numbers is the same as asking it modulo their product. Due to this, without loss of generality we'll assume that we know the remainder modulo sufficiently large number <span class="arithmatex">\(m\)</span>.</p>
+<p>There could be several possible solutions <span class="arithmatex">\((p, q)\)</span> to <span class="arithmatex">\(p \equiv qr \pmod m\)</span> for a given remainder <span class="arithmatex">\(r\)</span>. However, if <span class="arithmatex">\((p_1, q_1)\)</span> and <span class="arithmatex">\((p_2, q_2)\)</span> are both the solutions then it also holds that <span class="arithmatex">\(p_1 q_2 \equiv p_2 q_1 \pmod m\)</span>. Assuming that <span class="arithmatex">\(\frac{p_1}{q_1} \neq \frac{p_2}{q_2}\)</span> it means that <span class="arithmatex">\(|p_1 q_2 - p_2 q_1|\)</span> is at least <span class="arithmatex">\(m\)</span>.</p>
+<p>In the statement we were told that <span class="arithmatex">\(1 \leq p, q \leq 10^9\)</span>, so if both <span class="arithmatex">\(p_1, q_1\)</span> and <span class="arithmatex">\(p_2, q_2\)</span> are at most <span class="arithmatex">\(10^9\)</span>, then the difference is at most <span class="arithmatex">\(10^{18}\)</span>. For <span class="arithmatex">\(m &gt; 10^{18}\)</span> it means that the solution <span class="arithmatex">\(\frac{p}{q}\)</span> with <span class="arithmatex">\(1 \leq p, q \leq 10^9\)</span> is unique, as a rational number.</p>
+<p>So, the problem boils down, given <span class="arithmatex">\(r\)</span> modulo <span class="arithmatex">\(m\)</span>, to finding any <span class="arithmatex">\(q\)</span> such that <span class="arithmatex">\(1 \leq q \leq 10^9\)</span> and <span class="arithmatex">\(qr \;\bmod\; m \leq 10^9\)</span>.</p>
+<p>This is effectively the same as finding <span class="arithmatex">\(q\)</span> that delivers the minimum possible <span class="arithmatex">\(qr \bmod m\)</span> for <span class="arithmatex">\(1 \leq q \leq 10^9\)</span>.</p>
+<p>For <span class="arithmatex">\(qr = km + b\)</span> it means that we need to find a pair <span class="arithmatex">\((q, m)\)</span> such that <span class="arithmatex">\(1 \leq q \leq 10^9\)</span> and <span class="arithmatex">\(qr - km \geq 0\)</span> is the minimum possible.</p>
+<p>Since <span class="arithmatex">\(m\)</span> is constant, we can divide by it and further restate it as find <span class="arithmatex">\(q\)</span> such that <span class="arithmatex">\(1 \leq q \leq 10^9\)</span> and <span class="arithmatex">\(\frac{r}{m} q - k \geq 0\)</span> is the minimum possible.</p>
+<p>In terms of continued fractions it means that <span class="arithmatex">\(\frac{k}{q}\)</span> is the best diophantine approximation to <span class="arithmatex">\(\frac{r}{m}\)</span> and it is sufficient to only check lower semiconvergents of <span class="arithmatex">\(\frac{r}{m}\)</span>.</p>
+<div class="tabbed-set tabbed-alternate"><div class="tabbed-labels"><label>Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<pre class="highlight"><code class="language-py"># find Q that minimizes Q*r mod m for 1 &lt;= k &lt;= n &lt; m 
+def mod_min(r, n, m):
+    a = fraction(r, m)
+    p, q = convergents(a)
+    for i in range(2, len(q)):
+        if i % 2 == 1 and (i + 1 == len(q) or q[i+1] &gt; n):
+            t = (n - q[i-1]) // q[i]
+            return q[i-1] + t*q[i]</code></pre>
+</div>
+</div>
+</div>
+</details>
+<h2 id="practice-problems">Practice problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=775">UVa OJ - Continued Fractions</a></li>
+<li><a href="https://www.hackerrank.com/contests/projecteuler/challenges/euler064/problem">ProjectEuler+ #64: Odd period square roots</a></li>
+<li><a href="https://codeforces.com/contest/305/problem/B">Codeforces Round #184 (Div. 2) - Continued Fractions</a></li>
+<li><a href="https://codeforces.com/contest/346/problem/E">Codeforces Round #201 (Div. 1) - Doodle Jump</a></li>
+<li><a href="https://codeforces.com/contest/585/problem/C">Codeforces Round #325 (Div. 1) - Alice, Bob, Oranges and Apples</a></li>
+<li><a href="http://poj.org/problem?id=3530">POJ Founder Monthly Contest 2008.03.16 - A Modular Arithmetic Challenge</a></li>
+<li><a href="http://acm.hdu.edu.cn/showproblem.php?pid=6624">2019 Multi-University Training Contest 5 - fraction</a></li>
+<li><a href="https://www.codechef.com/SNCKEL19/problems/EBAIT">SnackDown 2019 Elimination Round - Election Bait</a></li>
+<li><a href="https://github.com/google/coding-competitions-archive/blob/main/codejam/2019/round_2/new_elements_part_2/statement.pdf">Code Jam 2019 round 2 - Continued Fraction</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/continued-fractions.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

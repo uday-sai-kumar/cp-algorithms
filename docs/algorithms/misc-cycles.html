@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Floyd cycle detection and Josephus · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#miscellaneous">Miscellaneous</a></p>
+<h1>Floyd cycle detection and Josephus</h1><p>Find tail and cycle lengths of a deterministic orbit, or the last person in circular elimination.</p>
+<dl><dt>Input and behavior</dt><dd>Floyd requires an eventually periodic orbit and a deterministic successor. Josephus takes positive parameters and returns a zero-based index.</dd>
+<dt>Complexity</dt><dd>O(tail + cycle) successor calls for Floyd; O(n) time for Josephus. Both use O(1) auxiliary space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/misc/cycles.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstddef&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+
+namespace cp {
+
+// Returns (noncyclic prefix length, cycle length).
+template&lt;class State, class Step&gt;
+std::pair&lt;std::size_t, std::size_t&gt; floyd_cycle(State start, Step step) {
+    auto slow = step(start);
+    auto fast = step(step(start));
+    while (slow != fast) {
+        slow = step(slow);
+        fast = step(step(fast));
+    }
+    std::size_t prefix = 0;
+    slow = start;
+    while (slow != fast) {
+        slow = step(slow);
+        fast = step(fast);
+        ++prefix;
+    }
+    std::size_t length = 1;
+    for (fast = step(slow); fast != slow; fast = step(fast)) ++length;
+    return {prefix, length};
+}
+
+inline std::size_t josephus_survivor(std::size_t count, std::size_t step) {
+    if (count == 0 || step == 0) throw std::invalid_argument("count and step must be positive");
+    std::size_t survivor = 0;
+    for (std::size_t size = 1; size &lt; count;) {
+        ++size;
+        // Wrap the sum without evaluating an addition above the size bound.
+        const auto shift = step % size;
+        survivor = survivor &gt;= size - shift ? survivor - (size - shift) : survivor + shift;
+    }
+    return survivor;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/misc_algorithms/cycles.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Floyd cycle detection and the Josephus survivor recurrence."""
+
+from collections.abc import Callable
+from typing import TypeVar
+
+State = TypeVar("State")
+
+
+def floyd_cycle(start: State, step: Callable[[State], State]) -&gt; tuple[int, int]:
+    """Return the noncyclic prefix length and cycle length."""
+    slow, fast = step(start), step(step(start))
+    while slow != fast:
+        slow, fast = step(slow), step(step(fast))
+    prefix = 0
+    slow = start
+    while slow != fast:
+        slow, fast = step(slow), step(fast)
+        prefix += 1
+    length, fast = 1, step(slow)
+    while fast != slow:
+        fast = step(fast)
+        length += 1
+    return prefix, length
+
+
+def josephus_survivor(count: int, step: int) -&gt; int:
+    """Return the zero-based survivor by eliminating every step-th person."""
+    if count &lt;= 0 or step &lt;= 0:
+        raise ValueError("count and step must be positive")
+    survivor = 0
+    for size in range(2, count + 1):
+        survivor = (survivor + step) % size
+    return survivor
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/others/tortoise_and_hare.html">Tortoise and Hare Algorithm (Linked List cycle detection)</a></li><li><a href="../reference/others/josephus_problem.html">Josephus problem</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

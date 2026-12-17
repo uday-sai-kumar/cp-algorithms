@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Dijkstra on sparse graphs · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/dijkstra_sparse.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-dijkstra.html">Sparse Dijkstra</a></li></ul></div><h1 id="dijkstra-on-sparse-graphs">Dijkstra on sparse graphs<a class="headerlink" href="#dijkstra-on-sparse-graphs" title="Permanent link">&para;</a></h1>
+<p>For the statement of the problem, the algorithm with implementation and proof can be found on the article <a href="dijkstra.html">Dijkstra's algorithm</a>.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>We recall in the derivation of the complexity of Dijkstra's algorithm we used two factors:
+the time of finding the unmarked vertex with the smallest distance <span class="arithmatex">\(d[v]\)</span>, and the time of the relaxation, i.e. the time of changing the values <span class="arithmatex">\(d[\text{to}]\)</span>.</p>
+<p>In the simplest implementation these operations require <span class="arithmatex">\(O(n)\)</span> and <span class="arithmatex">\(O(1)\)</span> time.
+Therefore, since we perform the first operation <span class="arithmatex">\(O(n)\)</span> times, and the second one <span class="arithmatex">\(O(m)\)</span> times, we obtained the complexity <span class="arithmatex">\(O(n^2 + m)\)</span>.</p>
+<p>It is clear, that this complexity is optimal for a dense graph, i.e. when <span class="arithmatex">\(m \approx n^2\)</span>.
+However in sparse graphs, when <span class="arithmatex">\(m\)</span> is much smaller than the maximal number of edges <span class="arithmatex">\(n^2\)</span>, the complexity gets less optimal because of the first term.
+Thus it is necessary to improve the execution time of the first operation (and of course without greatly affecting the second operation by much).</p>
+<p>To accomplish that we can use a variation of multiple auxiliary data structures.
+The most efficient is the <strong>Fibonacci heap</strong>, which allows the first operation to run in <span class="arithmatex">\(O(\log n)\)</span>, and the second operation in <span class="arithmatex">\(O(1)\)</span>.
+Therefore we will get the complexity <span class="arithmatex">\(O(n \log n + m)\)</span> for Dijkstra's algorithm, which is also the theoretical minimum for the shortest path search problem.
+Therefore this algorithm works optimal, and Fibonacci heaps are the optimal data structure.
+There doesn't exist any data structure, that can perform both operations in <span class="arithmatex">\(O(1)\)</span>, because this would also allow to sort a list of random numbers in linear time, which is impossible.
+Interestingly there exists an algorithm by Thorup that finds the shortest path in <span class="arithmatex">\(O(m)\)</span> time, however only works for integer weights, and uses a completely different idea.
+So this doesn't lead to any contradictions.
+Fibonacci heaps provide the optimal complexity for this task.
+However they are quite complex to implement, and also have a quite large hidden constant.</p>
+<p>As a compromise you can use data structures, that perform both types of operations (extracting a minimum and updating an item) in <span class="arithmatex">\(O(\log n)\)</span>.
+Then the complexity of Dijkstra's algorithm is <span class="arithmatex">\(O(n \log n + m \log n) = O(m \log n)\)</span>.</p>
+<p>C++ provides two such data structures: <code>set</code> and <code>priority_queue</code>.
+The first is based on red-black trees, and the second one on heaps.
+Therefore <code>priority_queue</code> has a smaller hidden constant, but also has a drawback:
+it doesn't support the operation of removing an element.
+Because of this we need to do a "workaround", that actually leads to a slightly worse factor <span class="arithmatex">\(\log m\)</span> instead of <span class="arithmatex">\(\log n\)</span> (although in terms of complexity they are identical).</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<h3 id="set">set<a class="headerlink" href="#set" title="Permanent link">&para;</a></h3>
+<p>Let us start with the container <code>set</code>.
+Since we need to store vertices ordered by their values <span class="arithmatex">\(d[]\)</span>, it is convenient to store actual pairs: the distance and the index of the vertex.
+As a result in a <code>set</code> pairs are automatically sorted by their distances.</p>
+<pre class="highlight"><code class="language-cpp">const int INF = 1000000000;
+vector&lt;vector&lt;pair&lt;int, int&gt;&gt;&gt; adj;
+
+void dijkstra(int s, vector&lt;int&gt; &amp; d, vector&lt;int&gt; &amp; p) {
+    int n = adj.size();
+    d.assign(n, INF);
+    p.assign(n, -1);
+
+    d[s] = 0;
+    set&lt;pair&lt;int, int&gt;&gt; q;
+    q.insert({0, s});
+    while (!q.empty()) {
+        int v = q.begin()-&gt;second;
+        q.erase(q.begin());
+
+        for (auto edge : adj[v]) {
+            int to = edge.first;
+            int len = edge.second;
+
+            if (d[v] + len &lt; d[to]) {
+                q.erase({d[to], to});
+                d[to] = d[v] + len;
+                p[to] = v;
+                q.insert({d[to], to});
+            }
+        }
+    }
+}</code></pre>
+<p>We don't need the array <span class="arithmatex">\(u[]\)</span> from the normal Dijkstra's algorithm implementation any more.
+We will use the <code>set</code> to store that information, and also find the vertex with the shortest distance with it.
+It kinda acts like a queue.
+The main loops executes until there are no more vertices in the set/queue.
+A vertex with the smallest distance gets extracted, and for each successful relaxation we first remove the old pair, and then after the relaxation add the new pair into the queue.</p>
+<h3 id="priority_queue">priority_queue<a class="headerlink" href="#priority_queue" title="Permanent link">&para;</a></h3>
+<p>The main difference to the implementation with <code>set</code> is that in many languages, including C++, we cannot remove elements from the <code>priority_queue</code> (although heaps can support that operation in theory).
+Therefore we have to use a workaround:
+We simply don't delete the old pair from the queue.
+As a result a vertex can appear multiple times with different distance in the queue at the same time.
+Among these pairs we are only interested in the pairs where the first element is equal to the corresponding value in <span class="arithmatex">\(d[]\)</span>, all the other pairs are old.
+Therefore we need to make a small modification:
+at the beginning of each iteration, after extracting the next pair, we check if it is an important pair or if it is already an old and handled pair.
+This check is important, otherwise the complexity can increase up to <span class="arithmatex">\(O(n m)\)</span>.</p>
+<p>By default a <code>priority_queue</code> sorts elements in descending order.
+To make it sort the elements in ascending order, we can either store the negated distances in it, or pass it a different sorting function.
+We will do the second option.</p>
+<pre class="highlight"><code class="language-cpp">const int INF = 1000000000;
+vector&lt;vector&lt;pair&lt;int, int&gt;&gt;&gt; adj;
+
+void dijkstra(int s, vector&lt;int&gt; &amp; d, vector&lt;int&gt; &amp; p) {
+    int n = adj.size();
+    d.assign(n, INF);
+    p.assign(n, -1);
+
+    d[s] = 0;
+    using pii = pair&lt;int, int&gt;;
+    priority_queue&lt;pii, vector&lt;pii&gt;, greater&lt;pii&gt;&gt; q;
+    q.push({0, s});
+    while (!q.empty()) {
+        int v = q.top().second;
+        int d_v = q.top().first;
+        q.pop();
+        if (d_v != d[v])
+            continue;
+
+        for (auto edge : adj[v]) {
+            int to = edge.first;
+            int len = edge.second;
+
+            if (d[v] + len &lt; d[to]) {
+                d[to] = d[v] + len;
+                p[to] = v;
+                q.push({d[to], to});
+            }
+        }
+    }
+}</code></pre>
+<p>In practice the <code>priority_queue</code> version is a little bit faster than the version with <code>set</code>.</p>
+<p>Interestingly, a <a href="https://www3.cs.stonybrook.edu/~rezaul/papers/TR-07-54.pdf">2007 technical report</a> concluded the variant of the algorithm not using decrease-key operations ran faster than the decrease-key variant, with a greater performance gap for sparse graphs.</p>
+<h3 id="getting-rid-of-pairs">Getting rid of pairs<a class="headerlink" href="#getting-rid-of-pairs" title="Permanent link">&para;</a></h3>
+<p>You can improve the performance a little bit more if you don't store pairs in the containers, but only the vertex indices.
+In this case we must overload the comparison operator:
+it must compare two vertices using the distances stored in <span class="arithmatex">\(d[]\)</span>.</p>
+<p>As a result of the relaxation, the distance of some vertices will change.
+However the data structure will not resort itself automatically.
+In fact changing distances of vertices in the queue, might destroy the data structure.
+As before, we need to remove the vertex before we relax it, and then insert it again afterwards.</p>
+<p>Since we only can remove from <code>set</code>, this optimization is only applicable for the <code>set</code> method, and doesn't work with <code>priority_queue</code> implementation.
+In practice this significantly increases the performance, especially when larger data types are used to store distances, like <code>long long</code> or <code>double</code>.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/dijkstra_sparse.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

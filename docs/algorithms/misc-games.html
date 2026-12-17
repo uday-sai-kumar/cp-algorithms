@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Sprague–Grundy values and graph games · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#miscellaneous">Miscellaneous</a></p>
+<h1>Sprague–Grundy values and graph games</h1><p>Compute nimbers on a DAG and classify win, loss, or draw positions on a general directed graph.</p>
+<dl><dt>Input and behavior</dt><dd>Normal play with shared moves. A player without a move loses. In general graphs infinite play is a draw; Grundy values require a DAG.</dd>
+<dt>Complexity</dt><dd>Expected O(V + E) time and O(V + E) space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/misc/games.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;queue&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+namespace game_detail {
+
+inline auto predecessors(const std::vector&lt;std::vector&lt;std::size_t&gt;&gt;&amp; moves) {
+    std::vector&lt;std::vector&lt;std::size_t&gt;&gt; incoming(moves.size());
+    std::vector&lt;std::size_t&gt; remaining(moves.size());
+    for (std::size_t vertex = 0; vertex &lt; moves.size(); ++vertex) {
+        remaining[vertex] = moves[vertex].size();
+        for (auto target : moves[vertex]) {
+            if (target &gt;= moves.size()) throw std::out_of_range("invalid destination");
+            incoming[target].push_back(vertex);
+        }
+    }
+    return std::pair(std::move(incoming), std::move(remaining));
+}
+
+}  // namespace game_detail
+
+inline std::vector&lt;std::size_t&gt; grundy_numbers(
+    const std::vector&lt;std::vector&lt;std::size_t&gt;&gt;&amp; moves) {
+    auto [incoming, remaining] = game_detail::predecessors(moves);
+    std::queue&lt;std::size_t&gt; ready;
+    for (std::size_t i = 0; i &lt; moves.size(); ++i) {
+        if (remaining[i] == 0) ready.push(i);
+    }
+    std::vector&lt;std::size_t&gt; values(moves.size());
+    std::size_t computed = 0;
+    while (!ready.empty()) {
+        const auto vertex = ready.front();
+        ready.pop();
+        ++computed;
+        std::vector&lt;bool&gt; present(moves[vertex].size() + 1, false);
+        for (auto target : moves[vertex]) {
+            if (values[target] &lt; present.size()) present[values[target]] = true;
+        }
+        values[vertex] = static_cast&lt;std::size_t&gt;(
+            std::find(present.begin(), present.end(), false) - present.begin());
+        for (auto source : incoming[vertex]) {
+            if (--remaining[source] == 0) ready.push(source);
+        }
+    }
+    if (computed != moves.size()) throw std::invalid_argument("Grundy values require a DAG");
+    return values;
+}
+
+enum class GameOutcome { draw, win, lose };
+
+inline std::vector&lt;GameOutcome&gt; game_outcomes(
+    const std::vector&lt;std::vector&lt;std::size_t&gt;&gt;&amp; moves) {
+    auto [incoming, remaining] = game_detail::predecessors(moves);
+    std::vector&lt;GameOutcome&gt; results(moves.size(), GameOutcome::draw);
+    std::queue&lt;std::size_t&gt; resolved;
+    for (std::size_t vertex = 0; vertex &lt; moves.size(); ++vertex) {
+        if (remaining[vertex] == 0) {
+            results[vertex] = GameOutcome::lose;
+            resolved.push(vertex);
+        }
+    }
+    while (!resolved.empty()) {
+        const auto vertex = resolved.front();
+        resolved.pop();
+        for (auto parent : incoming[vertex]) {
+            if (results[parent] != GameOutcome::draw) continue;
+            if (results[vertex] == GameOutcome::lose) {
+                results[parent] = GameOutcome::win;
+            } else if (--remaining[parent] == 0) {
+                results[parent] = GameOutcome::lose;
+            } else {
+                continue;
+            }
+            resolved.push(parent);
+        }
+    }
+    return results;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/misc_algorithms/games.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Normal-play impartial games on finite directed graphs."""
+
+from collections import deque
+from collections.abc import Sequence
+from enum import Enum
+
+
+def _predecessors(moves: Sequence[Sequence[int]]) -&gt; tuple[list[list[int]], list[int]]:
+    incoming: list[list[int]] = [[] for _ in moves]
+    remaining = []
+    for vertex, options in enumerate(moves):
+        remaining.append(len(options))
+        for target in options:
+            if not 0 &lt;= target &lt; len(moves):
+                raise IndexError("invalid destination")
+            incoming[target].append(vertex)
+    return incoming, remaining
+
+
+def grundy_numbers(moves: Sequence[Sequence[int]]) -&gt; list[int]:
+    """Return Grundy numbers for a directed acyclic game graph."""
+    incoming, remaining = _predecessors(moves)
+    ready = deque(i for i, count in enumerate(remaining) if count == 0)
+    values = [0] * len(moves)
+    computed = 0
+    while ready:
+        vertex = ready.popleft()
+        computed += 1
+        child_values = {values[target] for target in moves[vertex]}
+        value = 0
+        while value in child_values:
+            value += 1
+        values[vertex] = value
+        for source in incoming[vertex]:
+            remaining[source] -= 1
+            if remaining[source] == 0:
+                ready.append(source)
+    if computed != len(moves):
+        raise ValueError("Grundy values require a DAG")
+    return values
+
+
+class GameOutcome(Enum):
+    DRAW = "draw"
+    WIN = "win"
+    LOSE = "lose"
+
+
+def game_outcomes(moves: Sequence[Sequence[int]]) -&gt; list[GameOutcome]:
+    """Classify all starting positions when endless play counts as a draw."""
+    incoming, remaining = _predecessors(moves)
+    results = [GameOutcome.DRAW] * len(moves)
+    resolved = deque()
+    for vertex, count in enumerate(remaining):
+        if count == 0:
+            results[vertex] = GameOutcome.LOSE
+            resolved.append(vertex)
+
+    while resolved:
+        vertex = resolved.popleft()
+        for parent in incoming[vertex]:
+            if results[parent] != GameOutcome.DRAW:
+                continue
+            if results[vertex] == GameOutcome.LOSE:
+                results[parent] = GameOutcome.WIN
+            else:
+                remaining[parent] -= 1
+                if remaining[parent] != 0:
+                    continue
+                results[parent] = GameOutcome.LOSE
+            resolved.append(parent)
+    return results
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/game_theory/sprague-grundy-nim.html">Sprague-Grundy theorem. Nim</a></li><li><a href="../reference/game_theory/games_on_graphs.html">Games on arbitrary graphs</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

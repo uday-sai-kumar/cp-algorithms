@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Factored odd-base exponentiation · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Factored odd-base exponentiation</h1><p>Use a lifted logarithm table and a unit factorization for repeated odd-base powers modulo a power of two.</p>
+<dl><dt>Input and behavior</dt><dd>3 &lt;= d &lt;= 64, odd base and nonnegative exponent. Returns scalar times base^exponent modulo 2^d. C++ operands are uint64_t.</dd>
+<dt>Complexity</dt><dd>O(d²) preprocessing, O(d) shift-and-add steps per query, O(d) table storage.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/factored_power.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;array&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+
+namespace cp {
+// Repeated odd-base power queries modulo 2^bits, bits in [3,64].
+class FactoredPowerOfTwo {
+public:
+    explicit FactoredPowerOfTwo(unsigned bits) : bits_(bits) {
+        if (bits &lt; 3 || bits &gt; 64) throw std::invalid_argument("expected 3 through 64 bits");
+        mask_ = bits == 64 ? std::numeric_limits&lt;std::uint64_t&gt;::max()
+                           : (std::uint64_t{1} &lt;&lt; bits) - 1;
+        std::uint64_t inverse_five = 1;
+        for (unsigned precision = 1; precision &lt; 64; precision *= 2) {
+            inverse_five *= 2 - 5 * inverse_five;
+        }
+        std::array&lt;std::uint64_t, 64&gt; inverse_powers{};
+        inverse_powers[2] = inverse_five;
+        for (unsigned k = 3; k &lt; bits_; ++k) {
+            inverse_powers[k] = inverse_powers[k - 1] * inverse_powers[k - 1];
+        }
+        // Lift one low bit at a time to compute 4*log_5(1 + 2^k).
+        for (unsigned k = 2; k &lt; bits_; ++k) {
+            auto unit = 1 + (std::uint64_t{1} &lt;&lt; k);
+            for (unsigned j = 2; j &lt; bits_; ++j) {
+                const auto bit = std::uint64_t{1} &lt;&lt; j;
+                if ((unit &amp; bit) != 0) {
+                    unit *= inverse_powers[j];
+                    logarithm_[k] |= bit;
+                }
+            }
+        }
+    }
+
+    std::uint64_t power(std::uint64_t scalar, std::uint64_t base,
+                         std::uint64_t exponent) const {
+        if ((base &amp; 1) == 0) throw std::invalid_argument("base must be odd");
+        if ((base &amp; 2) != 0) {
+            base = std::uint64_t{0} - base;
+            if ((exponent &amp; 1) != 0) scalar = std::uint64_t{0} - scalar;
+        }
+        // Unsigned wraparound preserves all low bits of the power-of-two ring.
+        std::uint64_t log = 0;
+        for (unsigned k = 2; k &lt; bits_; ++k) {
+            if (((base &gt;&gt; k) &amp; 1) != 0) {
+                base += base &lt;&lt; k;
+                log -= logarithm_[k];
+            }
+        }
+        auto target = log * exponent;
+        for (unsigned k = 2; k &lt; bits_; ++k) {
+            if (((target &gt;&gt; k) &amp; 1) != 0) {
+                scalar += scalar &lt;&lt; k;
+                target -= logarithm_[k];
+            }
+        }
+        return scalar &amp; mask_;
+    }
+
+private:
+    unsigned bits_;
+    std::uint64_t mask_ = 0;
+    std::array&lt;std::uint64_t, 64&gt; logarithm_{};
+};
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/factored_power.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Reusable shift-and-add power queries for odd bases modulo powers of two."""
+
+
+class FactoredPowerOfTwo:
+    def __init__(self, bits: int) -&gt; None:
+        if not 3 &lt;= bits &lt;= 64:
+            raise ValueError("expected 3 through 64 bits")
+        self._bits = bits
+        self._mask = (1 &lt;&lt; bits) - 1
+        modulus = self._mask + 1
+        inverse_powers = [0] * bits
+        inverse_powers[2] = pow(5, -1, modulus)
+        for k in range(3, bits):
+            inverse_powers[k] = inverse_powers[k - 1] ** 2 &amp; self._mask
+        self._logarithm = [0] * bits
+        for k in range(2, bits):
+            unit = 1 + (1 &lt;&lt; k)
+            for j in range(2, bits):
+                if unit &gt;&gt; j &amp; 1:
+                    unit = unit * inverse_powers[j] &amp; self._mask
+                    self._logarithm[k] |= 1 &lt;&lt; j
+
+    def power(self, scalar: int, base: int, exponent: int) -&gt; int:
+        if base % 2 == 0 or exponent &lt; 0:
+            raise ValueError("need an odd base and nonnegative exponent")
+        if base &amp; 2:
+            base = -base
+            if exponent &amp; 1:
+                scalar = -scalar
+        scalar &amp;= self._mask
+        base &amp;= self._mask
+        logarithm = 0
+        for k in range(2, self._bits):
+            if base &gt;&gt; k &amp; 1:
+                base = (base + (base &lt;&lt; k)) &amp; self._mask
+                logarithm -= self._logarithm[k]
+        target = logarithm * exponent &amp; self._mask
+        for k in range(2, self._bits):
+            if target &gt;&gt; k &amp; 1:
+                scalar = (scalar + (scalar &lt;&lt; k)) &amp; self._mask
+                target -= self._logarithm[k]
+        return scalar
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/factoring-exp.html">Factoring Exponentiation</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

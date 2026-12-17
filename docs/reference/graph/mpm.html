@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Maximum flow - MPM algorithm · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/mpm.html">Original publication</a></div><h1 id="maximum-flow-mpm-algorithm">Maximum flow - MPM algorithm<a class="headerlink" href="#maximum-flow-mpm-algorithm" title="Permanent link">&para;</a></h1>
+<p>MPM (Malhotra, Pramodh-Kumar and Maheshwari) algorithm solves the maximum flow problem in <span class="arithmatex">\(O(V^3)\)</span>. This algorithm is similar to <a href="dinic.html">Dinic's algorithm</a>.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Like Dinic's algorithm, MPM runs in phases, during each phase we find the blocking flow in the layered network of the residual network of <span class="arithmatex">\(G\)</span>.
+The main difference from Dinic's is how we find the blocking flow.
+Consider the layered network <span class="arithmatex">\(L\)</span>.
+For each node we define its' <em>inner potential</em> and <em>outer potential</em> as:</p>
+<div class="arithmatex">\[\begin{align}
+p_{in}(v) &amp;= \sum\limits_{(u, v)\in L}(c(u, v) - f(u, v)) \\\\
+p_{out}(v) &amp;= \sum\limits_{(v, u)\in L}(c(v, u) - f(v, u))
+\end{align}\]</div>
+<p>Also we set <span class="arithmatex">\(p_{in}(s) = p_{out}(t) = \infty\)</span>.
+Given <span class="arithmatex">\(p_{in}\)</span> and <span class="arithmatex">\(p_{out}\)</span> we define the <em>potential</em> as <span class="arithmatex">\(p(v) = min(p_{in}(v), p_{out}(v))\)</span>.
+We call a node <span class="arithmatex">\(r\)</span> a <em>reference node</em> if <span class="arithmatex">\(p(r) = min\{p(v)\}\)</span>.
+Consider a reference node <span class="arithmatex">\(r\)</span>.
+We claim that the flow can be increased by <span class="arithmatex">\(p(r)\)</span> in such a way that <span class="arithmatex">\(p(r)\)</span> becomes <span class="arithmatex">\(0\)</span>.
+It is true because <span class="arithmatex">\(L\)</span> is acyclic, so we can push the flow out of <span class="arithmatex">\(r\)</span> by outgoing edges and it will reach <span class="arithmatex">\(t\)</span> because each node has enough outer potential to push the flow out when it reaches it.
+Similarly, we can pull the flow from <span class="arithmatex">\(s\)</span>.
+The construction of the blocked flow is based on this fact.
+On each iteration we find a reference node and push the flow from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(t\)</span> through <span class="arithmatex">\(r\)</span>.
+This process can be simulated by BFS.
+All completely saturated arcs can be deleted from <span class="arithmatex">\(L\)</span> as they won't be used later in this phase anyway.
+Likewise, all the nodes different from <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(t\)</span> without outgoing or incoming arcs can be deleted.</p>
+<p>Each phase works in <span class="arithmatex">\(O(V^2)\)</span> because there are at most <span class="arithmatex">\(V\)</span> iterations (because at least the chosen reference node is deleted), and on each iteration we delete all the edges we passed through except at most <span class="arithmatex">\(V\)</span>.
+Summing, we get <span class="arithmatex">\(O(V^2 + E) = O(V^2)\)</span>.
+Since there are less than <span class="arithmatex">\(V\)</span> phases (see the proof <a href="dinic.html">here</a>), MPM works in <span class="arithmatex">\(O(V^3)\)</span> total.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">struct MPM{
+    struct FlowEdge{
+        int v, u;
+        long long cap, flow;
+        FlowEdge(){}
+        FlowEdge(int _v, int _u, long long _cap, long long _flow)
+            : v(_v), u(_u), cap(_cap), flow(_flow){}
+        FlowEdge(int _v, int _u, long long _cap)
+            : v(_v), u(_u), cap(_cap), flow(0ll){}
+    };
+    const long long flow_inf = 1e18;
+    vector&lt;FlowEdge&gt; edges;
+    vector&lt;char&gt; alive;
+    vector&lt;long long&gt; pin, pout;
+    vector&lt;list&lt;int&gt; &gt; in, out;
+    vector&lt;vector&lt;int&gt; &gt; adj;
+    vector&lt;long long&gt; ex;
+    int n, m = 0;
+    int s, t;
+    vector&lt;int&gt; level;
+    vector&lt;int&gt; q;
+    int qh, qt;
+    void resize(int _n){
+        n = _n;
+        ex.resize(n);
+        q.resize(n);
+        pin.resize(n);
+        pout.resize(n);
+        adj.resize(n);
+        level.resize(n);
+        in.resize(n);
+        out.resize(n);
+    }
+    MPM(){}
+    MPM(int _n, int _s, int _t){resize(_n); s = _s; t = _t;}
+    void add_edge(int v, int u, long long cap){
+        edges.push_back(FlowEdge(v, u, cap));
+        edges.push_back(FlowEdge(u, v, 0));
+        adj[v].push_back(m);
+        adj[u].push_back(m + 1);
+        m += 2;
+    }
+    bool bfs(){
+        while(qh &lt; qt){
+            int v = q[qh++];
+            for(int id : adj[v]){
+                if(edges[id].cap - edges[id].flow &lt; 1)continue;
+                if(level[edges[id].u] != -1)continue;
+                level[edges[id].u] = level[v] + 1;
+                q[qt++] = edges[id].u;
+            }
+        }
+        return level[t] != -1;
+    }
+    long long pot(int v){
+        return min(pin[v], pout[v]);
+    }
+    void remove_node(int v){
+        for(int i : in[v]){
+            int u = edges[i].v;
+            auto it = find(out[u].begin(), out[u].end(), i);
+            out[u].erase(it);
+            pout[u] -= edges[i].cap - edges[i].flow;
+        }
+        for(int i : out[v]){
+            int u = edges[i].u;
+            auto it = find(in[u].begin(), in[u].end(), i);
+            in[u].erase(it);
+            pin[u] -= edges[i].cap - edges[i].flow;
+        }
+    }
+    void push(int from, int to, long long f, bool forw){
+        qh = qt = 0;
+        ex.assign(n, 0);
+        ex[from] = f;
+        q[qt++] = from;
+        while(qh &lt; qt){
+            int v = q[qh++];
+            if(v == to)
+                break;
+            long long must = ex[v];
+            auto it = forw ? out[v].begin() : in[v].begin();
+            while(true){
+                int u = forw ? edges[*it].u : edges[*it].v;
+                long long pushed = min(must, edges[*it].cap - edges[*it].flow);
+                if(pushed == 0)break;
+                if(forw){
+                    pout[v] -= pushed;
+                    pin[u] -= pushed;
+                }
+                else{
+                    pin[v] -= pushed;
+                    pout[u] -= pushed;
+                }
+                if(ex[u] == 0)
+                    q[qt++] = u;
+                ex[u] += pushed;
+                edges[*it].flow += pushed;
+                edges[(*it)^1].flow -= pushed;
+                must -= pushed;
+                if(edges[*it].cap - edges[*it].flow == 0){
+                    auto jt = it;
+                    ++jt;
+                    if(forw){
+                        in[u].erase(find(in[u].begin(), in[u].end(), *it));
+                        out[v].erase(it);
+                    }
+                    else{
+                        out[u].erase(find(out[u].begin(), out[u].end(), *it));
+                        in[v].erase(it);
+                    }
+                    it = jt;
+                }
+                else break;
+                if(!must)break;
+            }
+        }
+    }
+    long long flow(){
+        long long ans = 0;
+        while(true){
+            pin.assign(n, 0);
+            pout.assign(n, 0);
+            level.assign(n, -1);
+            alive.assign(n, true);
+            level[s] = 0;
+            qh = 0; qt = 1;
+            q[0] = s;
+            if(!bfs())
+                break;
+            for(int i = 0; i &lt; n; i++){
+                out[i].clear();
+                in[i].clear();
+            }
+            for(int i = 0; i &lt; m; i++){
+                if(edges[i].cap - edges[i].flow == 0)
+                    continue;
+                int v = edges[i].v, u = edges[i].u;
+                if(level[v] + 1 == level[u] &amp;&amp; (level[u] &lt; level[t] || u == t)){
+                    in[u].push_back(i);
+                    out[v].push_back(i);
+                    pin[u] += edges[i].cap - edges[i].flow;
+                    pout[v] += edges[i].cap - edges[i].flow;
+                }
+            }
+            pin[s] = pout[t] = flow_inf;
+            while(true){
+                int v = -1;
+                for(int i = 0; i &lt; n; i++){
+                    if(!alive[i])continue;
+                    if(v == -1 || pot(i) &lt; pot(v))
+                        v = i;
+                }
+                if(v == -1)
+                    break;
+                if(pot(v) == 0){
+                    alive[v] = false;
+                    remove_node(v);
+                    continue;
+                }
+                long long f = pot(v);
+                ans += f;
+                push(v, s, f, false);
+                push(v, t, f, true);
+                alive[v] = false;
+                remove_node(v);
+            }
+        }
+        return ans;
+    }
+};</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/mpm.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

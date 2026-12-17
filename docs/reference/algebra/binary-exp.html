@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Binary Exponentiation · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/binary-exp.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/modular_power.html">Binary modular exponentiation</a></li><li><a href="../../algorithms/modular_matrices.html">Modular matrix products and powers</a></li></ul></div><h1 id="binary-exponentiation">Binary Exponentiation<a class="headerlink" href="#binary-exponentiation" title="Permanent link">&para;</a></h1>
+<p>Binary exponentiation (also known as exponentiation by squaring) is a trick which allows to calculate <span class="arithmatex">\(a^n\)</span>, where <span class="arithmatex">\(n\)</span> is a non-negative integer, using only <span class="arithmatex">\(O(\log n)\)</span> multiplications (instead of <span class="arithmatex">\(O(n)\)</span> multiplications required by the naive approach).</p>
+<p>It also has important applications in many tasks unrelated to arithmetic, since it
+can be used with any operations that have the property of <strong>associativity</strong>:</p>
+<div class="arithmatex">\[(X \cdot Y) \cdot Z = X \cdot (Y \cdot Z)\]</div>
+<p>Most obviously this applies to modular multiplication, to multiplication of matrices and
+to other problems which we will discuss below.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Raising <span class="arithmatex">\(a\)</span> to the power of <span class="arithmatex">\(n\)</span> is expressed naively as multiplication by <span class="arithmatex">\(a\)</span> done <span class="arithmatex">\(n - 1\)</span> times:
+<span class="arithmatex">\(a^{n} = a \cdot a \cdot \ldots \cdot a\)</span>. However, this approach is not practical for large <span class="arithmatex">\(a\)</span> or <span class="arithmatex">\(n\)</span>.</p>
+<p><span class="arithmatex">\(a^{b+c} = a^b \cdot a^c\)</span> and <span class="arithmatex">\(a^{2b} = a^b \cdot a^b = (a^b)^2\)</span>.</p>
+<p>The idea of binary exponentiation is, that we split the work using the binary representation of the exponent.</p>
+<p>Let's write <span class="arithmatex">\(n\)</span> in base 2, for example:</p>
+<div class="arithmatex">\[3^{13} = 3^{1101_2} = 3^8 \cdot 3^4 \cdot 3^1\]</div>
+<p>Since the number <span class="arithmatex">\(n\)</span> has exactly <span class="arithmatex">\(\lfloor \log_2 n \rfloor + 1\)</span> digits in base 2, we only need to perform <span class="arithmatex">\(O(\log n)\)</span> multiplications, if we know the powers <span class="arithmatex">\(a^1, a^2, a^4, a^8, \dots, a^{2^{\lfloor \log_2 n \rfloor}}\)</span>.</p>
+<p>So we only need to know a fast way to compute those.
+Luckily this is very easy, since an element in the sequence is just the square of the previous element.</p>
+<div class="arithmatex">\[\begin{align}
+3^1 &amp;= 3 \\
+3^2 &amp;= \left(3^1\right)^2 = 3^2 = 9 \\
+3^4 &amp;= \left(3^2\right)^2 = 9^2 = 81 \\
+3^8 &amp;= \left(3^4\right)^2 = 81^2 = 6561
+\end{align}\]</div>
+<p>So to get the final answer for <span class="arithmatex">\(3^{13}\)</span>, we only need to multiply three of them (skipping <span class="arithmatex">\(3^2\)</span> because the corresponding bit in <span class="arithmatex">\(n\)</span> is not set):
+<span class="arithmatex">\(3^{13} = 6561 \cdot 81 \cdot 3 = 1594323\)</span></p>
+<p>The final complexity of this algorithm is <span class="arithmatex">\(O(\log n)\)</span>: we have to compute <span class="arithmatex">\(\log n\)</span> powers of <span class="arithmatex">\(a\)</span>, and then have to do at most <span class="arithmatex">\(\log n\)</span> multiplications to get the final answer from them.</p>
+<p>The following recursive approach expresses the same idea:</p>
+<div class="arithmatex">\[a^n = \begin{cases}
+1 &amp;\text{if } n == 0 \\
+\left(a^{\frac{n}{2}}\right)^2 &amp;\text{if } n &gt; 0 \text{ and } n \text{ even}\\
+\left(a^{\frac{n - 1}{2}}\right)^2 \cdot a &amp;\text{if } n &gt; 0 \text{ and } n \text{ odd}\\
+\end{cases}\]</div>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>First the recursive approach, which is a direct translation of the recursive formula:</p>
+<pre class="highlight"><code class="language-cpp">long long binpow(long long a, long long b) {
+    if (b == 0)
+        return 1;
+    long long res = binpow(a, b / 2);
+    if (b % 2)
+        return res * res * a;
+    else
+        return res * res;
+}</code></pre>
+<p>The second approach accomplishes the same task without recursion.
+It computes all the powers in a loop, and multiplies the ones with the corresponding set bit in <span class="arithmatex">\(n\)</span>.
+Although the complexity of both approaches is identical, this approach will be faster in practice since we don't have the overhead of the recursive calls.</p>
+<pre class="highlight"><code class="language-cpp">long long binpow(long long a, long long b) {
+    long long res = 1;
+    while (b &gt; 0) {
+        if (b &amp; 1)
+            res = res * a;
+        a = a * a;
+        b &gt;&gt;= 1;
+    }
+    return res;
+}</code></pre>
+<h2 id="applications">Applications<a class="headerlink" href="#applications" title="Permanent link">&para;</a></h2>
+<h3 id="effective-computation-of-large-exponents-modulo-a-number">Effective computation of large exponents modulo a number<a class="headerlink" href="#effective-computation-of-large-exponents-modulo-a-number" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong>
+Compute <span class="arithmatex">\(x^n \bmod m\)</span>.
+This is a very common operation. For instance it is used in computing the <a href="module-inverse.html">modular multiplicative inverse</a>.</p>
+<p><strong>Solution:</strong>
+Since we know that the modulo operator doesn't interfere with multiplications (<span class="arithmatex">\(a \cdot b \equiv (a \bmod m) \cdot (b \bmod m) \pmod m\)</span>), we can directly use the same code, and just replace every multiplication with a modular multiplication:</p>
+<pre class="highlight"><code class="language-cpp">long long binpow(long long a, long long b, long long m) {
+    a %= m;
+    long long res = 1;
+    while (b &gt; 0) {
+        if (b &amp; 1)
+            res = res * a % m;
+        a = a * a % m;
+        b &gt;&gt;= 1;
+    }
+    return res;
+}</code></pre>
+<p><strong>Note:</strong>
+It's possible to speed this algorithm for large <span class="arithmatex">\(b &gt;&gt; m\)</span>.
+If <span class="arithmatex">\(m\)</span> is a positive number and <span class="arithmatex">\(\gcd(x, m) = 1\)</span>, then  <span class="arithmatex">\(x^n \equiv x^{n \bmod (m-1)} \pmod{m}\)</span> for prime <span class="arithmatex">\(m\)</span>, and <span class="arithmatex">\(x^n \equiv x^{n \bmod{\phi(m)}} \pmod{m}\)</span> for composite <span class="arithmatex">\(m\)</span>.
+This follows directly from Fermat's little theorem and Euler's theorem, see the article about <a href="module-inverse.html#fermat-euler">Modular Inverses</a> for more details.</p>
+<h3 id="effective-computation-of-fibonacci-numbers">Effective computation of Fibonacci numbers<a class="headerlink" href="#effective-computation-of-fibonacci-numbers" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong> Compute <span class="arithmatex">\(n\)</span>-th Fibonacci number <span class="arithmatex">\(F_n\)</span>.</p>
+<p><strong>Solution:</strong> For more details, see the <a href="fibonacci-numbers.html">Fibonacci Number article</a>.
+We will only go through an overview of the algorithm.
+To compute the next Fibonacci number, only the two previous ones are needed, as <span class="arithmatex">\(F_n = F_{n-1} + F_{n-2}\)</span>.
+We can build a <span class="arithmatex">\(2 \times 2\)</span> matrix that describes this transformation:
+the transition from <span class="arithmatex">\(F_i\)</span> and <span class="arithmatex">\(F_{i+1}\)</span> to <span class="arithmatex">\(F_{i+1}\)</span> and <span class="arithmatex">\(F_{i+2}\)</span>.
+For example, applying this transformation to the pair <span class="arithmatex">\(F_0\)</span> and <span class="arithmatex">\(F_1\)</span> would change it into <span class="arithmatex">\(F_1\)</span> and <span class="arithmatex">\(F_2\)</span>.
+Therefore, we can raise this transformation matrix to the <span class="arithmatex">\(n\)</span>-th power to find <span class="arithmatex">\(F_n\)</span> in time complexity <span class="arithmatex">\(O(\log n)\)</span>.</p>
+<h3 id="applying-a-permutation-k-times">Applying a permutation <span class="arithmatex">\(k\)</span> times<a class="headerlink" href="#applying-a-permutation-k-times" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong> You are given a sequence of length <span class="arithmatex">\(n\)</span>. Apply to it a given permutation <span class="arithmatex">\(k\)</span> times.</p>
+<p><strong>Solution:</strong> Simply raise the permutation to <span class="arithmatex">\(k\)</span>-th power using binary exponentiation, and then apply it to the sequence. This will give you a time complexity of <span class="arithmatex">\(O(n \log k)\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; applyPermutation(vector&lt;int&gt; sequence, vector&lt;int&gt; permutation) {
+    vector&lt;int&gt; newSequence(sequence.size());
+    for(int i = 0; i &lt; sequence.size(); i++) {
+        newSequence[i] = sequence[permutation[i]];
+    }
+    return newSequence;
+}
+
+vector&lt;int&gt; permute(vector&lt;int&gt; sequence, vector&lt;int&gt; permutation, long long k) {
+    while (k &gt; 0) {
+        if (k &amp; 1) {
+            sequence = applyPermutation(sequence, permutation);
+        }
+        permutation = applyPermutation(permutation, permutation);
+        k &gt;&gt;= 1;
+    }
+    return sequence;
+}</code></pre>
+<p><strong>Note:</strong> This task can be solved more efficiently in linear time by building the permutation graph and considering each cycle independently. You could then compute <span class="arithmatex">\(k\)</span> modulo the size of the cycle and find the final position for each number which is part of this cycle.</p>
+<h3 id="fast-application-of-a-set-of-geometric-operations-to-a-set-of-points">Fast application of a set of geometric operations to a set of points<a class="headerlink" href="#fast-application-of-a-set-of-geometric-operations-to-a-set-of-points" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong> Given <span class="arithmatex">\(n\)</span> points <span class="arithmatex">\(p_i\)</span>, apply <span class="arithmatex">\(m\)</span> transformations to each of these points. Each transformation can be a shift, a scaling or a rotation around a given axis by a given angle. There is also a "loop" operation which applies a given list of transformations <span class="arithmatex">\(k\)</span> times ("loop" operations can be nested). You should apply all transformations faster than <span class="arithmatex">\(O(n \cdot length)\)</span>, where <span class="arithmatex">\(length\)</span> is the total number of transformations to be applied (after unrolling "loop" operations).</p>
+<p><strong>Solution:</strong> Let's look at how the different types of transformations change the coordinates:</p>
+<ul>
+<li>Shift operation: adds a different constant to each of the coordinates.</li>
+<li>Scaling operation: multiplies each of the coordinates by a different constant.</li>
+<li>Rotation operation: the transformation is more complicated (we won't go in details here), but each of the new coordinates still can be represented as a linear combination of the old ones.</li>
+</ul>
+<p>As you can see, each of the transformations can be represented as a linear operation on the coordinates. Thus, a transformation can be written as a <span class="arithmatex">\(4 \times 4\)</span> matrix of the form:</p>
+<div class="arithmatex">\[\begin{pmatrix}
+a_{11} &amp; a_ {12} &amp; a_ {13} &amp; a_ {14} \\
+a_{21} &amp; a_ {22} &amp; a_ {23} &amp; a_ {24} \\
+a_{31} &amp; a_ {32} &amp; a_ {33} &amp; a_ {34} \\
+a_{41} &amp; a_ {42} &amp; a_ {43} &amp; a_ {44}
+\end{pmatrix}\]</div>
+<p>that, when multiplied by a vector with the old coordinates and a unit gives a new vector with the new coordinates and a unit:</p>
+<div class="arithmatex">\[\begin{pmatrix} x &amp; y &amp; z &amp; 1 \end{pmatrix} \cdot
+\begin{pmatrix}
+a_{11} &amp; a_ {12} &amp; a_ {13} &amp; a_ {14} \\
+a_{21} &amp; a_ {22} &amp; a_ {23} &amp; a_ {24} \\
+a_{31} &amp; a_ {32} &amp; a_ {33} &amp; a_ {34} \\
+a_{41} &amp; a_ {42} &amp; a_ {43} &amp; a_ {44}
+\end{pmatrix}
+ = \begin{pmatrix} x' &amp; y' &amp; z' &amp; 1 \end{pmatrix}\]</div>
+<p>(Why introduce a fictitious fourth coordinate, you ask? That is the beauty of <a href="https://en.wikipedia.org/wiki/Homogeneous_coordinates">homogeneous coordinates</a>, which find great application in computer graphics. Without this, it would not be possible to implement affine operations like the shift operation as a single matrix multiplication, as it requires us to <em>add</em> a constant to the coordinates. The affine transformation becomes a linear transformation in the higher dimension!)</p>
+<p>Here are some examples of how transformations are represented in matrix form:</p>
+<ul>
+<li>Shift operation: shift <span class="arithmatex">\(x\)</span> coordinate by <span class="arithmatex">\(5\)</span>, <span class="arithmatex">\(y\)</span> coordinate by <span class="arithmatex">\(7\)</span> and <span class="arithmatex">\(z\)</span> coordinate by <span class="arithmatex">\(9\)</span>.</li>
+</ul>
+<div class="arithmatex">\[\begin{pmatrix}
+1 &amp; 0 &amp; 0 &amp; 0 \\
+0 &amp; 1 &amp; 0 &amp; 0 \\
+0 &amp; 0 &amp; 1 &amp; 0 \\
+5 &amp; 7 &amp; 9 &amp; 1
+\end{pmatrix}\]</div>
+<ul>
+<li>Scaling operation: scale the <span class="arithmatex">\(x\)</span> coordinate by <span class="arithmatex">\(10\)</span> and the other two by <span class="arithmatex">\(5\)</span>.</li>
+</ul>
+<div class="arithmatex">\[\begin{pmatrix}
+10 &amp; 0 &amp; 0 &amp; 0 \\
+0 &amp; 5 &amp; 0 &amp; 0 \\
+0 &amp; 0 &amp; 5 &amp; 0 \\
+0 &amp; 0 &amp; 0 &amp; 1
+\end{pmatrix}\]</div>
+<ul>
+<li>Rotation operation: rotate <span class="arithmatex">\(\theta\)</span> degrees around the <span class="arithmatex">\(x\)</span> axis following the right-hand rule (counter-clockwise direction).</li>
+</ul>
+<div class="arithmatex">\[\begin{pmatrix}
+1 &amp; 0 &amp; 0 &amp; 0 \\
+0 &amp; \cos \theta &amp; -\sin \theta &amp; 0 \\
+0 &amp; \sin \theta &amp; \cos \theta &amp; 0 \\
+0 &amp; 0 &amp; 0 &amp; 1
+\end{pmatrix}\]</div>
+<p>Now, once every transformation is described as a matrix, the sequence of transformations can be described as a product of these matrices, and a "loop" of <span class="arithmatex">\(k\)</span> repetitions can be described as the matrix raised to the power of <span class="arithmatex">\(k\)</span> (which can be calculated using binary exponentiation in <span class="arithmatex">\(O(\log{k})\)</span>). This way, the matrix which represents all transformations can be calculated first in <span class="arithmatex">\(O(m \log{k})\)</span>, and then it can be applied to each of the <span class="arithmatex">\(n\)</span> points in <span class="arithmatex">\(O(n)\)</span> for a total complexity of <span class="arithmatex">\(O(n + m \log{k})\)</span>.</p>
+<h3 id="number-of-paths-of-length-k-in-a-graph">Number of paths of length <span class="arithmatex">\(k\)</span> in a graph<a class="headerlink" href="#number-of-paths-of-length-k-in-a-graph" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong> Given a directed unweighted graph of <span class="arithmatex">\(n\)</span> vertices, find the number of paths of length <span class="arithmatex">\(k\)</span> from any vertex <span class="arithmatex">\(u\)</span> to any other vertex <span class="arithmatex">\(v\)</span>.</p>
+<p><strong>Solution:</strong> This problem is considered in more detail in <a href="../graph/fixed_length_paths.html">a separate article</a>. The algorithm consists of raising the adjacency matrix <span class="arithmatex">\(M\)</span> of the graph (a matrix where <span class="arithmatex">\(m_{ij} = 1\)</span> if there is an edge from <span class="arithmatex">\(i\)</span> to <span class="arithmatex">\(j\)</span>, or <span class="arithmatex">\(0\)</span> otherwise) to the <span class="arithmatex">\(k\)</span>-th power. Now <span class="arithmatex">\(m_{ij}\)</span> will be the number of paths of length <span class="arithmatex">\(k\)</span> from <span class="arithmatex">\(i\)</span> to <span class="arithmatex">\(j\)</span>. The time complexity of this solution is <span class="arithmatex">\(O(n^3 \log k)\)</span>.</p>
+<p><strong>Note:</strong> In that same article, another variation of this problem is considered: when the edges are weighted and it is required to find the minimum weight path containing exactly <span class="arithmatex">\(k\)</span> edges. As shown in that article, this problem is also solved by exponentiation of the adjacency matrix. The matrix would have the weight of the edge from <span class="arithmatex">\(i\)</span> to <span class="arithmatex">\(j\)</span>, or <span class="arithmatex">\(\infty\)</span> if there is no such edge.
+Instead of the usual operation of multiplying two matrices, a modified one should be used:
+instead of multiplication, both values are added, and instead of a summation, a minimum is taken.
+That is: <span class="arithmatex">\(result_{ij} = \min\limits_{1\ \leq\ k\ \leq\ n}(a_{ik} + b_{kj})\)</span>.</p>
+<h3 id="variation-of-binary-exponentiation-multiplying-two-numbers-modulo-m">Variation of binary exponentiation: multiplying two numbers modulo <span class="arithmatex">\(m\)</span><a class="headerlink" href="#variation-of-binary-exponentiation-multiplying-two-numbers-modulo-m" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong> Multiply two numbers <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> modulo <span class="arithmatex">\(m\)</span>. <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> fit in the built-in data types, but their product is too big to fit in a 64-bit integer. The idea is to compute <span class="arithmatex">\(a \cdot b \pmod m\)</span> without using bignum arithmetics.</p>
+<p><strong>Solution:</strong> We simply apply the binary construction algorithm described above, only performing additions instead of multiplications. In other words, we have "expanded" the multiplication of two numbers to <span class="arithmatex">\(O (\log m)\)</span> operations of addition and multiplication by two (which, in essence, is an addition).</p>
+<div class="arithmatex">\[a \cdot b = \begin{cases}
+0 &amp;\text{if }a = 0 \\
+2 \cdot \frac{a}{2} \cdot b &amp;\text{if }a &gt; 0 \text{ and }a \text{ even} \\
+2 \cdot \frac{a-1}{2} \cdot b + b &amp;\text{if }a &gt; 0 \text{ and }a \text{ odd}
+\end{cases}\]</div>
+<p><strong>Note:</strong> You can solve this task in a different way by using floating-point operations. First compute the expression <span class="arithmatex">\(\frac{a \cdot b}{m}\)</span> using floating-point numbers and cast it to an unsigned integer <span class="arithmatex">\(q\)</span>. Subtract <span class="arithmatex">\(q \cdot m\)</span> from <span class="arithmatex">\(a \cdot b\)</span> using unsigned integer arithmetics and take it modulo <span class="arithmatex">\(m\)</span> to find the answer. This solution looks rather unreliable, but it is very fast, and very easy to implement. See <a href="https://cs.stackexchange.com/questions/77016/modular-multiplication">here</a> for more information.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=24&amp;page=show_problem&amp;problem=3671">UVa 1230 - MODEX</a></li>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=24&amp;page=show_problem&amp;problem=310">UVa 374 - Big Mod</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1970">UVa 11029 - Leading and Trailing</a></li>
+<li><a href="http://codeforces.com/problemset/problem/630/I">Codeforces - Parking Lot</a></li>
+<li><a href="https://leetcode.com/problems/count-good-numbers/">leetcode - Count good numbers</a></li>
+<li><a href="https://www.codechef.com/JAN221B/problems/RIFFLES">Codechef - Chef and Riffles</a></li>
+<li><a href="https://codeforces.com/contest/222/problem/E">Codeforces - Decoding Genome</a></li>
+<li><a href="https://codeforces.com/contest/852/problem/B">Codeforces - Neural Network Country</a></li>
+<li><a href="https://codeforces.com/problemset/problem/1117/D">Codeforces - Magic Gems</a></li>
+<li><a href="http://www.spoj.com/problems/LASTDIG/">SPOJ - The last digit</a></li>
+<li><a href="http://www.spoj.com/problems/LOCKER/">SPOJ - Locker</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-3722">LA - 3722 Jewel-eating Monsters</a></li>
+<li><a href="http://www.spoj.com/problems/ZSUM/">SPOJ - Just add it</a></li>
+<li><a href="https://codeforces.com/contest/498/problem/E">Codeforces - Stairs and Lines</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/binary-exp.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

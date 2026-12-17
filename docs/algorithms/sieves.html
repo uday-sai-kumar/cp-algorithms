@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Eratosthenes and linear sieves · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Eratosthenes and linear sieves</h1><p>Produce primality flags or smallest prime factors over a dense integer range.</p>
+<dl><dt>Input and behavior</dt><dd>Inclusive nonnegative limit. Smallest-factor entries for indices 0 and 1 are zero when present.</dd>
+<dt>Complexity</dt><dd>O(n log log n) time for Eratosthenes, O(n) time for the linear sieve, O(n) storage for either.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/sieves.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstddef&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+inline std::vector&lt;bool&gt; prime_sieve(std::size_t limit) {
+    if (limit == std::numeric_limits&lt;std::size_t&gt;::max()) {
+        throw std::length_error("sieve size overflow");
+    }
+    std::vector&lt;bool&gt; prime(limit + 1, true);
+    prime[0] = false;
+    if (limit != 0) prime[1] = false;
+    for (std::size_t p = 2; p &lt;= limit / p; ++p) {
+        if (!prime[p]) continue;
+        for (auto composite = p * p; ; composite += p) {
+            prime[composite] = false;
+            if (limit - composite &lt; p) break;
+        }
+    }
+    return prime;
+}
+
+// Return the smallest prime factor of each integer from 2 through limit.
+inline std::vector&lt;std::size_t&gt; smallest_prime_factors(std::size_t limit) {
+    if (limit == std::numeric_limits&lt;std::size_t&gt;::max()) {
+        throw std::length_error("sieve size overflow");
+    }
+    std::vector&lt;std::size_t&gt; factor(limit + 1), primes;
+    for (std::size_t i = 2; i &lt;= limit; ++i) {
+        if (factor[i] == 0) {
+            factor[i] = i;
+            primes.push_back(i);
+        }
+        for (const auto p : primes) {
+            if (p &gt; factor[i] || p &gt; limit / i) break;
+            factor[i * p] = p;
+        }
+    }
+    return factor;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/sieves.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Eratosthenes and the linear smallest-prime-factor sieve."""
+
+from math import isqrt
+
+
+def prime_sieve(limit: int) -&gt; list[bool]:
+    if limit &lt; 0:
+        raise ValueError("negative sieve limit")
+    prime = [False] * min(limit + 1, 2) + [True] * max(limit - 1, 0)
+    for p in range(2, isqrt(limit) + 1):
+        if prime[p]:
+            for composite in range(p * p, limit + 1, p):
+                prime[composite] = False
+    return prime
+
+
+def smallest_prime_factors(limit: int) -&gt; list[int]:
+    if limit &lt; 0:
+        raise ValueError("negative sieve limit")
+    factor = [0] * (limit + 1)
+    primes = []
+    for i in range(2, limit + 1):
+        if factor[i] == 0:
+            factor[i] = i
+            primes.append(i)
+        for p in primes:
+            if p &gt; factor[i] or i * p &gt; limit:
+                break
+            factor[i * p] = p
+    return factor
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/sieve-of-eratosthenes.html">Sieve of Eratosthenes</a></li><li><a href="../reference/algebra/prime-sieve-linear.html">Linear Sieve</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

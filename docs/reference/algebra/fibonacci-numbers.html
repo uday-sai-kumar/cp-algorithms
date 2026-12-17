@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Fibonacci Numbers · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/fibonacci-numbers.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/fibonacci.html">Fibonacci fast doubling</a></li></ul></div><h1 id="fibonacci-numbers">Fibonacci Numbers<a class="headerlink" href="#fibonacci-numbers" title="Permanent link">&para;</a></h1>
+<p>The Fibonacci sequence is defined as follows:</p>
+<div class="arithmatex">\[F_0 = 0, F_1 = 1, F_n = F_{n-1} + F_{n-2}\]</div>
+<p>The first elements of the sequence (<a href="http://oeis.org/A000045">OEIS A000045</a>) are:</p>
+<div class="arithmatex">\[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, ...\]</div>
+<h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">&para;</a></h2>
+<p>Fibonacci numbers possess a lot of interesting properties. Here are a few of them:</p>
+<ul>
+<li>Cassini's identity:</li>
+</ul>
+<div class="arithmatex">\[F_{n-1} F_{n+1} - F_n^2 = (-1)^n\]</div>
+<blockquote>
+<p>This can be proved by induction. A one-line proof by Knuth comes from taking the determinant of the 2x2 matrix form below.</p>
+</blockquote>
+<ul>
+<li>The "addition" rule:</li>
+</ul>
+<div class="arithmatex">\[F_{n+k} = F_k F_{n+1} + F_{k-1} F_n\]</div>
+<ul>
+<li>Applying the previous identity to the case <span class="arithmatex">\(k = n\)</span>, we get:</li>
+</ul>
+<div class="arithmatex">\[F_{2n} = F_n (F_{n+1} + F_{n-1})\]</div>
+<ul>
+<li>
+<p>From this we can prove by induction that for any positive integer <span class="arithmatex">\(k\)</span>,  <span class="arithmatex">\(F_{nk}\)</span> is multiple of <span class="arithmatex">\(F_n\)</span>.</p>
+</li>
+<li>
+<p>For <span class="arithmatex">\(n \ge 3\)</span>, the inverse is also true: if <span class="arithmatex">\(F_m\)</span> is multiple of <span class="arithmatex">\(F_n\)</span>, then <span class="arithmatex">\(m\)</span> is multiple of <span class="arithmatex">\(n\)</span>.</p>
+</li>
+<li>
+<p>GCD identity:</p>
+</li>
+</ul>
+<div class="arithmatex">\[GCD(F_m, F_n) = F_{GCD(m, n)}\]</div>
+<ul>
+<li>Fibonacci numbers are the worst possible inputs for Euclidean algorithm (see Lame's theorem in <a href="euclid-algorithm.html">Euclidean algorithm</a>)</li>
+</ul>
+<h2 id="fibonacci-coding">Fibonacci Coding<a class="headerlink" href="#fibonacci-coding" title="Permanent link">&para;</a></h2>
+<p>We can use the sequence to encode positive integers into binary code words. According to Zeckendorf's theorem, any natural number <span class="arithmatex">\(n\)</span> can be uniquely represented as a sum of Fibonacci numbers:</p>
+<div class="arithmatex">\[N = F_{k_1} + F_{k_2} + \ldots + F_{k_r}\]</div>
+<p>such that <span class="arithmatex">\(k_1 \ge k_2 + 2,\ k_2 \ge k_3 + 2,\  \ldots,\  k_r \ge 2\)</span> (i.e.: the representation cannot use two consecutive Fibonacci numbers).</p>
+<p>It follows that any number can be uniquely encoded in the Fibonacci coding.
+And we can describe this representation with binary codes <span class="arithmatex">\(d_0 d_1 d_2 \dots d_s 1\)</span>, where <span class="arithmatex">\(d_i\)</span> is <span class="arithmatex">\(1\)</span> if <span class="arithmatex">\(F_{i+2}\)</span> is used in the representation.
+The code will be appended by a <span class="arithmatex">\(1\)</span> to indicate the end of the code word.
+Notice that this is the only occurrence where two consecutive 1-bits appear.</p>
+<div class="arithmatex">\[\begin{eqnarray}
+1 &amp;=&amp; 1 &amp;=&amp; F_2 &amp;=&amp; (11)_F \\
+2 &amp;=&amp; 2 &amp;=&amp; F_3 &amp;=&amp; (011)_F \\
+6 &amp;=&amp; 5 + 1 &amp;=&amp; F_5 + F_2 &amp;=&amp; (10011)_F \\
+8 &amp;=&amp; 8 &amp;=&amp; F_6 &amp;=&amp; (000011)_F \\
+9 &amp;=&amp; 8 + 1 &amp;=&amp; F_6 + F_2 &amp;=&amp; (100011)_F \\
+19 &amp;=&amp; 13 + 5 + 1 &amp;=&amp; F_7 + F_5 + F_2 &amp;=&amp; (1001011)_F
+\end{eqnarray}\]</div>
+<p>The encoding of an integer <span class="arithmatex">\(n\)</span> can be done with a simple greedy algorithm:</p>
+<ol>
+<li>
+<p>Iterate through the Fibonacci numbers from the largest to the smallest until you find one less than or equal to <span class="arithmatex">\(n\)</span>.</p>
+</li>
+<li>
+<p>Suppose this number was <span class="arithmatex">\(F_i\)</span>. Subtract <span class="arithmatex">\(F_i\)</span> from <span class="arithmatex">\(n\)</span> and put a <span class="arithmatex">\(1\)</span> in the <span class="arithmatex">\(i-2\)</span> position of the code word (indexing from 0 from the leftmost to the rightmost bit).</p>
+</li>
+<li>
+<p>Repeat until there is no remainder.</p>
+</li>
+<li>
+<p>Add a final <span class="arithmatex">\(1\)</span> to the codeword to indicate its end.</p>
+</li>
+</ol>
+<p>To decode a code word, first remove the final <span class="arithmatex">\(1\)</span>. Then, if the <span class="arithmatex">\(i\)</span>-th bit is set (indexing from 0 from the leftmost to the rightmost bit), sum <span class="arithmatex">\(F_{i+2}\)</span> to the number.</p>
+<h2 id="formulas-for-the-ntextth-fibonacci-number">Formulas for the <span class="arithmatex">\(n^{\text{th}}\)</span> Fibonacci number<a class="headerlink" href="#formulas-for-the-ntextth-fibonacci-number" title="Permanent link">&para;</a></h2>
+<h3 id="closed-form-expression">Closed-form expression<a class="headerlink" href="#closed-form-expression" title="Permanent link">&para;</a></h3>
+<p>There is a formula known as "Binet's formula", even though it was already known by Moivre:</p>
+<div class="arithmatex">\[F_n = \frac{\left(\frac{1 + \sqrt{5}}{2}\right)^n - \left(\frac{1 - \sqrt{5}}{2}\right)^n}{\sqrt{5}}\]</div>
+<p>This formula is easy to prove by induction, but it can be deduced with the help of the concept of generating functions or by solving a functional equation.</p>
+<p>You can immediately notice that the second term's absolute value is always less than <span class="arithmatex">\(1\)</span>, and it also decreases very rapidly (exponentially). Hence the value of the first term alone is "almost" <span class="arithmatex">\(F_n\)</span>. This can be written strictly as: </p>
+<div class="arithmatex">\[F_n = \left[\frac{\left(\frac{1 + \sqrt{5}}{2}\right)^n}{\sqrt{5}}\right]\]</div>
+<p>where the square brackets denote rounding to the nearest integer.</p>
+<p>As these two formulas would require very high accuracy when working with fractional numbers, they are of little use in practical calculations.</p>
+<h3 id="fibonacci-in-linear-time">Fibonacci in linear time<a class="headerlink" href="#fibonacci-in-linear-time" title="Permanent link">&para;</a></h3>
+<p>The <span class="arithmatex">\(n\)</span>-th Fibonacci number can be easily found in <span class="arithmatex">\(O(n)\)</span> by computing the numbers one by one up to <span class="arithmatex">\(n\)</span>. However, there are also faster ways, as we will see.</p>
+<p>We can start from an iterative approach using the formula <span class="arithmatex">\(F_n = F_{n-1} + F_{n-2}\)</span>. The implementation only needs to keep the two most recent values, starting from the base cases <span class="arithmatex">\(F_0\)</span> and <span class="arithmatex">\(F_1\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">int fib(int n) {
+    int a = 0;
+    int b = 1;
+    for (int i = 0; i &lt; n; i++) {
+        int tmp = a + b;
+        a = b;
+        b = tmp;
+    }
+    return a;
+}</code></pre>
+<p>In this way, we obtain a linear solution with <span class="arithmatex">\(O(n)\)</span> time and <span class="arithmatex">\(O(1)\)</span> additional memory.</p>
+<h3 id="matrix-form">Matrix form<a class="headerlink" href="#matrix-form" title="Permanent link">&para;</a></h3>
+<p>To go from <span class="arithmatex">\((F_n, F_{n-1})\)</span> to <span class="arithmatex">\((F_{n+1}, F_n)\)</span>, we can express the linear recurrence as a 2x2 matrix multiplication:</p>
+<div class="arithmatex">\[
+\begin{pmatrix}
+1 &amp; 1 \\
+1 &amp; 0
+\end{pmatrix}
+\begin{pmatrix}
+F_n \\
+F_{n-1}
+\end{pmatrix}
+=
+\begin{pmatrix}
+F_n + F_{n-1}  \\
+F_{n}
+\end{pmatrix}
+=
+\begin{pmatrix}
+F_{n+1}  \\
+F_{n}
+\end{pmatrix}
+\]</div>
+<p>This lets us treat iterating the recurrence as repeated matrix multiplication, which has nice properties. In particular,</p>
+<div class="arithmatex">\[
+\begin{pmatrix}
+1 &amp; 1 \\
+1 &amp; 0
+\end{pmatrix}^n
+\begin{pmatrix}
+F_1 \\
+F_0
+\end{pmatrix}
+=
+\begin{pmatrix}
+F_{n+1}  \\
+F_{n}
+\end{pmatrix}
+\]</div>
+<p>where <span class="arithmatex">\(F_1 = 1, F_0 = 0\)</span>. 
+In fact, since </p>
+<div class="arithmatex">\[
+\begin{pmatrix} 1 &amp; 1 \\ 1 &amp; 0 \end{pmatrix}
+= \begin{pmatrix} F_2 &amp; F_1 \\ F_1 &amp; F_0 \end{pmatrix}
+\]</div>
+<p>we can use the matrix directly:</p>
+<div class="arithmatex">\[
+\begin{pmatrix} 1 &amp; 1 \\ 1 &amp; 0 \end{pmatrix}^n
+= \begin{pmatrix} F_{n+1} &amp; F_n \\ F_n &amp; F_{n-1} \end{pmatrix}
+\]</div>
+<p>Thus, in order to find <span class="arithmatex">\(F_n\)</span> in <span class="arithmatex">\(O(\log  n)\)</span> time, we must raise the matrix to n. (See <a href="binary-exp.html">Binary exponentiation</a>)</p>
+<pre class="highlight"><code class="language-cpp">struct matrix {
+    long long mat[2][2];
+    matrix friend operator *(const matrix &amp;a, const matrix &amp;b){
+        matrix c;
+        for (int i = 0; i &lt; 2; i++) {
+          for (int j = 0; j &lt; 2; j++) {
+              c.mat[i][j] = 0;
+              for (int k = 0; k &lt; 2; k++) {
+                  c.mat[i][j] += a.mat[i][k] * b.mat[k][j];
+              }
+          }
+        }
+        return c;
+    }
+};
+
+matrix matpow(matrix base, long long n) {
+    matrix ans{ {
+      {1, 0},
+      {0, 1}
+    } };
+    while (n) {
+        if(n&amp;1)
+            ans = ans*base;
+        base = base*base;
+        n &gt;&gt;= 1;
+    }
+    return ans;
+}
+
+long long fib(int n) {
+    matrix base{ {
+      {1, 1},
+      {1, 0}
+    } };
+    return matpow(base, n).mat[0][1];
+}</code></pre>
+<h3 id="fast-doubling-method">Fast Doubling Method<a class="headerlink" href="#fast-doubling-method" title="Permanent link">&para;</a></h3>
+<p>By expanding the above matrix expression for <span class="arithmatex">\(n = 2\cdot k\)</span></p>
+<div class="arithmatex">\[
+\begin{pmatrix}
+F_{2k+1} &amp; F_{2k}\\
+F_{2k} &amp; F_{2k-1}
+\end{pmatrix}
+=
+\begin{pmatrix}
+1 &amp; 1\\
+1 &amp; 0
+\end{pmatrix}^{2k}
+=
+\begin{pmatrix}
+F_{k+1} &amp; F_{k}\\
+F_{k} &amp; F_{k-1}
+\end{pmatrix}
+^2
+\]</div>
+<p>we can find these simpler equations:</p>
+<div class="arithmatex">\[ \begin{align}
+F_{2k+1} &amp;= F_{k+1}^2 + F_{k}^2 \\
+F_{2k} &amp;= F_k(F_{k+1}+F_{k-1}) = F_k (2F_{k+1} - F_{k})\\
+\end{align}.\]</div>
+<p>Thus using above two equations Fibonacci numbers can be calculated easily by the following code:</p>
+<p><pre class="highlight"><code class="language-cpp">pair&lt;int, int&gt; fib (int n) {
+    if (n == 0)
+        return {0, 1};
+
+    auto p = fib(n &gt;&gt; 1);
+    int c = p.first * (2 * p.second - p.first);
+    int d = p.first * p.first + p.second * p.second;
+    if (n &amp; 1)
+        return {d, c + d};
+    else
+        return {c, d};
+}</code></pre>
+The above code returns <span class="arithmatex">\(F_n\)</span> and <span class="arithmatex">\(F_{n+1}\)</span> as a pair.</p>
+<h2 id="periodicity-modulo-p">Periodicity modulo p<a class="headerlink" href="#periodicity-modulo-p" title="Permanent link">&para;</a></h2>
+<p>Consider the Fibonacci sequence modulo <span class="arithmatex">\(p\)</span>. We will prove the sequence is periodic.</p>
+<p>Let us prove this by contradiction. Consider the first <span class="arithmatex">\(p^2 + 1\)</span> pairs of Fibonacci numbers taken modulo <span class="arithmatex">\(p\)</span>:</p>
+<div class="arithmatex">\[(F_0,\ F_1),\ (F_1,\ F_2),\ \ldots,\ (F_{p^2},\ F_{p^2 + 1})\]</div>
+<p>There can only be <span class="arithmatex">\(p\)</span> different remainders modulo <span class="arithmatex">\(p\)</span>, and at most <span class="arithmatex">\(p^2\)</span> different pairs of remainders, so there are at least two identical pairs among them. This is sufficient to prove the sequence is periodic, as a Fibonacci number is only determined by its two predecessors. Hence if two pairs of consecutive numbers repeat, that would also mean the numbers after the pair will repeat in the same fashion.</p>
+<p>We now choose two pairs of identical remainders with the smallest indices in the sequence. Let the pairs be <span class="arithmatex">\((F_a,\ F_{a + 1})\)</span> and <span class="arithmatex">\((F_b,\ F_{b + 1})\)</span>. We will prove that <span class="arithmatex">\(a = 0\)</span>. If this was false, there would be two previous pairs <span class="arithmatex">\((F_{a-1},\ F_a)\)</span> and <span class="arithmatex">\((F_{b-1},\ F_b)\)</span>, which, by the property of Fibonacci numbers, would also be equal. However, this contradicts the fact that we had chosen pairs with the smallest indices, completing our proof that there is no pre-period (i.e the numbers are periodic starting from <span class="arithmatex">\(F_0\)</span>).</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/MAIN74/">SPOJ - Euclid Algorithm Revisited</a></li>
+<li><a href="http://www.spoj.com/problems/FIBOSUM/">SPOJ - Fibonacci Sum</a></li>
+<li><a href="https://www.hackerrank.com/challenges/is-fibo/problem">HackerRank - Is Fibo</a></li>
+<li><a href="https://www.hackerrank.com/contests/projecteuler/challenges/euler002/problem">Project Euler - Even Fibonacci numbers</a></li>
+<li><a href="https://dmoj.ca/problem/fibonacci">DMOJ - Fibonacci Sequence</a></li>
+<li><a href="https://dmoj.ca/problem/fibonacci2">DMOJ - Fibonacci Sequence (Harder)</a></li>
+<li><a href="https://dmoj.uclv.edu.cu/problem/secnum">DMOJ UCLV - Numbered sequence of pencils</a></li>
+<li><a href="https://dmoj.uclv.edu.cu/problem/fibonacci">DMOJ UCLV - Fibonacci 2D</a></li>
+<li><a href="https://dmoj.uclv.edu.cu/problem/fibonaccicalculatio">DMOJ UCLV - fibonacci calculation</a></li>
+<li><a href="https://lightoj.com/problem/number-sequence">LightOJ -  Number Sequence</a></li>
+<li><a href="https://codeforces.com/problemset/gymProblem/102644/C">Codeforces - C. Fibonacci</a></li>
+<li><a href="https://codeforces.com/problemset/problem/199/A">Codeforces - A. Hexadecimal's theorem</a></li>
+<li><a href="https://codeforces.com/problemset/problem/217/B">Codeforces - B. Blackboard Fibonacci</a></li>
+<li><a href="https://codeforces.com/problemset/problem/193/E">Codeforces - E. Fibonacci Number</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/fibonacci-numbers.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

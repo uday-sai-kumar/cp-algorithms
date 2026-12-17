@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Kraut &amp; Determinant · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/linear_algebra/determinant-kraut.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/gaussian.html">Gaussian elimination, rank and determinant</a></li></ul></div><h1 id="calculating-the-determinant-using-kraut-method-in-on3">Calculating the determinant using Kraut method in <span class="arithmatex">\(O(N^3)\)</span><a class="headerlink" href="#calculating-the-determinant-using-kraut-method-in-on3" title="Permanent link">&para;</a></h1>
+<p>In this article, we'll describe how to find the determinant of the matrix using Kraut method, which works in <span class="arithmatex">\(O(N^3)\)</span>.</p>
+<p>The Kraut algorithm finds decomposition of matrix <span class="arithmatex">\(A\)</span> as <span class="arithmatex">\(A = L U\)</span> where <span class="arithmatex">\(L\)</span> is lower triangular and <span class="arithmatex">\(U\)</span> is upper triangular matrix. Without loss of generality, we can assume that all the diagonal elements of <span class="arithmatex">\(L\)</span> are equal to 1. Once we know these matrices, it is easy to calculate the determinant of <span class="arithmatex">\(A\)</span>: it is equal to the product of all the elements on the main diagonal of the matrix <span class="arithmatex">\(U\)</span>.</p>
+<p>There is a theorem stating that any invertible matrix has a LU-decomposition, and it is unique, if and only if all its principle minors are non-zero. We consider only such decomposition in which the diagonal of matrix <span class="arithmatex">\(L\)</span> consists of ones.</p>
+<p>Let <span class="arithmatex">\(A\)</span> be the matrix and <span class="arithmatex">\(N\)</span> - its size. We will find the elements of the matrices <span class="arithmatex">\(L\)</span> and <span class="arithmatex">\(U\)</span> using the following steps:</p>
+<ol>
+<li>Let <span class="arithmatex">\(L_{i i} = 1\)</span> for <span class="arithmatex">\(i = 1, 2, ..., N\)</span>.</li>
+<li>
+<p>For each <span class="arithmatex">\(j = 1, 2, ..., N\)</span> perform:</p>
+<ul>
+<li>
+<p>For <span class="arithmatex">\(i = 1, 2, ..., j\)</span> find values </p>
+<div class="arithmatex">\[U_{ij} = A_{ij} - \sum_{k=1}^{i-1} L_{ik} \cdot U_{kj}\]</div>
+</li>
+<li>
+<p>Next, for <span class="arithmatex">\(i = j+1, j+2, ..., N\)</span> find values</p>
+<div class="arithmatex">\[L_{ij} = \frac{1}{U_{jj}} \left(A_{ij} - \sum_{k=1}^{j-1} L_{ik} \cdot U_{kj} \right).\]</div>
+</li>
+</ul>
+</li>
+</ol>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-java">static BigInteger det (BigDecimal a [][], int n) {
+    try {
+
+    for (int i=0; i&lt;n; i++) {
+        boolean nonzero = false;
+        for (int j=0; j&lt;n; j++)
+            if (a[i][j].compareTo (new BigDecimal (BigInteger.ZERO)) &gt; 0)
+                nonzero = true;
+        if (!nonzero)
+            return BigInteger.ZERO;
+    }
+
+    BigDecimal scaling [] = new BigDecimal [n];
+    for (int i=0; i&lt;n; i++) {
+        BigDecimal big = new BigDecimal (BigInteger.ZERO);
+        for (int j=0; j&lt;n; j++)
+            if (a[i][j].abs().compareTo (big) &gt; 0)
+                big = a[i][j].abs();
+        scaling[i] = (new BigDecimal (BigInteger.ONE)) .divide
+            (big, 100, BigDecimal.ROUND_HALF_EVEN);
+    }
+
+    int sign = 1;
+
+    for (int j=0; j&lt;n; j++) {
+        for (int i=0; i&lt;j; i++) {
+            BigDecimal sum = a[i][j];
+            for (int k=0; k&lt;i; k++)
+                sum = sum.subtract (a[i][k].multiply (a[k][j]));
+            a[i][j] = sum;
+        }
+
+        BigDecimal big = new BigDecimal (BigInteger.ZERO);
+        int imax = -1;
+        for (int i=j; i&lt;n; i++) {
+            BigDecimal sum = a[i][j];
+            for (int k=0; k&lt;j; k++)
+                sum = sum.subtract (a[i][k].multiply (a[k][j]));
+            a[i][j] = sum;
+            BigDecimal cur = sum.abs();
+            cur = cur.multiply (scaling[i]);
+            if (cur.compareTo (big) &gt;= 0) {
+                big = cur;
+                imax = i;
+            }
+        }
+
+        if (j != imax) {
+            for (int k=0; k&lt;n; k++) {
+                BigDecimal t = a[j][k];
+                a[j][k] = a[imax][k];
+                a[imax][k] = t;
+            }
+
+            BigDecimal t = scaling[imax];
+            scaling[imax] = scaling[j];
+            scaling[j] = t;
+
+            sign = -sign;
+        }
+
+        if (j != n-1)
+            for (int i=j+1; i&lt;n; i++)
+                a[i][j] = a[i][j].divide
+                    (a[j][j], 100, BigDecimal.ROUND_HALF_EVEN);
+
+    }
+
+    BigDecimal result = new BigDecimal (1);
+    if (sign == -1)
+        result = result.negate();
+    for (int i=0; i&lt;n; i++)
+        result = result.multiply (a[i][i]);
+
+    return result.divide
+        (BigDecimal.valueOf(1), 0, BigDecimal.ROUND_HALF_EVEN).toBigInteger();
+    }
+    catch (Exception e) {
+        return BigInteger.ZERO;
+    }
+}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/linear_algebra/determinant-kraut.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

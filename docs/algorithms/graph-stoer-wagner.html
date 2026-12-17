@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Stoer–Wagner global minimum cut · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Stoer–Wagner global minimum cut</h1><p>Use maximum-adjacency phases to find and contract candidate cuts.</p>
+<dl><dt>Input and behavior</dt><dd>Zero-based undirected (a, b, capacity) edges with nonnegative integer capacity. Supports disconnected graphs and loops. Returns weight and one side or None/nullopt when V &lt; 2. C++ contracted sums fit long long.</dd>
+<dt>Complexity</dt><dd>O(V³ + E) time and O(V²) space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/global_min_cut.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cstddef&gt;
+#include &lt;limits&gt;
+#include &lt;numeric&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;tuple&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct GlobalMinCut {
+    long long weight;
+    std::vector&lt;int&gt; side;
+};
+
+// Dense Stoer-Wagner contractions on a nonnegative undirected graph.
+inline std::optional&lt;GlobalMinCut&gt; stoer_wagner_min_cut(
+        int n, const std::vector&lt;std::tuple&lt;int, int, long long&gt;&gt;&amp; edges) {
+    if (n &lt; 0) throw std::invalid_argument("negative vertex count");
+    const auto add = [](long long a, long long b) {
+        if (a &gt; std::numeric_limits&lt;long long&gt;::max() - b) {
+            throw std::overflow_error("cut capacity exceeds long long");
+        }
+        return a + b;
+    };
+    std::vector weight(n, std::vector&lt;long long&gt;(n));
+    for (auto [a, b, capacity] : edges) {
+        if (a &lt; 0 || b &lt; 0 || a &gt;= n || b &gt;= n) throw std::out_of_range("invalid endpoint");
+        if (capacity &lt; 0) throw std::invalid_argument("negative capacity");
+        if (a != b) {
+            weight[a][b] = add(weight[a][b], capacity);
+            weight[b][a] = weight[a][b];
+        }
+    }
+    if (n &lt; 2) return std::nullopt;
+
+    std::vector&lt;int&gt; active(n);
+    std::iota(active.begin(), active.end(), 0);
+    std::vector&lt;std::vector&lt;int&gt;&gt; groups(n);
+    for (int vertex : active) groups[vertex].push_back(vertex);
+    std::optional&lt;GlobalMinCut&gt; best;
+    while (active.size() &gt; 1) {
+        std::vector&lt;long long&gt; connection(n);
+        std::vector&lt;bool&gt; added(n);
+        int previous = -1;
+        for (std::size_t step = 0; step &lt; active.size(); ++step) {
+            auto picked = active.end();
+            for (auto it = active.begin(); it != active.end(); ++it) {
+                if (!added[*it] &amp;&amp; (picked == active.end() || connection[*it] &gt; connection[*picked])) {
+                    picked = it;
+                }
+            }
+            int vertex = *picked;
+            if (step + 1 == active.size()) {
+                if (!best || connection[vertex] &lt; best-&gt;weight) {
+                    best = GlobalMinCut{connection[vertex], groups[vertex]};
+                }
+                for (int other : active) {
+                    if (other == previous || other == vertex) continue;
+                    weight[previous][other] = add(weight[previous][other], weight[vertex][other]);
+                    weight[other][previous] = weight[previous][other];
+                }
+                groups[previous].insert(groups[previous].end(),
+                                        groups[vertex].begin(), groups[vertex].end());
+                active.erase(picked);
+                break;
+            }
+            added[vertex] = true;
+            previous = vertex;
+            for (int other : active) {
+                if (!added[other]) connection[other] = add(connection[other], weight[vertex][other]);
+            }
+        }
+    }
+    return best;
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/global_min_cut.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Dense Stoer-Wagner minimum cut for undirected weighted graphs."""
+
+from collections.abc import Sequence
+from typing import NamedTuple
+
+
+class GlobalMinCut(NamedTuple):
+    weight: int
+    side: list[int]
+
+
+def stoer_wagner_min_cut(
+    n: int, edges: Sequence[tuple[int, int, int]]
+) -&gt; GlobalMinCut | None:
+    """Return a minimum-cut weight and one side, or None if n &lt; 2."""
+    if n &lt; 0:
+        raise ValueError("negative vertex count")
+    weight = [[0] * n for _ in range(n)]
+    for a, b, capacity in edges:
+        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+            raise IndexError("edge endpoint is outside the graph")
+        if capacity &lt; 0:
+            raise ValueError("negative capacity")
+        if a != b:
+            weight[a][b] += capacity
+            weight[b][a] = weight[a][b]
+    if n &lt; 2:
+        return None
+
+    active = list(range(n))
+    groups = [[vertex] for vertex in active]
+    best = None
+    while len(active) &gt; 1:
+        connection = [0] * n
+        added = [False] * n
+        previous = -1
+        for step in range(len(active)):
+            vertex = max((v for v in active if not added[v]), key=connection.__getitem__)
+            if step + 1 == len(active):
+                if best is None or connection[vertex] &lt; best.weight:
+                    best = GlobalMinCut(connection[vertex], groups[vertex].copy())
+                for other in active:
+                    if other not in (previous, vertex):
+                        weight[previous][other] += weight[vertex][other]
+                        weight[other][previous] = weight[previous][other]
+                groups[previous].extend(groups[vertex])
+                active.remove(vertex)
+                break
+            added[vertex] = True
+            previous = vertex
+            for other in active:
+                if not added[other]:
+                    connection[other] += weight[vertex][other]
+    return best
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/stoer_wagner_mincut.html">Minimum cut - Stoer-Wagner algorithm</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

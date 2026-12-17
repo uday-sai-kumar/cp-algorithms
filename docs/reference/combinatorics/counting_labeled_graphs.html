@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Counting labeled graphs · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/combinatorics/counting_labeled_graphs.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/connected_graph_counts.html">Counting connected labeled graphs</a></li></ul></div><h1 id="counting-labeled-graphs">Counting labeled graphs<a class="headerlink" href="#counting-labeled-graphs" title="Permanent link">&para;</a></h1>
+<h2 id="labeled-graphs">Labeled graphs<a class="headerlink" href="#labeled-graphs" title="Permanent link">&para;</a></h2>
+<p>Let the number of vertices in a graph be <span class="arithmatex">\(n\)</span>.
+We have to compute the number <span class="arithmatex">\(G_n\)</span> of labeled graphs with <span class="arithmatex">\(n\)</span> vertices (labeled means that the vertices are marked with the numbers from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(n\)</span>).
+The edges of the graphs are considered undirected, and loops and multiple edges are forbidden.</p>
+<p>We consider the set of all possible edges of the graph.
+For each edge <span class="arithmatex">\((i, j)\)</span> we can assume that <span class="arithmatex">\(i &lt; j\)</span> (because the graph is undirected, and there are no loops).
+Therefore the set of all edges has the cardinality <span class="arithmatex">\(\binom{n}{2}\)</span>, i.e. <span class="arithmatex">\(\frac{n(n-1)}{2}\)</span>.</p>
+<p>Since any labeled graph is uniquely determined by its edges, the number of labeled graphs with <span class="arithmatex">\(n\)</span> vertices is equal to:</p>
+<div class="arithmatex">\[G_n = 2^{\frac{n(n-1)}{2}}\]</div>
+<h2 id="connected-labeled-graphs">Connected labeled graphs<a class="headerlink" href="#connected-labeled-graphs" title="Permanent link">&para;</a></h2>
+<p>Here, we additionally impose the restriction that the graph has to be connected.</p>
+<p>Let's denote the required number of connected graphs with <span class="arithmatex">\(n\)</span> vertices as <span class="arithmatex">\(C_n\)</span>.</p>
+<p>We will first discuss how many <strong>disconnected</strong> graphs exists.
+Then the number of connected graphs will be <span class="arithmatex">\(G_n\)</span> minus the number of disconnected graphs.
+Even more, we will count the number of <strong>disconnected, rooted graphs</strong>.A rooted graph is a graph, where we emphasize one vertex by labeling it as root.
+Obviously we have <span class="arithmatex">\(n\)</span> possibilities to root a graph with <span class="arithmatex">\(n\)</span> labeled vertices, therefore we will need to divide the number of disconnected rooted graphs by <span class="arithmatex">\(n\)</span> at the end to get the number of disconnected graphs.</p>
+<p>The root vertex will appear in a connected component of size <span class="arithmatex">\(1, \dots n-1\)</span>.
+There are <span class="arithmatex">\(k \binom{n}{k} C_k G_{n-k}\)</span> graphs such that the root vertex is in a connected component with <span class="arithmatex">\(k\)</span> vertices (there are <span class="arithmatex">\(\binom{n}{k}\)</span> ways to choose <span class="arithmatex">\(k\)</span> vertices for the component, these are connected in one of <span class="arithmatex">\(C_k\)</span> ways, the root vertex can be any of the <span class="arithmatex">\(k\)</span> vertices, and the remainder <span class="arithmatex">\(n-k\)</span> vertices can be connected/disconnected in any way, which gives a factor of <span class="arithmatex">\(G_{n-k}\)</span>).
+Therefore the number of disconnected graphs with <span class="arithmatex">\(n\)</span> vertices is:</p>
+<div class="arithmatex">\[\frac{1}{n} \sum_{k=1}^{n-1} k \binom{n}{k} C_k G_{n-k}\]</div>
+<p>And finally the number of connected graphs is:</p>
+<div class="arithmatex">\[C_n = G_n - \frac{1}{n} \sum_{k=1}^{n-1} k \binom{n}{k} C_k G_{n-k}\]</div>
+<h2 id="labeled-graphs-with-k-connected-components">Labeled graphs with <span class="arithmatex">\(k\)</span> connected components<a class="headerlink" href="#labeled-graphs-with-k-connected-components" title="Permanent link">&para;</a></h2>
+<p>Based on the formula from the previous section, we will learn how to count the number of labeled graphs with <span class="arithmatex">\(n\)</span> vertices and <span class="arithmatex">\(k\)</span> connected components.</p>
+<p>This number can be computed using dynamic programming.
+We will compute <span class="arithmatex">\(D[i][j]\)</span> - the number of labeled graphs with <span class="arithmatex">\(i\)</span> vertices and <span class="arithmatex">\(j\)</span> components - for each <span class="arithmatex">\(i \le n\)</span> and <span class="arithmatex">\(j \le k\)</span>.</p>
+<p>Let's discuss how to compute the next element <span class="arithmatex">\(D[n][k]\)</span> if we already know the previous values.
+We use a common approach, we take the last vertex (index <span class="arithmatex">\(n\)</span>).
+This vertex belongs to some component.
+If the size of this component be <span class="arithmatex">\(s\)</span>, then there are <span class="arithmatex">\(\binom{n-1}{s-1}\)</span> ways to choose such a set of vertices, and <span class="arithmatex">\(C_s\)</span> ways to connect them.After removing this component from the graph we have <span class="arithmatex">\(n-s\)</span> remaining vertices with <span class="arithmatex">\(k-1\)</span> connected components.
+Therefore we obtain the following recurrence relation:</p>
+<div class="arithmatex">\[D[n][k] = \sum_{s=1}^{n} \binom{n-1}{s-1} C_s D[n-s][k-1]\]</div><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/combinatorics/counting_labeled_graphs.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

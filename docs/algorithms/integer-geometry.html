@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Points, lines, and segment intersection · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#geometry">Geometry</a></p>
+<h1>Points, lines, and segment intersection</h1><p>Use dot and cross products, find normalized line coefficients, and locate the intersection of closed segments.</p>
+<dl><dt>Input and behavior</dt><dd>Integer coordinates and line coefficients. C++ products, sums and differences must fit signed 64 bits, and coefficients passed to gcd must have representable magnitudes. Parallel or coincident lines have no unique intersection. Segment intersection returns zero, one, or two endpoints, with approximate coordinates.</dd>
+<dt>Complexity</dt><dd>Point and intersection operations use a constant number of arithmetic operations. Line normalization uses O(log M) Euclidean steps for coefficients bounded by M.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/points.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;compare&gt;
+#include &lt;cstdint&gt;
+#include &lt;numeric&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+struct Point {
+    std::int64_t x, y;
+    auto operator&lt;=&gt;(const Point&amp;) const = default;
+};
+
+inline Point operator+(Point a, Point b) { return {a.x + b.x, a.y + b.y}; }
+inline Point operator-(Point a, Point b) { return {a.x - b.x, a.y - b.y}; }
+inline std::int64_t dot(Point a, Point b) { return a.x * b.x + a.y * b.y; }
+inline std::int64_t cross(Point a, Point b) { return a.x * b.y - a.y * b.x; }
+inline std::int64_t turn(Point a, Point b, Point c) { return cross(b - a, c - a); }
+
+inline bool on_segment(Point a, Point b, Point p) {
+    return turn(a, b, p) == 0
+        &amp;&amp; std::min(a.x, b.x) &lt;= p.x &amp;&amp; p.x &lt;= std::max(a.x, b.x)
+        &amp;&amp; std::min(a.y, b.y) &lt;= p.y &amp;&amp; p.y &lt;= std::max(a.y, b.y);
+}
+
+inline bool segments_intersect(Point a, Point b, Point c, Point d) {
+    auto abc = turn(a, b, c), abd = turn(a, b, d);
+    auto cda = turn(c, d, a), cdb = turn(c, d, b);
+    const auto opposite = [](auto x, auto y) {
+        return (x &lt; 0 &amp;&amp; y &gt; 0) || (x &gt; 0 &amp;&amp; y &lt; 0);
+    };
+    return (opposite(abc, abd) &amp;&amp; opposite(cda, cdb))
+        || (abc == 0 &amp;&amp; on_segment(a, b, c)) || (abd == 0 &amp;&amp; on_segment(a, b, d))
+        || (cda == 0 &amp;&amp; on_segment(c, d, a)) || (cdb == 0 &amp;&amp; on_segment(c, d, b));
+}
+
+struct Line {
+    std::int64_t a, b, c;  // a*x + b*y + c = 0
+    auto operator&lt;=&gt;(const Line&amp;) const = default;
+};
+
+inline Line line_through(Point p, Point q) {
+    if (p == q) throw std::invalid_argument("line needs two distinct points");
+    auto a = q.y - p.y;
+    auto b = p.x - q.x;
+    auto c = cross(q, p);
+    auto scale = std::gcd(std::gcd(a, b), c);
+    if (a &lt; 0 || (a == 0 &amp;&amp; b &lt; 0)) scale = -scale;
+    return {a / scale, b / scale, c / scale};
+}
+
+inline std::optional&lt;std::pair&lt;long double, long double&gt;&gt; line_intersection(Line first, Line second) {
+    auto determinant = first.a * second.b - first.b * second.a;
+    if (determinant == 0) return std::nullopt;
+    auto x = first.b * second.c - first.c * second.b;
+    auto y = first.c * second.a - first.a * second.c;
+    return std::pair{static_cast&lt;long double&gt;(x) / determinant,
+                     static_cast&lt;long double&gt;(y) / determinant};
+}
+
+inline std::vector&lt;std::pair&lt;long double, long double&gt;&gt; segment_intersection(
+        Point a, Point b, Point c, Point d) {
+    if (!segments_intersect(a, b, c, d)) return {};
+    const auto coordinates = [](Point p) {
+        return std::pair{static_cast&lt;long double&gt;(p.x), static_cast&lt;long double&gt;(p.y)};
+    };
+    if (a == b) return {coordinates(a)};
+    if (c == d) return {coordinates(c)};
+    if (turn(a, b, c) == 0 &amp;&amp; turn(a, b, d) == 0) {
+        Point lo = std::max(std::min(a, b), std::min(c, d));
+        Point hi = std::min(std::max(a, b), std::max(c, d));
+        if (lo == hi) return {coordinates(lo)};
+        return {coordinates(lo), coordinates(hi)};
+    }
+    auto unique = line_intersection(line_through(a, b), line_through(c, d));
+    return {unique.value()};
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/points.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Exact integer point, line, and segment predicates."""
+
+from math import gcd
+from typing import NamedTuple
+
+
+class Point(NamedTuple):
+    x: int
+    y: int
+
+
+def difference(a: Point, b: Point) -&gt; Point:
+    return Point(a.x - b.x, a.y - b.y)
+
+
+def dot(a: Point, b: Point) -&gt; int:
+    return a.x * b.x + a.y * b.y
+
+
+def cross(a: Point, b: Point) -&gt; int:
+    return a.x * b.y - a.y * b.x
+
+
+def turn(a: Point, b: Point, c: Point) -&gt; int:
+    return cross(difference(b, a), difference(c, a))
+
+
+def on_segment(a: Point, b: Point, p: Point) -&gt; bool:
+    return (
+        turn(a, b, p) == 0
+        and min(a.x, b.x) &lt;= p.x &lt;= max(a.x, b.x)
+        and min(a.y, b.y) &lt;= p.y &lt;= max(a.y, b.y)
+    )
+
+
+def segments_intersect(a: Point, b: Point, c: Point, d: Point) -&gt; bool:
+    def opposite(x: int, y: int) -&gt; bool:
+        return x &lt; 0 &lt; y or y &lt; 0 &lt; x
+
+    abc, abd = turn(a, b, c), turn(a, b, d)
+    cda, cdb = turn(c, d, a), turn(c, d, b)
+    return (
+        (opposite(abc, abd) and opposite(cda, cdb))
+        or (abc == 0 and on_segment(a, b, c))
+        or (abd == 0 and on_segment(a, b, d))
+        or (cda == 0 and on_segment(c, d, a))
+        or (cdb == 0 and on_segment(c, d, b))
+    )
+
+
+def line_through(p: Point, q: Point) -&gt; tuple[int, int, int]:
+    """Return canonical integer coefficients of a*x + b*y + c = 0."""
+    if p == q:
+        raise ValueError("line needs two distinct points")
+    a, b, c = q.y - p.y, p.x - q.x, cross(q, p)
+    factor = gcd(a, b, c)
+    if a &lt; 0 or (a == 0 and b &lt; 0):
+        factor = -factor
+    return a // factor, b // factor, c // factor
+
+
+def line_intersection(
+    first: tuple[int, int, int], second: tuple[int, int, int]
+) -&gt; tuple[float, float] | None:
+    a, b, c = first
+    d, e, f = second
+    determinant = a * e - b * d
+    if determinant == 0:
+        return None
+    return (b * f - c * e) / determinant, (c * d - a * f) / determinant
+
+
+def segment_intersection(a: Point, b: Point, c: Point, d: Point) -&gt; list[tuple[float, float]]:
+    """Return no points, a single point, or the endpoints of the overlap."""
+    if not segments_intersect(a, b, c, d):
+        return []
+
+    def coordinates(p: Point) -&gt; tuple[float, float]:
+        return float(p.x), float(p.y)
+
+    if a == b:
+        return [coordinates(a)]
+    if c == d:
+        return [coordinates(c)]
+    if turn(a, b, c) == 0 and turn(a, b, d) == 0:
+        left = max(min(a, b), min(c, d))
+        right = min(max(a, b), max(c, d))
+        return [coordinates(left)] if left == right else [coordinates(left), coordinates(right)]
+    unique = line_intersection(line_through(a, b), line_through(c, d))
+    assert unique is not None
+    return [unique]
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/basic-geometry.html">Basic Geometry</a></li><li><a href="../reference/geometry/segment-to-line.html">Finding the equation of a line for a segment</a></li><li><a href="../reference/geometry/lines-intersection.html">Intersection Point of Lines</a></li><li><a href="../reference/geometry/check-segments-intersection.html">Check if two segments intersect</a></li><li><a href="../reference/geometry/segments-intersection.html">Intersection of Segments</a></li><li><a href="../reference/geometry/oriented-triangle-area.html">Oriented area of a triangle</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

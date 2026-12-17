@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Minimum Enclosing Circle · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/enclosing-circle.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/minimum-enclosing-circle.html">Minimum enclosing circle</a></li></ul></div><h1 id="minimum-enclosing-circle">Minimum Enclosing Circle<a class="headerlink" href="#minimum-enclosing-circle" title="Permanent link">&para;</a></h1>
+<p>Consider the following problem:</p>
+<div class="admonition example">
+<p class="admonition-title"><a href="https://judge.yosupo.jp/problem/minimum_enclosing_circle">Library Checker - Minimum Enclosing Circle</a></p>
+<p>You're given <span class="arithmatex">\(n \leq 10^5\)</span> points <span class="arithmatex">\(p_i=(x_i, y_i)\)</span>.</p>
+<p>For each <span class="arithmatex">\(p_i\)</span>, find whether it lies on the circumference of the minimum enclosing circle of <span class="arithmatex">\(\{p_1,\dots,p_n\}\)</span>.</p>
+</div>
+<p>Here, by the minimum enclosing circle (MEC) we mean a circle with minimum possible radius that contains all the <span class="arithmatex">\(n\)</span> points, inside the circle or on its boundary. This problem has a simple randomized solution that, on first glance, looks like it would run in <span class="arithmatex">\(O(n^3)\)</span>, but actually works in <span class="arithmatex">\(O(n)\)</span> expected time.</p>
+<p>To better understand the reasoning below, we should immediately note that the solution to the problem is unique:</p>
+<details class="question">
+<summary>Why is the MEC unique?</summary>
+<p>Consider the following setup: Let <span class="arithmatex">\(r\)</span> be the radius of the MEC. We draw a circle of radius <span class="arithmatex">\(r\)</span> around each of the points <span class="arithmatex">\(p_1,\dots,p_n\)</span>. Geometrically, the centers of circles that have radius <span class="arithmatex">\(r\)</span> and cover all the points <span class="arithmatex">\(p_1,\dots,p_n\)</span> form the intersection of all <span class="arithmatex">\(n\)</span> circles.</p>
+<p>Now, if the intersection is just a single point, this already proves that it is unique. Otherwise, the intersection is a shape of non-zero area, so we can reduce <span class="arithmatex">\(r\)</span> by a tiny bit, and still have non-empty intersection, which contradicts the assumption that <span class="arithmatex">\(r\)</span> was the minimum possible radius of the enclosing circle.</p>
+<p>With a similar logic, we can also show the uniqueness of the MEC if we additionally demand that it passes through a given specific point <span class="arithmatex">\(p_i\)</span> or two points <span class="arithmatex">\(p_i\)</span> and <span class="arithmatex">\(p_j\)</span> (it is also unique because its radius uniquely defines it).</p>
+<p>Alternatively, we can also assume that there are two MECs, and then notice that their intersection (which contains the points <span class="arithmatex">\(p_1,\dots,p_n\)</span> already) must have a smaller diameter than initial circles, and thus can be covered with a smaller circle.</p>
+</details>
+<h2 id="welzls-algorithm">Welzl's algorithm<a class="headerlink" href="#welzls-algorithm" title="Permanent link">&para;</a></h2>
+<p>For brevity, let's denote <span class="arithmatex">\(\operatorname{mec}(p_1,\dots,p_n)\)</span> to be the MEC of <span class="arithmatex">\(\{p_1,\dots,p_n\}\)</span>, and let <span class="arithmatex">\(P_i = \{p_1,\dots,p_i\}\)</span>.</p>
+<p>The algorithm, initially <a href="https://doi.org/10.1007/BFb0038202">proposed</a> by Welzl in 1991, goes as follows:</p>
+<ol>
+<li>Apply a random permutation to the input sequence of points.</li>
+<li>Maintain the current candidate to be the MEC <span class="arithmatex">\(C\)</span>, starting with <span class="arithmatex">\(C = \operatorname{mec}(p_1, p_2)\)</span>.</li>
+<li>Iterate over <span class="arithmatex">\(i=3..n\)</span> and check if <span class="arithmatex">\(p_i \in C\)</span>.<ol>
+<li>If <span class="arithmatex">\(p_i \in C\)</span> it means that <span class="arithmatex">\(C\)</span> is the MEC of <span class="arithmatex">\(P_i\)</span>.</li>
+<li>Otherwise, assign <span class="arithmatex">\(C = \operatorname{mec}(p_i, p_1)\)</span> and iterate over <span class="arithmatex">\(j=2..i\)</span> and check if <span class="arithmatex">\(p_j \in C\)</span>.<ol>
+<li>If <span class="arithmatex">\(p_j \in C\)</span>, then <span class="arithmatex">\(C\)</span> is the MEC of <span class="arithmatex">\(P_j\)</span> among circles that pass through <span class="arithmatex">\(p_i\)</span>.</li>
+<li>Otherwise, assign <span class="arithmatex">\(C=\operatorname{mec}(p_i, p_j)\)</span> and iterate over <span class="arithmatex">\(k=1..j\)</span> and check if <span class="arithmatex">\(p_k \in C\)</span>.<ol>
+<li>If <span class="arithmatex">\(p_k \in C\)</span>, then <span class="arithmatex">\(C\)</span> is the MEC of <span class="arithmatex">\(P_k\)</span> among circles that pass through <span class="arithmatex">\(p_i\)</span> and <span class="arithmatex">\(p_j\)</span>.</li>
+<li>Otherwise, <span class="arithmatex">\(C=\operatorname{mec}(p_i,p_j,p_k)\)</span> is the MEC of <span class="arithmatex">\(P_k\)</span> among circles that pass through <span class="arithmatex">\(p_i\)</span> and <span class="arithmatex">\(p_j\)</span>.</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+<p>We can see that each level of nestedness here has an invariant to maintain (that <span class="arithmatex">\(C\)</span> is the MEC among circles that also pass through additionally given <span class="arithmatex">\(0\)</span>, <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(2\)</span> points), and whenever the inner loop closes, its invariant becomes equivalent to the invariant of the current iteration of its parent loop. This, in turn, ensures the <em>correctness</em> of the algorithm as a whole.</p>
+<p>Omitting some technical details, for now, the whole algorithm can be implemented in C++ as follows:</p>
+<pre class="highlight"><code class="language-cpp">struct point {...};
+
+// Is represented by 2 or 3 points on its circumference
+struct mec {...};
+
+bool inside(mec const&amp; C, point p) {
+    return ...;
+}
+
+// Choose some good generator of randomness for the shuffle
+mt19937_64 gen(...);
+mec enclosing_circle(vector&lt;point&gt; &amp;p) {
+    int n = p.size();
+    ranges::shuffle(p, gen);
+    auto C = mec{p[0], p[1]};
+    for(int i = 0; i &lt; n; i++) {
+        if(!inside(C, p[i])) {
+            C = mec{p[i], p[0]};
+            for(int j = 0; j &lt; i; j++) {
+                if(!inside(C, p[j])) {
+                    C = mec{p[i], p[j]};
+                    for(int k = 0; k &lt; j; k++) {
+                        if(!inside(C, p[k])) {
+                            C = mec{p[i], p[j], p[k]};
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return C;
+}</code></pre>
+<p>Now, it is to be expected that checking that a point <span class="arithmatex">\(p_i\)</span> is inside the MEC of <span class="arithmatex">\(2\)</span> or <span class="arithmatex">\(3\)</span> points can be done in <span class="arithmatex">\(O(1)\)</span> (we will discuss this later on). But even then, the algorithm above looks as if it would take <span class="arithmatex">\(O(n^3)\)</span> in the worst case just because of all the nested loops. So, how come we claimed the linear expected runtime? Let's figure out!</p>
+<h3 id="complexity-analysis">Complexity analysis<a class="headerlink" href="#complexity-analysis" title="Permanent link">&para;</a></h3>
+<p>For the inner-most loop (over <span class="arithmatex">\(k\)</span>), clearly its expected runtime is <span class="arithmatex">\(O(j)\)</span> operations. What about the loop over <span class="arithmatex">\(j\)</span>?</p>
+<p>It only triggers the next loop if <span class="arithmatex">\(p_j\)</span> is on the boundary of the MEC of <span class="arithmatex">\(P_j\)</span> that also passes through point <span class="arithmatex">\(i\)</span>, <em>and removing <span class="arithmatex">\(p_j\)</span> would further shrink the circle</em>. Of all points in <span class="arithmatex">\(P_j\)</span> there can only be at most <span class="arithmatex">\(2\)</span> points with such property, because if there are more than <span class="arithmatex">\(2\)</span> points from <span class="arithmatex">\(P_j\)</span> on the boundary, it means that after removing any of them, there will still be at least <span class="arithmatex">\(3\)</span> points on the boundary, sufficient to uniquely define the circle.</p>
+<p>In other words, after initial random shuffle, there is at most <span class="arithmatex">\(\frac{2}{j}\)</span> probability that we get one of the at most two unlucky points as <span class="arithmatex">\(p_j\)</span>. Summing it up over all <span class="arithmatex">\(j\)</span> from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(i\)</span>, we get the expected runtime of</p>
+<div class="arithmatex">\[
+\sum\limits_{j=1}^i \frac{2}{j} \cdot O(j) = O(i).
+\]</div>
+<p>In exactly same fashion we can now also prove that the outermost loop has expected runtime of <span class="arithmatex">\(O(n)\)</span>.</p>
+<h3 id="checking-that-a-point-is-in-the-mec-of-2-or-3-points">Checking that a point is in the MEC of 2 or 3 points<a class="headerlink" href="#checking-that-a-point-is-in-the-mec-of-2-or-3-points" title="Permanent link">&para;</a></h3>
+<p>Let's now figure out the implementation detail of <code>point</code> and <code>mec</code>. In this problem, it turns out to be particularly useful to use <a href="https://codeforces.com/blog/entry/22175">std::complex</a> as a class for points:</p>
+<pre class="highlight"><code class="language-cpp">using ftype = int64_t;
+using point = complex&lt;ftype&gt;;</code></pre>
+<p>As a reminder, a complex number is a number of type <span class="arithmatex">\(x+yi\)</span>, where <span class="arithmatex">\(i^2=-1\)</span> and <span class="arithmatex">\(x, y \in \mathbb R\)</span>. In C++, such complex number is represented by a 2-dimensional point <span class="arithmatex">\((x, y)\)</span>. Complex numbers already implement basic component-wise linear operations (addition, multiplication by a real number), but also their multiplication and division carry certain geometric meaning.</p>
+<p>Without going in too much detail, we will note the most important property for this particular task: Multiplying two complex numbers adds up their polar angles (counted from <span class="arithmatex">\(Ox\)</span> counter-clockwise), and taking a conjugate (i.e. changing <span class="arithmatex">\(z=x+yi\)</span> into <span class="arithmatex">\(\overline{z} = x-yi\)</span>) multiplies the polar angle with <span class="arithmatex">\(-1\)</span>. This allows us to formulate some very simple criteria for whether a point <span class="arithmatex">\(z\)</span> is inside the MEC of <span class="arithmatex">\(2\)</span> or <span class="arithmatex">\(3\)</span> specific points.</p>
+<h4 id="mec-of-2-points">MEC of 2 points<a class="headerlink" href="#mec-of-2-points" title="Permanent link">&para;</a></h4>
+<p>For <span class="arithmatex">\(2\)</span> points <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, their MEC is simply the circle centered at <span class="arithmatex">\(\frac{a+b}{2}\)</span> with the radius <span class="arithmatex">\(\frac{|a-b|}{2}\)</span>, in other words the circle that has <span class="arithmatex">\(ab\)</span> as a diameter. To check if <span class="arithmatex">\(z\)</span> is inside this circle we simply need to check that the angle between <span class="arithmatex">\(za\)</span> and <span class="arithmatex">\(zb\)</span> is not acute.</p>
+<center>
+<img src="https://upload.wikimedia.org/wikipedia/commons/8/8e/Diameter_angles.svg">
+<br>
+<i>Inner angles are obtuse, external angles are acute and angles on the circumference are right</i>
+</center>
+
+<p>Equivalently, we need to check that</p>
+<div class="arithmatex">\[
+I_0=(b-z)\overline{(a-z)}
+\]</div>
+<p>doesn't have a positive real coordinate (corresponding to points that have a polar angle between <span class="arithmatex">\(-90^\circ\)</span> and <span class="arithmatex">\(90^\circ\)</span>).</p>
+<h4 id="mec-of-3-points">MEC of 3 points<a class="headerlink" href="#mec-of-3-points" title="Permanent link">&para;</a></h4>
+<p>Adding <span class="arithmatex">\(z\)</span> to the triangle <span class="arithmatex">\(abc\)</span> will make it a quadrilateral. Consider the following expression:</p>
+<div class="arithmatex">\[
+\angle azb + \angle bca
+\]</div>
+<p>In a <a href="https://en.wikipedia.org/wiki/Cyclic_quadrilateral">cyclic quadrilateral</a>, if <span class="arithmatex">\(c\)</span> and <span class="arithmatex">\(z\)</span> are from the same side of <span class="arithmatex">\(ab\)</span>, then the angles are equal, and will add up to <span class="arithmatex">\(0^\circ\)</span> when summed up signed (i.e. positive if counter-clockwise and negative if clockwise). Correspondingly, if <span class="arithmatex">\(c\)</span> and <span class="arithmatex">\(z\)</span> are on the opposite sides, the angles will add up to <span class="arithmatex">\(180^\circ\)</span>.</p>
+<center>
+<img src="https://upload.wikimedia.org/wikipedia/commons/3/30/Opposing_inscribed_angles.svg">
+<br>
+<i>Adjacent inscribed angles are same, opposing angles complement to 180 degrees</i>
+</center>
+
+<p>In terms of complex numbers, we can note that <span class="arithmatex">\(\angle azb\)</span> is the polar angle of <span class="arithmatex">\((b-z)\overline{(a-z)}\)</span> and <span class="arithmatex">\(\angle bca\)</span> is the polar angle of <span class="arithmatex">\((a-c)\overline{(b-c)}\)</span>. Thus, we can conclude that <span class="arithmatex">\(\angle azb + \angle bca\)</span> is the polar angle of</p>
+<div class="arithmatex">\[
+I_1 = (b-z) \overline{(a-z)} (a-c) \overline{(b-c)}
+\]</div>
+<p>If the angle is <span class="arithmatex">\(0^\circ\)</span> or <span class="arithmatex">\(180^\circ\)</span>, it means that the imaginary part of <span class="arithmatex">\(I_1\)</span> is <span class="arithmatex">\(0\)</span>, otherwise we can deduce whether <span class="arithmatex">\(z\)</span> is inside or outside of the enclosing circle of <span class="arithmatex">\(abc\)</span> by checking the sign of the imaginary part of <span class="arithmatex">\(I_1\)</span>. Positive imaginary part corresponds to positive angles, and negative imaginary part corresponds to negative angles.</p>
+<p>But which one of them means that <span class="arithmatex">\(z\)</span> is inside or outside of the circle? As we already noticed, having <span class="arithmatex">\(z\)</span> inside the circle generally increases the magnitude of <span class="arithmatex">\(\angle azb\)</span>, while having it outside the circle decreases it. As such, we have the following 4 cases:</p>
+<ol>
+<li><span class="arithmatex">\(\angle bca &gt; 0^\circ\)</span>, <span class="arithmatex">\(c\)</span> on the same side of <span class="arithmatex">\(ab\)</span> as <span class="arithmatex">\(z\)</span>. Then, <span class="arithmatex">\(\angle azb &lt; 0^\circ\)</span>, and <span class="arithmatex">\(\angle azb + \angle bca &lt; 0^\circ\)</span> for points inside the circle.</li>
+<li><span class="arithmatex">\(\angle bca &lt; 0^\circ\)</span>, <span class="arithmatex">\(c\)</span> on the same side of <span class="arithmatex">\(ab\)</span> as <span class="arithmatex">\(z\)</span>. Then, <span class="arithmatex">\(\angle azb &gt; 0^\circ\)</span>, and <span class="arithmatex">\(\angle azb + \angle bca &gt; 0^\circ\)</span> for points inside the circle.</li>
+<li><span class="arithmatex">\(\angle bca &gt; 0^\circ\)</span>, <span class="arithmatex">\(c\)</span> on the opposite side of <span class="arithmatex">\(ab\)</span> to <span class="arithmatex">\(z\)</span>. Then, <span class="arithmatex">\(\angle azb &gt; 0^\circ\)</span> and <span class="arithmatex">\(\angle azb + \angle bca &gt; 180^\circ\)</span> for points inside the circle.</li>
+<li><span class="arithmatex">\(\angle bca &lt; 0^\circ\)</span>, <span class="arithmatex">\(c\)</span> on the opposite side of <span class="arithmatex">\(ab\)</span> to <span class="arithmatex">\(z\)</span>. Then, <span class="arithmatex">\(\angle azb &lt; 0^\circ\)</span> and <span class="arithmatex">\(\angle azb + \angle bca &lt; 180^\circ\)</span> for points inside the circle.</li>
+</ol>
+<p>In other words, if <span class="arithmatex">\(\angle bca\)</span> is positive, points inside the circle will have <span class="arithmatex">\(\angle azb + \angle bca &lt; 0^\circ\)</span>, otherwise they will have <span class="arithmatex">\(\angle azb + \angle bca &gt; 0^\circ\)</span>, assuming that we normalize the angles between <span class="arithmatex">\(-180^\circ\)</span> and <span class="arithmatex">\(180^\circ\)</span>. This, in turn, can be checked by the signs of imaginary parts of <span class="arithmatex">\(I_2=(a-c)\overline{(b-c)}\)</span> and <span class="arithmatex">\(I_1 = I_0 I_2\)</span>.</p>
+<p><strong>Note</strong>: As we multiply four complex numbers to get <span class="arithmatex">\(I_1\)</span>, the intermediate coefficients can be as large as <span class="arithmatex">\(O(A^4)\)</span>, where <span class="arithmatex">\(A\)</span> is the largest coordinate magnitude in the input. On the bright side, if the input is integer, both checks above can be done fully in integers.</p>
+<h4 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h4>
+<p>Now, to actually implement the check, we should first decide how to represent the MEC. As our criteria work with the points directly, a natural and efficient way to do this is to say that MEC is directly represented as a pair or triple of points that defines it:</p>
+<pre class="highlight"><code class="language-cpp">using mec = variant&lt;
+    array&lt;point, 2&gt;,
+    array&lt;point, 3&gt;
+&gt;;</code></pre>
+<p>Now, we can use <code>std::visit</code> to efficiently deal with both cases in accordance with criteria above:</p>
+<pre class="highlight"><code class="language-cpp">/* I &lt; 0 if z inside C,
+   I &gt; 0 if z outside C,
+   I = 0 if z on the circumference of C */
+ftype indicator(mec const&amp; C, point z) {
+    return visit([&amp;](auto &amp;&amp;C) {
+        point a = C[0], b = C[1];
+        point I0 = (b - z) * conj(a - z);
+        if constexpr (size(C) == 2) {
+            return real(I0);
+        } else {
+            point c = C[2];
+            point I2 = (a - c) * conj(b - c);
+            point I1 = I0 * I2;
+            return imag(I2) &lt; 0 ? -imag(I1) : imag(I1);
+        }
+    }, C);
+}
+
+bool inside(mec const&amp; C, point p) {
+    return indicator(C, p) &lt;= 0;
+}
+</code></pre>
+<p>Now, we can finally ensure that everything works by submitting the problem to the Library Checker: <a href="https://judge.yosupo.jp/submission/308668">#308668</a>.</p>
+<h2 id="practice-problems">Practice problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://judge.yosupo.jp/problem/minimum_enclosing_circle">Library Checker - Minimum Enclosing Circle</a></li>
+<li><a href="https://www.spoj.com/problems/ALIENS">BOI 2002 - Aliens</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/enclosing-circle.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

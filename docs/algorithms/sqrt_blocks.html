@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Square-root decomposition · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#data-structures">Data Structures</a></p>
+<h1>Square-root decomposition</h1><p>Cache block sums and scan the two partial ends of each query.</p>
+<dl><dt>Input and behavior</dt><dd>Zero-based half-open ranges. C++ intermediate values and sums fit int64.</dd>
+<dt>Complexity</dt><dd>O(n) construction and space; O(1) assignment; O(sqrt(n)) worst-case query.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/sqrt_blocks.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cmath&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+class SqrtSum {
+public:
+    explicit SqrtSum(const std::vector&lt;std::int64_t&gt;&amp; values)
+        : values_(values),
+          width_(1 + static_cast&lt;std::size_t&gt;(
+              std::sqrt(static_cast&lt;long double&gt;(values.size())))),
+          sums_(values.size() / width_ + (values.size() % width_ != 0)) {
+        for (std::size_t i = 0; i &lt; values_.size(); ++i) {
+            sums_[i / width_] += values_[i];
+        }
+    }
+
+    void set(std::size_t index, std::int64_t value) {
+        const auto previous = values_.at(index);
+        sums_[index / width_] += value - previous;
+        values_[index] = value;
+    }
+
+    std::int64_t range_sum(std::size_t left, std::size_t right) const {
+        if (left &gt; right || right &gt; values_.size()) throw std::out_of_range("invalid range");
+        std::int64_t result = 0;
+        while (left &lt; right &amp;&amp; left % width_) result += values_[left++];
+        while (right - left &gt;= width_) {
+            result += sums_[left / width_];
+            left += width_;
+        }
+        while (left &lt; right) result += values_[left++];
+        return result;
+    }
+
+private:
+    std::vector&lt;std::int64_t&gt; values_;
+    std::size_t width_;
+    std::vector&lt;std::int64_t&gt; sums_;
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/sqrt_blocks.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Block sums with direct assignment and half-open range queries."""
+
+from collections.abc import Sequence
+from math import isqrt
+
+
+class SqrtSum:
+    def __init__(self, values: Sequence[int]) -&gt; None:
+        self._values = list(values)
+        self._width = isqrt(len(values)) + 1
+        self._sums = [sum(self._values[i:i + self._width])
+                      for i in range(0, len(values), self._width)]
+
+    def set(self, index: int, value: int) -&gt; None:
+        if not 0 &lt;= index &lt; len(self._values):
+            raise IndexError("invalid index")
+        self._sums[index // self._width] += value - self._values[index]
+        self._values[index] = value
+
+    def range_sum(self, left: int, right: int) -&gt; int:
+        if not 0 &lt;= left &lt;= right &lt;= len(self._values):
+            raise IndexError("invalid range")
+        result = 0
+        while left &lt; right and left % self._width:
+            result += self._values[left]
+            left += 1
+        while right - left &gt;= self._width:
+            result += self._sums[left // self._width]
+            left += self._width
+        while left &lt; right:
+            result += self._values[left]
+            left += 1
+        return result
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/data_structures/sqrt_decomposition.html">Sqrt Decomposition</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

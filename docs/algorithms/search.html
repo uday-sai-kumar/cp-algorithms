@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Binary search and unimodal minimization · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#numerical-methods">Numerical Methods</a></p>
+<h1>Binary search and unimodal minimization</h1><p>Find a monotone boundary, or minimize an integer or real unimodal objective.</p>
+<dl><dt>Input and behavior</dt><dd>Binary search uses a half-open interval with false then true. Ternary search uses a closed interval with strict decrease and increase away from the minimum plateau.</dd>
+<dt>Complexity</dt><dd>O(log(range size)) integer predicate or objective evaluations, O(iterations) for the real search.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/search.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;cmath&gt;
+#include &lt;cstdint&gt;
+#include &lt;numeric&gt;
+#include &lt;stdexcept&gt;
+
+namespace cp {
+// pred is monotone false-to-true on [lo, hi). hi is the not-found result.
+template&lt;class Predicate&gt;
+std::int64_t first_true(std::int64_t lo, std::int64_t hi, Predicate pred) {
+    if (lo &gt; hi) throw std::invalid_argument("reversed interval");
+    while (lo &lt; hi) {
+        const auto mid = std::midpoint(lo, hi);
+        if (pred(mid)) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+
+// Closed interval, strictly decreasing then flat at the minimum then
+// strictly increasing. Returns the leftmost minimizer.
+template&lt;class Function&gt;
+std::int64_t ternary_min_integer(std::int64_t lo, std::int64_t hi, Function f) {
+    if (lo &gt; hi) throw std::invalid_argument("reversed interval");
+    while (true) {
+        const auto span = static_cast&lt;std::uint64_t&gt;(hi) - static_cast&lt;std::uint64_t&gt;(lo);
+        if (span &lt;= 2) break;
+        const auto third = static_cast&lt;std::int64_t&gt;(span / 3);
+        const auto p = lo + third;
+        const auto q = hi - third;
+        if (f(p) &gt; f(q)) lo = p + 1;
+        else hi = q;
+    }
+    auto best = lo;
+    for (; lo &lt; hi;) {
+        ++lo;
+        if (f(lo) &lt; f(best)) best = lo;
+    }
+    return best;
+}
+
+// Closed interval; the function is finite and strictly unimodal off its minimum.
+template&lt;class Function&gt;
+double ternary_min_real(double lo, double hi, Function f, unsigned iterations = 80) {
+    if (!std::isfinite(lo) || !std::isfinite(hi) || lo &gt; hi) {
+        throw std::invalid_argument("invalid interval");
+    }
+    for (unsigned i = 0; i &lt; iterations; ++i) {
+        const auto p = std::lerp(lo, hi, 1.0 / 3);
+        const auto q = std::lerp(lo, hi, 2.0 / 3);
+        if (p == q) break;
+        if (f(p) &gt; f(q)) lo = p;
+        else hi = q;
+    }
+    return std::midpoint(lo, hi);
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/search.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Binary search and integer or real ternary minimization."""
+
+from collections.abc import Callable
+from math import isfinite
+
+
+def first_true(lo: int, hi: int, pred: Callable[[int], bool]) -&gt; int:
+    if lo &gt; hi:
+        raise ValueError("reversed interval")
+    while lo &lt; hi:
+        mid = lo + (hi - lo) // 2
+        if pred(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def ternary_min_integer(lo: int, hi: int, f: Callable[[int], float]) -&gt; int:
+    if lo &gt; hi:
+        raise ValueError("reversed interval")
+    while hi - lo &gt; 2:
+        third = (hi - lo) // 3
+        p, q = lo + third, hi - third
+        if f(p) &gt; f(q):
+            lo = p + 1
+        else:
+            hi = q
+    return min(range(lo, hi + 1), key=f)
+
+
+def ternary_min_real(
+    lo: float, hi: float, f: Callable[[float], float], iterations: int = 80
+) -&gt; float:
+    if not isfinite(lo) or not isfinite(hi) or lo &gt; hi or iterations &lt; 0:
+        raise ValueError("invalid interval or iteration count")
+    for _ in range(iterations):
+        p = lo * (2 / 3) + hi * (1 / 3)
+        q = lo * (1 / 3) + hi * (2 / 3)
+        if p == q:
+            break
+        if f(p) &gt; f(q):
+            lo = p
+        else:
+            hi = q
+    return lo * 0.5 + hi * 0.5
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/num_methods/binary_search.html">Binary Search</a></li><li><a href="../reference/num_methods/ternary_search.html">Ternary Search</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

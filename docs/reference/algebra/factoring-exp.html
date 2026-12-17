@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Factoring Exponentiation · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/factoring-exp.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/factored_power.html">Factored odd-base exponentiation</a></li></ul></div><h1 id="binary-exponentiation-by-factoring">Binary Exponentiation by Factoring<a class="headerlink" href="#binary-exponentiation-by-factoring" title="Permanent link">&para;</a></h1>
+<p>Consider a problem of computing <span class="arithmatex">\(ax^y \pmod{2^d}\)</span>, given integers <span class="arithmatex">\(a\)</span>, <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span> and <span class="arithmatex">\(d \geq 3\)</span>, where <span class="arithmatex">\(x\)</span> is odd.</p>
+<p>The algorithm below allows to solve this problem with <span class="arithmatex">\(O(d)\)</span> additions and binary operations and a single multiplication by <span class="arithmatex">\(y\)</span>.</p>
+<p>Due to the structure of the multiplicative group modulo <span class="arithmatex">\(2^d\)</span>, any number <span class="arithmatex">\(x\)</span> such that <span class="arithmatex">\(x \equiv 1 \pmod 4\)</span> can be represented as</p>
+<div class="arithmatex">\[
+x \equiv b^{L(x)} \pmod{2^d},
+\]</div>
+<p>where <span class="arithmatex">\(b \equiv 5 \pmod 8\)</span>. Without loss of generality we assume that <span class="arithmatex">\(x \equiv 1 \pmod 4\)</span>, as we can reduce <span class="arithmatex">\(x \equiv 3 \pmod 4\)</span> to <span class="arithmatex">\(x \equiv 1 \pmod 4\)</span> by substituting <span class="arithmatex">\(x \mapsto -x\)</span> and <span class="arithmatex">\(a \mapsto (-1)^{y} a\)</span>. In this notion, <span class="arithmatex">\(ax^y\)</span> is represented as</p>
+<div class="arithmatex">\[
+a x^y \equiv a b^{yL(x)} \pmod{2^d}.
+\]</div>
+<p>The core idea of the algorithm is to simplify the computation of <span class="arithmatex">\(L(x)\)</span> and <span class="arithmatex">\(b^{y L(x)}\)</span> using the fact that we're working modulo <span class="arithmatex">\(2^d\)</span>. For reasons that will be apparent later on, we'll be working with <span class="arithmatex">\(4L(x)\)</span> rather than <span class="arithmatex">\(L(x)\)</span>, but taken modulo <span class="arithmatex">\(2^d\)</span> instead of <span class="arithmatex">\(2^{d-2}\)</span>.</p>
+<p>In this article, we will cover the implementation for <span class="arithmatex">\(32\)</span>-bit integers. Let</p>
+<ul>
+<li><code>mbin_log_32(r, x)</code> be a function that computes <span class="arithmatex">\(r+4L(x) \pmod{2^d}\)</span>;</li>
+<li><code>mbin_exp_32(r, x)</code> be a function that computes <span class="arithmatex">\(r b^{\frac{x}{4}} \pmod{2^d}\)</span>;</li>
+<li><code>mbin_power_odd_32(a, x, y)</code> be a function that computes <span class="arithmatex">\(ax^y \pmod{2^d}\)</span>.</li>
+</ul>
+<p>Then <code>mbin_power_odd_32</code> is implemented as follows:</p>
+<pre class="highlight"><code class="language-cpp">uint32_t mbin_power_odd_32(uint32_t rem, uint32_t base, uint32_t exp) {
+    if (base &amp; 2) {
+        /* divider is considered negative */
+        base = -base;
+        /* check if result should be negative */
+        if (exp &amp; 1) {
+            rem = -rem;
+        }
+    }
+    return (mbin_exp_32(rem, mbin_log_32(0, base) * exp));
+}</code></pre>
+<h2 id="computing-4lx-from-x">Computing 4L(x) from x<a class="headerlink" href="#computing-4lx-from-x" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(x\)</span> be an odd number such that <span class="arithmatex">\(x \equiv 1 \pmod 4\)</span>. It can be represented as </p>
+<div class="arithmatex">\[
+x \equiv (2^{a_1}+1)\dots(2^{a_k}+1) \pmod{2^d},
+\]</div>
+<p>where <span class="arithmatex">\(1 &lt; a_1 &lt; \dots &lt; a_k &lt; d\)</span>. Here <span class="arithmatex">\(L(\cdot)\)</span> is well-defined for each multiplier, as they're equal to <span class="arithmatex">\(1\)</span> modulo <span class="arithmatex">\(4\)</span>. Hence,</p>
+<div class="arithmatex">\[
+4L(x) \equiv 4L(2^{a_1}+1)+\dots+4L(2^{a_k}+1) \pmod{2^{d}}.
+\]</div>
+<p>So, if we precompute <span class="arithmatex">\(t_k = 4L(2^n+1)\)</span> for all <span class="arithmatex">\(1 &lt; k &lt; d\)</span>, we will be able to compute <span class="arithmatex">\(4L(x)\)</span> for any number <span class="arithmatex">\(x\)</span>.</p>
+<p>For 32-bit integers, we can use the following table:</p>
+<pre class="highlight"><code class="language-cpp">const uint32_t mbin_log_32_table[32] = {
+    0x00000000, 0x00000000, 0xd3cfd984, 0x9ee62e18,
+    0xe83d9070, 0xb59e81e0, 0xa17407c0, 0xce601f80,
+    0xf4807f00, 0xe701fe00, 0xbe07fc00, 0xfc1ff800,
+    0xf87ff000, 0xf1ffe000, 0xe7ffc000, 0xdfff8000,
+    0xffff0000, 0xfffe0000, 0xfffc0000, 0xfff80000,
+    0xfff00000, 0xffe00000, 0xffc00000, 0xff800000,
+    0xff000000, 0xfe000000, 0xfc000000, 0xf8000000,
+    0xf0000000, 0xe0000000, 0xc0000000, 0x80000000,
+};</code></pre>
+<p>On practice, a slightly different approach is used than described above. Rather than finding the factorization for <span class="arithmatex">\(x\)</span>, we will consequently multiply <span class="arithmatex">\(x\)</span> with <span class="arithmatex">\(2^n+1\)</span> until we turn it into <span class="arithmatex">\(1\)</span> modulo <span class="arithmatex">\(2^d\)</span>. In this way, we will find the representation of <span class="arithmatex">\(x^{-1}\)</span>, that is</p>
+<div class="arithmatex">\[
+x (2^{a_1}+1)\dots(2^{a_k}+1) \equiv 1 \pmod {2^d}.
+\]</div>
+<p>To do this, we iterate over <span class="arithmatex">\(n\)</span> such that <span class="arithmatex">\(1 &lt; n &lt; d\)</span>. If the current <span class="arithmatex">\(x\)</span> has <span class="arithmatex">\(n\)</span>-th bit set, we multiply <span class="arithmatex">\(x\)</span> with <span class="arithmatex">\(2^n+1\)</span>, which is conveniently done in C++ as <code>x = x + (x &lt;&lt; n)</code>. This won't change bits lower than <span class="arithmatex">\(n\)</span>, but will turn the <span class="arithmatex">\(n\)</span>-th bit to zero, because <span class="arithmatex">\(x\)</span> is odd.</p>
+<p>With all this in mind, the function <code>mbin_log_32(r, x)</code> is implemented as follows:</p>
+<pre class="highlight"><code class="language-cpp">uint32_t mbin_log_32(uint32_t r, uint32_t x) {
+    uint8_t n;
+
+    for (n = 2; n &lt; 32; n++) {
+        if (x &amp; (1 &lt;&lt; n)) {
+            x = x + (x &lt;&lt; n);
+            r -= mbin_log_32_table[n];
+        }
+    }
+
+    return r;
+}</code></pre>
+<p>Note that <span class="arithmatex">\(4L(x) = -4L(x^{-1})\)</span>, so instead of adding <span class="arithmatex">\(4L(2^n+1)\)</span>, we subtract it from <span class="arithmatex">\(r\)</span>, which initially equates to <span class="arithmatex">\(0\)</span>.</p>
+<h2 id="computing-x-from-4lx">Computing x from 4L(x)<a class="headerlink" href="#computing-x-from-4lx" title="Permanent link">&para;</a></h2>
+<p>Note that for <span class="arithmatex">\(k \geq 1\)</span> it holds that</p>
+<div class="arithmatex">\[
+(a 2^{k}+1)^2 = a^2 2^{2k} +a 2^{k+1}+1 = b2^{k+1}+1,
+\]</div>
+<p>from which (by repeated squaring) we can deduce that</p>
+<div class="arithmatex">\[
+(2^a+1)^{2^b} \equiv 1 \pmod{2^{a+b}}.
+\]</div>
+<p>Applying this result to <span class="arithmatex">\(a=2^n+1\)</span> and <span class="arithmatex">\(b=d-k\)</span> we deduce that the multiplicative order of <span class="arithmatex">\(2^n+1\)</span> is a divisor of <span class="arithmatex">\(2^{d-n}\)</span>.</p>
+<p>This, in turn, means that <span class="arithmatex">\(L(2^n+1)\)</span> must be divisible by <span class="arithmatex">\(2^{n}\)</span>, as the order of <span class="arithmatex">\(b\)</span> is <span class="arithmatex">\(2^{d-2}\)</span> and the order of <span class="arithmatex">\(b^y\)</span> is <span class="arithmatex">\(2^{d-2-v}\)</span>, where <span class="arithmatex">\(2^v\)</span> is the highest power of <span class="arithmatex">\(2\)</span> that divides <span class="arithmatex">\(y\)</span>, so we need</p>
+<div class="arithmatex">\[
+2^{d-k} \equiv 0 \pmod{2^{d-2-v}},
+\]</div>
+<p>thus <span class="arithmatex">\(v\)</span> must be greater or equal than <span class="arithmatex">\(k-2\)</span>. This is a bit ugly and to mitigate this we said in the beginning that we multiply <span class="arithmatex">\(L(x)\)</span> by <span class="arithmatex">\(4\)</span>. Now if we know <span class="arithmatex">\(4L(x)\)</span>, we can uniquely decomposing it into a sum of <span class="arithmatex">\(4L(2^n+1)\)</span> by consequentially checking bits in <span class="arithmatex">\(4L(x)\)</span>. If the <span class="arithmatex">\(n\)</span>-th bit is set to <span class="arithmatex">\(1\)</span>, we will multiply the result with <span class="arithmatex">\(2^n+1\)</span> and reduce the current <span class="arithmatex">\(4L(x)\)</span> by <span class="arithmatex">\(4L(2^n+1)\)</span>.</p>
+<p>Thus, <code>mbin_exp_32</code> is implemented as follows:</p>
+<pre class="highlight"><code class="language-cpp">uint32_t mbin_exp_32(uint32_t r, uint32_t x) {
+    uint8_t n;
+
+    for (n = 2; n &lt; 32; n++) {
+        if (x &amp; (1 &lt;&lt; n)) {
+            r = r + (r &lt;&lt; n);
+            x -= mbin_log_32_table[n];
+        }
+    }
+
+    return r;
+}</code></pre>
+<h2 id="further-optimizations">Further optimizations<a class="headerlink" href="#further-optimizations" title="Permanent link">&para;</a></h2>
+<p>It is possible to halve the number of iterations if you note that <span class="arithmatex">\(4L(2^{d-1}+1)=2^{d-1}\)</span> and that for <span class="arithmatex">\(2k \geq d\)</span> it holds that</p>
+<div class="arithmatex">\[
+(2^n+1)^2 \equiv 2^{2n} + 2^{n+1}+1 \equiv 2^{n+1}+1 \pmod{2^d},
+\]</div>
+<p>which allows to deduce that <span class="arithmatex">\(4L(2^n+1)=2^n\)</span> for <span class="arithmatex">\(2n \geq d\)</span>. So, you could simplify the algorithm by only going up to <span class="arithmatex">\(\frac{d}{2}\)</span> and then use the fact above to compute the remaining part with bitwise operations:</p>
+<pre class="highlight"><code class="language-cpp">uint32_t mbin_log_32(uint32_t r, uint32_t x) {
+    uint8_t n;
+
+    for (n = 2; n != 16; n++) {
+        if (x &amp; (1 &lt;&lt; n)) {
+            x = x + (x &lt;&lt; n);
+            r -= mbin_log_32_table[n];
+        }
+    }
+
+    r -= (x &amp; 0xFFFF0000);
+
+    return r;
+}
+
+uint32_t mbin_exp_32(uint32_t r, uint32_t x) {
+    uint8_t n;
+
+    for (n = 2; n != 16; n++) {
+        if (x &amp; (1 &lt;&lt; n)) {
+            r = r + (r &lt;&lt; n);
+            x -= mbin_log_32_table[n];
+        }
+    }
+
+    r *= 1 - (x &amp; 0xFFFF0000);
+
+    return r;
+}</code></pre>
+<h2 id="computing-logarithm-table">Computing logarithm table<a class="headerlink" href="#computing-logarithm-table" title="Permanent link">&para;</a></h2>
+<p>To compute log-table, one could modify the <a href="https://en.wikipedia.org/wiki/Pohlig–Hellman_algorithm">Pohlig–Hellman algorithm</a> for the case when modulo is a power of <span class="arithmatex">\(2\)</span>.</p>
+<p>Our main task here is to compute <span class="arithmatex">\(x\)</span> such that <span class="arithmatex">\(g^x \equiv y \pmod{2^d}\)</span>, where <span class="arithmatex">\(g=5\)</span> and <span class="arithmatex">\(y\)</span> is a number of kind <span class="arithmatex">\(2^n+1\)</span>. </p>
+<p>Squaring both parts <span class="arithmatex">\(k\)</span> times we arrive to</p>
+<div class="arithmatex">\[
+g^{2^k x} \equiv y^{2^k} \pmod{2^d}.
+\]</div>
+<p>Note that the order of <span class="arithmatex">\(g\)</span> is not greater than <span class="arithmatex">\(2^{d}\)</span> (in fact, than <span class="arithmatex">\(2^{d-2}\)</span>, but we will stick to <span class="arithmatex">\(2^d\)</span> for convenience), hence using <span class="arithmatex">\(k=d-1\)</span> we will have either <span class="arithmatex">\(g^1\)</span> or <span class="arithmatex">\(g^0\)</span> on the left hand side which allows us to determine the smallest bit of <span class="arithmatex">\(x\)</span> by comparing <span class="arithmatex">\(y^{2^k}\)</span> to <span class="arithmatex">\(g\)</span>. Now assume that <span class="arithmatex">\(x=x_0 + 2^k x_1\)</span>, where <span class="arithmatex">\(x_0\)</span> is a known part and <span class="arithmatex">\(x_1\)</span> is not yet known. Then</p>
+<div class="arithmatex">\[
+g^{x_0+2^k x_1} \equiv y \pmod{2^d}.
+\]</div>
+<p>Multiplying both parts with <span class="arithmatex">\(g^{-x_0}\)</span>, we get</p>
+<div class="arithmatex">\[
+g^{2^k x_1} \equiv (g^{-x_0} y) \pmod{2^d}.
+\]</div>
+<p>Now, squaring both sides <span class="arithmatex">\(d-k-1\)</span> times we can obtain the next bit of <span class="arithmatex">\(x\)</span>, eventually recovering all its bits.</p>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://ia601602.us.archive.org/29/items/B-001-001-251/B-001-001-251.pdf#page=640">M30, Hans Petter Selasky, 2009</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/factoring-exp.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

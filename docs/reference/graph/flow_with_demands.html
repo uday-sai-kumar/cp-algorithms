@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Flows with demands · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/flow_with_demands.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-flow-with-demands.html">Feasible flow with lower bounds</a></li></ul></div><h1 id="flows-with-demands">Flows with demands<a class="headerlink" href="#flows-with-demands" title="Permanent link">&para;</a></h1>
+<p>In a normal flow network the flow of an edge is only limited by the capacity <span class="arithmatex">\(c(e)\)</span> from above and by 0 from below.
+In this article we will discuss flow networks, where we additionally require the flow of each edge to have a certain amount, i.e. we bound the flow from below by a <strong>demand</strong> function <span class="arithmatex">\(d(e)\)</span>:</p>
+<div class="arithmatex">\[ d(e) \le f(e) \le c(e)\]</div>
+<p>So next each edge has a minimal flow value, that we have to pass along the edge.</p>
+<p>This is a generalization of the normal flow problem, since setting <span class="arithmatex">\(d(e) = 0\)</span> for all edges <span class="arithmatex">\(e\)</span> gives a normal flow network.
+Notice, that in the normal flow network it is extremely trivial to find a valid flow, just setting <span class="arithmatex">\(f(e) = 0\)</span> is already a valid one.
+However if the flow of each edge has to satisfy a demand, than suddenly finding a valid flow is already pretty complicated.</p>
+<p>We will consider two problems:</p>
+<ol>
+<li>finding an arbitrary flow that satisfies all constraints</li>
+<li>finding a minimal flow that satisfies all constraints</li>
+</ol>
+<h2 id="finding-an-arbitrary-flow">Finding an arbitrary flow<a class="headerlink" href="#finding-an-arbitrary-flow" title="Permanent link">&para;</a></h2>
+<p>We make the following changes in the network.
+We add a new source <span class="arithmatex">\(s'\)</span> and a new sink <span class="arithmatex">\(t'\)</span>, a new edge from the source <span class="arithmatex">\(s'\)</span> to every other vertex, a new edge for every vertex to the sink <span class="arithmatex">\(t'\)</span>, and one edge from <span class="arithmatex">\(t\)</span> to <span class="arithmatex">\(s\)</span>.
+Additionally we define the new capacity function <span class="arithmatex">\(c'\)</span> as:</p>
+<ul>
+<li><span class="arithmatex">\(c'((s', v)) = \sum_{u \in V} d((u, v))\)</span> for each edge <span class="arithmatex">\((s', v)\)</span>.</li>
+<li><span class="arithmatex">\(c'((v, t')) = \sum_{w \in V} d((v, w))\)</span> for each edge <span class="arithmatex">\((v, t')\)</span>.</li>
+<li><span class="arithmatex">\(c'((u, v)) = c((u, v)) - d((u, v))\)</span> for each edge <span class="arithmatex">\((u, v)\)</span> in the old network.</li>
+<li><span class="arithmatex">\(c'((t, s)) = \infty\)</span></li>
+</ul>
+<p>If the new network has a saturating flow (a flow where each edge outgoing from <span class="arithmatex">\(s'\)</span> is completely filled, which is equivalent to every edge incoming to <span class="arithmatex">\(t'\)</span> is completely filled), then the network with demands has a valid flow, and the actual flow can be easily reconstructed from the new network.
+Otherwise there doesn't exist a flow that satisfies all conditions.
+Since a saturating flow has to be a maximum flow, it can be found by any maximum flow algorithm, like the <a href="edmonds_karp.html">Edmonds-Karp algorithm</a> or the <a href="push-relabel.html">Push-relabel algorithm</a>.</p>
+<p>The correctness of these transformations is more difficult to understand.
+We can think of it in the following way:
+Each edge <span class="arithmatex">\(e = (u, v)\)</span> with <span class="arithmatex">\(d(e) &gt; 0\)</span> is originally replaced by two edges: one with the capacity <span class="arithmatex">\(d(i)\)</span> , and the other with <span class="arithmatex">\(c(i) - d(i)\)</span>.
+We want to find a flow that saturates the first edge (i.e. the flow along this edge must be equal to its capacity).
+The second edge is less important - the flow along it can be anything, assuming that it doesn't exceed its capacity.
+Consider each edge that has to be saturated, and we perform the following operation:
+we draw the edge from the new source <span class="arithmatex">\(s'\)</span> to its end <span class="arithmatex">\(v\)</span>, draw the edge from its start <span class="arithmatex">\(u\)</span> to the new sink <span class="arithmatex">\(t'\)</span>, remove the edge itself, and from the old sink <span class="arithmatex">\(t\)</span> to the old source <span class="arithmatex">\(s\)</span> we draw an edge of infinite capacity.
+By these actions we simulate the fact that this edge is saturated - from <span class="arithmatex">\(v\)</span> there will be an additionally <span class="arithmatex">\(d(e)\)</span> flow outgoing (we simulate it with a new source that feeds the right amount of flow to <span class="arithmatex">\(v\)</span>), and <span class="arithmatex">\(u\)</span> will also push <span class="arithmatex">\(d(e)\)</span> additional flow (but instead along the old edge, this flow will go directly to the new sink <span class="arithmatex">\(t'\)</span>).
+A flow with the value <span class="arithmatex">\(d(e)\)</span>, that originally flowed along the path <span class="arithmatex">\(s - \dots - u - v - \dots t\)</span> can now take the new path <span class="arithmatex">\(s' - v - \dots - t - s - \dots - u - t'\)</span>.
+The only thing that got simplified in the definition of the new network, is that if procedure created multiple edges between the same pair of vertices, then they are combined to one single edge with the summed capacity.</p>
+<h2 id="minimal-flow">Minimal flow<a class="headerlink" href="#minimal-flow" title="Permanent link">&para;</a></h2>
+<p>Note that along the edge <span class="arithmatex">\((t, s)\)</span> (from the old sink to the old source) with the capacity <span class="arithmatex">\(\infty\)</span> flows the entire flow of the corresponding old network.
+I.e. the capacity of this edge effects the flow value of the old network.
+By giving this edge a sufficient large capacity (i.e. <span class="arithmatex">\(\infty\)</span>), the flow of the old network is unlimited.
+By limiting this edge by smaller capacities, the flow value will decrease.
+However if we limit this edge by a too small value, than the network will not have a saturated solution, e.g. the corresponding solution for the original network will not satisfy the demand of the edges.
+Obviously here can use a binary search to find the lowest value with which all constraints are still satisfied.
+This gives the minimal flow of the original network.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/flow_with_demands.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

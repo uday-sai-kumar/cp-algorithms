@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Euler&#x27;s totient function · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/phi-function.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/divisors.html">Factorization, totients and divisor functions</a></li></ul></div><h1 id="eulers-totient-function">Euler's totient function<a class="headerlink" href="#eulers-totient-function" title="Permanent link">&para;</a></h1>
+<p>Euler's totient function, also known as <strong>phi-function</strong> <span class="arithmatex">\(\phi (n)\)</span>, counts the number of integers between 1 and <span class="arithmatex">\(n\)</span> inclusive, which are coprime to <span class="arithmatex">\(n\)</span>. Two numbers are coprime if their greatest common divisor equals <span class="arithmatex">\(1\)</span> (<span class="arithmatex">\(1\)</span> is considered to be coprime to any number).</p>
+<p>Here are values of <span class="arithmatex">\(\phi(n)\)</span> for the first few positive integers:</p>
+<div class="arithmatex">\[\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+n &amp; 1 &amp; 2 &amp; 3 &amp; 4 &amp; 5 &amp; 6 &amp; 7 &amp; 8 &amp; 9 &amp; 10 &amp; 11 &amp; 12 &amp; 13 &amp; 14 &amp; 15 &amp; 16 &amp; 17 &amp; 18 &amp; 19 &amp; 20 &amp; 21 \\\\ \hline
+\phi(n) &amp; 1 &amp; 1 &amp; 2 &amp; 2 &amp; 4 &amp; 2 &amp; 6 &amp; 4 &amp; 6 &amp; 4 &amp; 10 &amp; 4 &amp; 12 &amp; 6 &amp; 8 &amp; 8 &amp; 16 &amp; 6 &amp; 18 &amp; 8 &amp; 12 \\\\ \hline
+\end{array}\]</div>
+<h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">&para;</a></h2>
+<p>The following properties of Euler totient function are sufficient to calculate it for any number:</p>
+<ul>
+<li>If <span class="arithmatex">\(p\)</span> is a prime number, then <span class="arithmatex">\(\gcd(p, q) = 1\)</span> for all <span class="arithmatex">\(1 \le q &lt; p\)</span>. Therefore we have:</li>
+</ul>
+<div class="arithmatex">\[\phi (p) = p - 1.\]</div>
+<ul>
+<li>If <span class="arithmatex">\(p\)</span> is a prime number and <span class="arithmatex">\(k \ge 1\)</span>, then there are exactly <span class="arithmatex">\(p^k / p\)</span> numbers between <span class="arithmatex">\(1\)</span> and <span class="arithmatex">\(p^k\)</span> that are divisible by <span class="arithmatex">\(p\)</span>.
+    Which gives us:</li>
+</ul>
+<div class="arithmatex">\[\phi(p^k) = p^k - p^{k-1}.\]</div>
+<ul>
+<li>
+<p>If <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span> are relatively prime, then:</p>
+<div class="arithmatex">\[\phi(a b) = \phi(a) \cdot \phi(b).\]</div>
+<p>This relation is not trivial to see. It follows from the <a href="chinese-remainder-theorem.html">Chinese remainder theorem</a>. The Chinese remainder theorem guarantees, that for each <span class="arithmatex">\(0 \le x &lt; a\)</span> and each <span class="arithmatex">\(0 \le y &lt; b\)</span>, there exists a unique <span class="arithmatex">\(0 \le z &lt; a b\)</span> with <span class="arithmatex">\(z \equiv x \pmod{a}\)</span> and <span class="arithmatex">\(z \equiv y \pmod{b}\)</span>. It's not hard to show that <span class="arithmatex">\(z\)</span> is coprime to <span class="arithmatex">\(a b\)</span> if and only if <span class="arithmatex">\(x\)</span> is coprime to <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(y\)</span> is coprime to <span class="arithmatex">\(b\)</span>. Therefore the amount of integers coprime to <span class="arithmatex">\(a b\)</span> is equal to product of the amounts of <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>.</p>
+</li>
+<li>
+<p>In general, for not coprime <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, the equation</p>
+<div class="arithmatex">\[\phi(ab) = \phi(a) \cdot \phi(b) \cdot \dfrac{d}{\phi(d)}\]</div>
+<p>with <span class="arithmatex">\(d = \gcd(a, b)\)</span> holds.</p>
+</li>
+</ul>
+<p>Thus, using the first three properties, we can compute <span class="arithmatex">\(\phi(n)\)</span> through the factorization of <span class="arithmatex">\(n\)</span> (decomposition of <span class="arithmatex">\(n\)</span> into a product of its prime factors).
+If <span class="arithmatex">\(n = {p_1}^{a_1} \cdot {p_2}^{a_2} \cdots {p_k}^{a_k}\)</span>, where <span class="arithmatex">\(p_i\)</span> are prime factors of <span class="arithmatex">\(n\)</span>,</p>
+<div class="arithmatex">\[\begin{align}
+\phi (n) &amp;= \phi ({p_1}^{a_1}) \cdot \phi ({p_2}^{a_2}) \cdots  \phi ({p_k}^{a_k}) \\\\
+&amp;= \left({p_1}^{a_1} - {p_1}^{a_1 - 1}\right) \cdot \left({p_2}^{a_2} - {p_2}^{a_2 - 1}\right) \cdots \left({p_k}^{a_k} - {p_k}^{a_k - 1}\right) \\\\
+&amp;= p_1^{a_1} \cdot \left(1 - \frac{1}{p_1}\right) \cdot p_2^{a_2} \cdot \left(1 - \frac{1}{p_2}\right) \cdots p_k^{a_k} \cdot \left(1 - \frac{1}{p_k}\right) \\\\
+&amp;= n \cdot \left(1 - \frac{1}{p_1}\right) \cdot \left(1 - \frac{1}{p_2}\right) \cdots \left(1 - \frac{1}{p_k}\right)
+\end{align}\]</div>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here is an implementation using factorization in <span class="arithmatex">\(O(\sqrt{n})\)</span>:</p>
+<pre class="highlight"><code class="language-cpp">int phi(int n) {
+    int result = n;
+    for (int i = 2; i * i &lt;= n; i++) {
+        if (n % i == 0) {
+            while (n % i == 0)
+                n /= i;
+            result -= result / i;
+        }
+    }
+    if (n &gt; 1)
+        result -= result / n;
+    return result;
+}</code></pre>
+<h2 id="etf_1_to_n">Euler totient function from <span class="arithmatex">\(1\)</span> to <span class="arithmatex">\(n\)</span> in <span class="arithmatex">\(O(n \log\log{n})\)</span><a class="headerlink" href="#etf_1_to_n" title="Permanent link">&para;</a></h2>
+<p>If we need the totient of all numbers between <span class="arithmatex">\(1\)</span> and <span class="arithmatex">\(n\)</span>, then factorizing all <span class="arithmatex">\(n\)</span> numbers is not efficient.
+We can use the same idea as the <a href="sieve-of-eratosthenes.html">Sieve of Eratosthenes</a>.
+It is still based on the property shown above, but instead of updating the temporary result for each prime factor for each number, we find all prime numbers and for each one update the temporary results of all numbers that are divisible by that prime number.</p>
+<p>Since this approach is basically identical to the Sieve of Eratosthenes, the complexity will also be the same: <span class="arithmatex">\(O(n \log \log n)\)</span></p>
+<pre class="highlight"><code class="language-cpp">void phi_1_to_n(int n) {
+    vector&lt;int&gt; phi(n + 1);
+    for (int i = 0; i &lt;= n; i++)
+        phi[i] = i;
+
+    for (int i = 2; i &lt;= n; i++) {
+        if (phi[i] == i) {
+            for (int j = i; j &lt;= n; j += i)
+                phi[j] -= phi[j] / i;
+        }
+    }
+}</code></pre>
+<h3 id="finding-the-totient-from-l-to-r-using-the-segmented-sieve">Finding the totient from <span class="arithmatex">\(L\)</span> to <span class="arithmatex">\(R\)</span> using the <a href="sieve-of-eratosthenes.html#segmented-sieve">segmented sieve</a><a class="headerlink" href="#finding-the-totient-from-l-to-r-using-the-segmented-sieve" title="Permanent link">&para;</a></h3>
+<p>If we need the totient of all numbers between <span class="arithmatex">\(L\)</span> and <span class="arithmatex">\(R\)</span>, we can use the <a href="sieve-of-eratosthenes.html#segmented-sieve">segmented sieve</a> approach.</p>
+<p>The algorithm first precomputes all primes up to <span class="arithmatex">\(\sqrt{R}\)</span> using a <a href="prime-sieve-linear.html">linear sieve</a> in <span class="arithmatex">\(O(\sqrt{R})\)</span> time and space. For each number in the range <span class="arithmatex">\([L, R]\)</span>, it then applies the factorization-based <span class="arithmatex">\(\phi\)</span> formula by iterating over these primes. We maintain a remainder array to track the unfactored part of each number. If a remainder is still greater than 1 after processing all small primes, it indicates a large prime factor greater than <span class="arithmatex">\(\sqrt{R}\)</span>, which is handled in a final pass. The overall complexity for the range computation is <span class="arithmatex">\(O((R - L + 1) \log \log R) + \sqrt{R}\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">const long long MAX_RANGE = 1e6 + 6;
+vector&lt;long long&gt; primes;
+long long phi[MAX_RANGE], rem[MAX_RANGE];
+
+vector&lt;int&gt; linear_sieve(int n) { 
+    vector&lt;bool&gt; composite(n + 1, 0);
+    vector&lt;int&gt; prime;
+
+    // 0 and 1 are not composite (nor prime)
+    composite[0] = composite[1] = 1;
+
+    for(int i = 2; i &lt;= n; i++) {
+        if(!composite[i]) prime.push_back(i);
+        for(int j = 0; j &lt; prime.size() &amp;&amp; i * prime[j] &lt;= n; j++) {
+            composite[i * prime[j]] = true;
+            if(i % prime[j] == 0) break;
+        }
+    }
+    return prime;
+}
+
+// To get the value of phi(x) for L &lt;= x &lt;= R, use phi[x - L].
+void segmented_phi(long long L, long long R) { 
+    for(long long i = L; i &lt;= R; i++) {
+        rem[i - L] = i;
+        phi[i - L] = i;
+    }
+
+    for(long long i : primes) {
+        for(long long j = max(i * i, (L + i - 1) / i * i); j &lt;= R; j += i) {
+            phi[j - L] -= phi[j - L] / i;
+            while(rem[j - L] % i == 0) rem[j - L] /= i;
+        }
+    }
+
+    for(long long i = 0; i &lt; R - L + 1; i++) {
+        if(rem[i] &gt; 1) phi[i] -= phi[i] / rem[i];
+    }
+}</code></pre>
+<h2 id="divsum">Divisor sum property<a class="headerlink" href="#divsum" title="Permanent link">&para;</a></h2>
+<p>This interesting property was established by Gauss:</p>
+<div class="arithmatex">\[ \sum_{d|n} \phi{(d)} = n\]</div>
+<p>Here the sum is over all positive divisors <span class="arithmatex">\(d\)</span> of <span class="arithmatex">\(n\)</span>.</p>
+<p>For instance the divisors of 10 are 1, 2, 5 and 10.
+Hence <span class="arithmatex">\(\phi{(1)} + \phi{(2)} + \phi{(5)} + \phi{(10)} = 1 + 1 + 4 + 4 = 10\)</span>.</p>
+<h3 id="finding-the-totient-from-1-to-n-using-the-divisor-sum-property">Finding the totient from 1 to <span class="arithmatex">\(n\)</span> using the divisor sum property<a class="headerlink" href="#finding-the-totient-from-1-to-n-using-the-divisor-sum-property" title="Permanent link">&para;</a></h3>
+<p>The divisor sum property also allows us to compute the totient of all numbers between 1 and <span class="arithmatex">\(n\)</span>.
+This implementation is a little simpler than the previous implementation based on the Sieve of Eratosthenes, however also has a slightly worse complexity: <span class="arithmatex">\(O(n \log n)\)</span></p>
+<pre class="highlight"><code class="language-cpp">void phi_1_to_n(int n) {
+    vector&lt;int&gt; phi(n + 1);
+    phi[0] = 0;
+    phi[1] = 1;
+    for (int i = 2; i &lt;= n; i++)
+        phi[i] = i - 1;
+
+    for (int i = 2; i &lt;= n; i++)
+        for (int j = 2 * i; j &lt;= n; j += i)
+              phi[j] -= phi[i];
+}</code></pre>
+<h2 id="application">Application in Euler's theorem<a class="headerlink" href="#application" title="Permanent link">&para;</a></h2>
+<p>The most famous and important property of Euler's totient function is expressed in <strong>Euler's theorem</strong>: </p>
+<div class="arithmatex">\[a^{\phi(m)} \equiv 1 \pmod m \quad \text{if } a \text{ and } m \text{ are relatively prime.}\]</div>
+<p>In the particular case when <span class="arithmatex">\(m\)</span> is prime, Euler's theorem turns into <strong>Fermat's little theorem</strong>:</p>
+<div class="arithmatex">\[a^{m - 1} \equiv 1 \pmod m\]</div>
+<p>Euler's theorem and Euler's totient function occur quite often in practical applications, for example both are used to compute the <a href="module-inverse.html">modular multiplicative inverse</a>.</p>
+<p>As immediate consequence we also get the equivalence:</p>
+<div class="arithmatex">\[a^n \equiv a^{n \bmod \phi(m)} \pmod m\]</div>
+<p>This allows computing <span class="arithmatex">\(x^n \bmod m\)</span> for very big <span class="arithmatex">\(n\)</span>, especially if <span class="arithmatex">\(n\)</span> is the result of another computation, as it allows to compute <span class="arithmatex">\(n\)</span> under a modulo.</p>
+<h3 id="group-theory">Group Theory<a class="headerlink" href="#group-theory" title="Permanent link">&para;</a></h3>
+<p><span class="arithmatex">\(\phi(n)\)</span> is the <a href="https://en.wikipedia.org/wiki/Multiplicative_group_of_integers_modulo_n">order of the multiplicative group mod n</a> <span class="arithmatex">\((\mathbb Z / n\mathbb Z)^\times\)</span>, that is the group of units (elements with multiplicative inverses). The elements with multiplicative inverses are precisely those coprime to <span class="arithmatex">\(n\)</span>.</p>
+<p>The <a href="https://en.wikipedia.org/wiki/Multiplicative_order">multiplicative order</a> of an element <span class="arithmatex">\(a\)</span> mod <span class="arithmatex">\(n\)</span>, denoted <span class="arithmatex">\(\operatorname{ord}_n(a)\)</span>, is the smallest <span class="arithmatex">\(k&gt;0\)</span> such that <span class="arithmatex">\(a^k \equiv 1 \pmod n\)</span>. <span class="arithmatex">\(\operatorname{ord}_n(a)\)</span> is the size of the subgroup generated by <span class="arithmatex">\(a\)</span>, so by Lagrange's Theorem, the multiplicative order of any <span class="arithmatex">\(a\)</span> must divide <span class="arithmatex">\(\phi(n)\)</span>. If the multiplicative order of <span class="arithmatex">\(a\)</span> is <span class="arithmatex">\(\phi(n)\)</span>, the largest possible, then <span class="arithmatex">\(a\)</span> is a <a href="primitive-root.html">primitive root</a> and the group is cyclic by definition. </p>
+<h2 id="generalization">Generalization<a class="headerlink" href="#generalization" title="Permanent link">&para;</a></h2>
+<p>There is a less known version of the last equivalence, that allows computing <span class="arithmatex">\(x^n \bmod m\)</span> efficiently for not coprime <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(m\)</span>.
+For arbitrary <span class="arithmatex">\(x, m\)</span> and <span class="arithmatex">\(n \geq \log_2 m\)</span>:</p>
+<div class="arithmatex">\[x^{n}\equiv x^{\phi(m)+[n \bmod \phi(m)]} \mod m\]</div>
+<p>Proof:</p>
+<p>Let <span class="arithmatex">\(p_1, \dots, p_t\)</span> be common prime divisors of <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(m\)</span>, and <span class="arithmatex">\(k_i\)</span> their exponents in <span class="arithmatex">\(m\)</span>.
+With those we define <span class="arithmatex">\(a = p_1^{k_1} \dots p_t^{k_t}\)</span>, which makes <span class="arithmatex">\(\frac{m}{a}\)</span> coprime to <span class="arithmatex">\(x\)</span>.
+And let <span class="arithmatex">\(k\)</span> be the smallest number such that <span class="arithmatex">\(a\)</span> divides <span class="arithmatex">\(x^k\)</span>.
+Assuming <span class="arithmatex">\(n \ge k\)</span>, we can write:</p>
+<div class="arithmatex">\[\begin{align}x^n \bmod m &amp;= \frac{x^k}{a}ax^{n-k}\bmod m \\
+&amp;= \frac{x^k}{a}\left(ax^{n-k}\bmod m\right) \bmod m \\
+&amp;= \frac{x^k}{a}\left(ax^{n-k}\bmod a \frac{m}{a}\right) \bmod m \\
+&amp;=\frac{x^k}{a} a \left(x^{n-k} \bmod \frac{m}{a}\right)\bmod m \\
+&amp;= x^k\left(x^{n-k} \bmod \frac{m}{a}\right)\bmod m
+\end{align}\]</div>
+<p>The equivalence between the third and forth line follows from the fact that <span class="arithmatex">\(ab \bmod ac = a(b \bmod c)\)</span>.
+Indeed if <span class="arithmatex">\(b = cd + r\)</span> with <span class="arithmatex">\(r &lt; c\)</span>, then <span class="arithmatex">\(ab = acd + ar\)</span> with <span class="arithmatex">\(ar &lt; ac\)</span>.</p>
+<p>Since <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(\frac{m}{a}\)</span> are coprime, we can apply Euler's theorem and get the efficient (since <span class="arithmatex">\(k\)</span> is very small; in fact <span class="arithmatex">\(k \le \log_2 m\)</span>) formula:</p>
+<div class="arithmatex">\[x^n \bmod m = x^k\left(x^{n-k \bmod \phi(\frac{m}{a})} \bmod \frac{m}{a}\right)\bmod m.\]</div>
+<p>This formula is difficult to apply, but we can use it to analyze the behavior of <span class="arithmatex">\(x^n \bmod m\)</span>. We can see that the sequence of powers <span class="arithmatex">\((x^1 \bmod m, x^2 \bmod m, x^3 \bmod m, \dots)\)</span> enters a cycle of length <span class="arithmatex">\(\phi\left(\frac{m}{a}\right)\)</span> after the first <span class="arithmatex">\(k\)</span> (or less) elements. 
+<span class="arithmatex">\(\phi\left(\frac{m}{a}\right)\)</span> divides <span class="arithmatex">\(\phi(m)\)</span> (because <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(\frac{m}{a}\)</span> are coprime we have <span class="arithmatex">\(\phi(a) \cdot \phi\left(\frac{m}{a}\right) = \phi(m)\)</span>), therefore we can also say that the period has length <span class="arithmatex">\(\phi(m)\)</span>.
+And since <span class="arithmatex">\(\phi(m) \ge \log_2 m \ge k\)</span>, we can conclude the desired, much simpler, formula:</p>
+<div class="arithmatex">\[ x^n \equiv x^{\phi(m)} x^{(n - \phi(m)) \bmod \phi(m)} \bmod m \equiv x^{\phi(m)+[n \bmod \phi(m)]} \mod m.\]</div>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/ETF/">SPOJ #4141 "Euler Totient Function" [Difficulty: CakeWalk]</a></li>
+<li><a href="http://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1120">UVA #10179 "Irreducible Basic Fractions" [Difficulty: Easy]</a></li>
+<li><a href="http://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1240">UVA #10299 "Relatives" [Difficulty: Easy]</a></li>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2302">UVA #11327 "Enumerating Rational Numbers" [Difficulty: Medium]</a></li>
+<li><a href="http://acm.timus.ru/problem.aspx?space=1&amp;num=1673">TIMUS #1673 "Admission to Exam" [Difficulty: High]</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1931">UVA 10990 - Another New Function</a></li>
+<li><a href="https://www.codechef.com/problems/COZIE">Codechef - Golu and Sweetness</a></li>
+<li><a href="http://www.spoj.com/problems/LCMSUM/">SPOJ - LCM Sum</a></li>
+<li><a href="http://codeforces.com/gym/100975">GYM - Simple Calculations  (F)</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=5043">UVA 13132 - Laser Mirrors</a></li>
+<li><a href="http://www.spoj.com/problems/GCDEX/">SPOJ - GCDEX</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=4878">UVA 12995 - Farey Sequence</a></li>
+<li><a href="http://www.spoj.com/problems/TIP1/">SPOJ - Totient in Permutation (easy)</a></li>
+<li><a href="http://lightoj.com/volume_showproblem.php?problem=1007">LOJ - Mathematically Hard</a></li>
+<li><a href="http://www.spoj.com/problems/DCEPCA03/">SPOJ - Totient Extreme</a></li>
+<li><a href="http://www.spoj.com/problems/NAJPWG/">SPOJ - Playing with GCD</a></li>
+<li><a href="http://www.spoj.com/problems/DCEPC12G/">SPOJ - G Force</a></li>
+<li><a href="http://www.spoj.com/problems/INVPHI/">SPOJ - Smallest Inverse Euler Totient Function</a></li>
+<li><a href="http://codeforces.com/problemset/problem/906/D">Codeforces - Power Tower</a></li>
+<li><a href="https://open.kattis.com/problems/exponial">Kattis - Exponial</a></li>
+<li><a href="https://leetcode.com/problems/super-pow/">LeetCode - 372. Super Pow</a></li>
+<li><a href="http://codeforces.com/problemset/problem/776/E">Codeforces - The Holmes Children</a></li>
+<li><a href="https://codeforces.com/contest/1900/problem/D">Codeforces - Small GCD</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/phi-function.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

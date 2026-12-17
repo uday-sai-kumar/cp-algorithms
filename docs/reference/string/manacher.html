@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Manacher&#x27;s Algorithm - Finding all sub-palindromes in O(N) · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/string/manacher.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/manacher.html">Manacher palindrome radii</a></li></ul></div><h1 id="manachers-algorithm-finding-all-sub-palindromes-in-on">Manacher's Algorithm - Finding all sub-palindromes in <span class="arithmatex">\(O(N)\)</span><a class="headerlink" href="#manachers-algorithm-finding-all-sub-palindromes-in-on" title="Permanent link">&para;</a></h1>
+<h2 id="statement">Statement<a class="headerlink" href="#statement" title="Permanent link">&para;</a></h2>
+<p>Given string <span class="arithmatex">\(s\)</span> with length <span class="arithmatex">\(n\)</span>. Find all the pairs <span class="arithmatex">\((i, j)\)</span> such that substring <span class="arithmatex">\(s[i\dots j]\)</span> is a palindrome. String <span class="arithmatex">\(t\)</span> is a palindrome when <span class="arithmatex">\(t = t_{rev}\)</span> (<span class="arithmatex">\(t_{rev}\)</span> is a reversed string for <span class="arithmatex">\(t\)</span>).</p>
+<h2 id="more-precise-statement">More precise statement<a class="headerlink" href="#more-precise-statement" title="Permanent link">&para;</a></h2>
+<p>In the worst case string might have up to <span class="arithmatex">\(O(n^2)\)</span> palindromic substrings, and at the first glance it seems that there is no linear algorithm for this problem.</p>
+<p>But the information about the palindromes can be kept <strong>in a compact way</strong>: for each position <span class="arithmatex">\(i\)</span> we will find the number of non-empty palindromes centered at this position.</p>
+<p>Palindromes with a common center form a contiguous chain, that is if we have a palindrome of length <span class="arithmatex">\(l\)</span> centered in <span class="arithmatex">\(i\)</span>, we also have palindromes of lengths <span class="arithmatex">\(l-2\)</span>, <span class="arithmatex">\(l-4\)</span> and so on also centered in <span class="arithmatex">\(i\)</span>. Therefore, we will collect the information about all palindromic substrings in this way.</p>
+<p>Palindromes of odd and even lengths are accounted for separately as <span class="arithmatex">\(d_{odd}[i]\)</span> and <span class="arithmatex">\(d_{even}[i]\)</span>. For the palindromes of even length we assume that they're centered in the position <span class="arithmatex">\(i\)</span> if their two central characters are <span class="arithmatex">\(s[i]\)</span> and <span class="arithmatex">\(s[i-1]\)</span>.</p>
+<p>For instance, string <span class="arithmatex">\(s = abababc\)</span> has three palindromes with odd length with centers in the position <span class="arithmatex">\(s[3] = b\)</span>, i. e. <span class="arithmatex">\(d_{odd}[3] = 3\)</span>:</p>
+<div class="arithmatex">\[a\ \overbrace{b\ a\ \underbrace{b}_{s_3}\ a\ b}^{d_{odd}[3]=3} c\]</div>
+<p>And string <span class="arithmatex">\(s = cbaabd\)</span> has two palindromes with even length with centers in the position <span class="arithmatex">\(s[3] = a\)</span>, i. e. <span class="arithmatex">\(d_{even}[3] = 2\)</span>:</p>
+<div class="arithmatex">\[c\ \overbrace{b\ a\ \underbrace{a}_{s_3}\ b}^{d_{even}[3]=2} d\]</div>
+<p>It's a surprising fact that there is an algorithm, which is simple enough, that calculates these "palindromity arrays" <span class="arithmatex">\(d_{odd}[]\)</span> and <span class="arithmatex">\(d_{even}[]\)</span> in linear time. The algorithm is described in this article.</p>
+<h2 id="solution">Solution<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
+<p>In general, this problem has many solutions: with <a href="string-hashing.html">String Hashing</a> it can be solved in <span class="arithmatex">\(O(n\cdot \log n)\)</span>, and with <a href="suffix-tree-ukkonen.html">Suffix Trees</a> and fast LCA this problem can be solved in <span class="arithmatex">\(O(n)\)</span>.</p>
+<p>But the method described here is <strong>sufficiently</strong> simpler and has less hidden constant in time and memory complexity. This algorithm was discovered by <strong>Glenn K. Manacher</strong> in 1975.</p>
+<p>Another modern way to solve this problem and to deal with palindromes in general is through the so-called palindromic tree, or eertree.</p>
+<h2 id="trivial-algorithm">Trivial algorithm<a class="headerlink" href="#trivial-algorithm" title="Permanent link">&para;</a></h2>
+<p>To avoid ambiguities in the further description we denote what "trivial algorithm" is.</p>
+<p>It's the algorithm that does the following. For each center position <span class="arithmatex">\(i\)</span> it tries to increase the answer by one as long as it's possible, comparing a pair of corresponding characters each time.</p>
+<p>Such an algorithm is slow, it can calculate the answer only in <span class="arithmatex">\(O(n^2)\)</span>.</p>
+<p>The implementation of the trivial algorithm is:</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; manacher_odd_trivial(string s) {
+    int n = s.size();
+    s = "$" + s + "^";
+    vector&lt;int&gt; p(n + 2);
+    for(int i = 1; i &lt;= n; i++) {
+        while(s[i - p[i]] == s[i + p[i]]) {
+            p[i]++;
+        }
+    }
+    return vector&lt;int&gt;(begin(p) + 1, end(p) - 1);
+}</code></pre>
+<p>Terminal characters <code>$</code> and <code>^</code> were used to avoid dealing with ends of the string separately.</p>
+<h2 id="manachers-algorithm">Manacher's algorithm<a class="headerlink" href="#manachers-algorithm" title="Permanent link">&para;</a></h2>
+<p>We describe the algorithm to find all the sub-palindromes with odd length, i. e. to calculate <span class="arithmatex">\(d_{odd}[]\)</span>.</p>
+<p>For fast calculation we'll maintain the <strong>exclusive borders <span class="arithmatex">\((l, r)\)</span></strong> of the rightmost found (sub-)palindrome (i. e. the current rightmost (sub-)palindrome is <span class="arithmatex">\(s[l+1] s[l+2] \dots s[r-1]\)</span>). Initially we set <span class="arithmatex">\(l = 0, r = 1\)</span>, which corresponds to the empty string.</p>
+<p>So, we want to calculate <span class="arithmatex">\(d_{odd}[i]\)</span> for the next <span class="arithmatex">\(i\)</span>, and all the previous values in <span class="arithmatex">\(d_{odd}[]\)</span> have been already calculated. We do the following:</p>
+<ul>
+<li>
+<p>If <span class="arithmatex">\(i\)</span> is outside the current sub-palindrome, i. e. <span class="arithmatex">\(i \geq r\)</span>, we'll just launch the trivial algorithm.</p>
+<p>So we'll increase <span class="arithmatex">\(d_{odd}[i]\)</span> consecutively and check each time if the current rightmost substring <span class="arithmatex">\([i - d_{odd}[i]\dots i + d_{odd}[i]]\)</span> is a palindrome. When we find the first mismatch or meet the boundaries of <span class="arithmatex">\(s\)</span>, we'll stop. In this case we've finally calculated <span class="arithmatex">\(d_{odd}[i]\)</span>. After this, we must not forget to update <span class="arithmatex">\((l, r)\)</span>. <span class="arithmatex">\(r\)</span> should be updated so that it represents the exclusive right border of the current rightmost sub-palindrome (therefore its last index is <span class="arithmatex">\(r - 1\)</span>).</p>
+</li>
+<li>
+<p>Now consider the case when <span class="arithmatex">\(i \le r\)</span>. We'll try to extract some information from the already calculated values in <span class="arithmatex">\(d_{odd}[]\)</span>. So, let's find the "mirror" position of <span class="arithmatex">\(i\)</span> in the sub-palindrome <span class="arithmatex">\((l, r)\)</span>, i.e. we'll get the position <span class="arithmatex">\(j = l + (r - i)\)</span>, and we check the value of <span class="arithmatex">\(d_{odd}[j]\)</span>. Because <span class="arithmatex">\(j\)</span> is the position symmetrical to <span class="arithmatex">\(i\)</span> with respect to <span class="arithmatex">\((l+r)/2\)</span>, we can <strong>almost always</strong> assign <span class="arithmatex">\(d_{odd}[i] = d_{odd}[j]\)</span>. Illustration of this (palindrome around <span class="arithmatex">\(j\)</span> is actually "copied" into the palindrome around <span class="arithmatex">\(i\)</span>):</p>
+<div class="arithmatex">\[
+\ldots\ 
+\overbrace{
+    s_{l+1}\ \ldots\ 
+    \underbrace{
+        s_{j-d_{odd}[j]+1}\ \ldots\ s_j\ \ldots\ s_{j+d_{odd}[j]-1}\ 
+    }_\text{palindrome}\ 
+    \ldots\ 
+    \underbrace{
+        s_{i-d_{odd}[j]+1}\ \ldots\ s_i\ \ldots\ s_{i+d_{odd}[j]-1}\ 
+    }_\text{palindrome}\ 
+    \ldots\ s_{r-1}\ 
+}^\text{palindrome}\ 
+\ldots
+\]</div>
+<p>But there is a <strong>tricky case</strong> to be handled correctly: when the "inner" palindrome reaches the borders of the "outer" one, i. e. <span class="arithmatex">\(j - d_{odd}[j] \le l\)</span> (or, which is the same, <span class="arithmatex">\(i + d_{odd}[j] \ge r\)</span>). Because the symmetry outside the "outer" palindrome is not guaranteed, just assigning <span class="arithmatex">\(d_{odd}[i] = d_{odd}[j]\)</span> will be incorrect: we do not have enough data to state that the palindrome in the position <span class="arithmatex">\(i\)</span> has the same length.</p>
+<p>Actually, we should restrict the length of our palindrome for now, i. e. assign <span class="arithmatex">\(d_{odd}[i] = r - i\)</span>, to handle such situations correctly. After this we'll run the trivial algorithm which will try to increase <span class="arithmatex">\(d_{odd}[i]\)</span> while it's possible.</p>
+<p>Illustration of this case (the palindrome with center <span class="arithmatex">\(j\)</span> is restricted to fit the "outer" palindrome):</p>
+<div class="arithmatex">\[
+\ldots\ 
+\overbrace{
+    \underbrace{
+        s_{l+1}\ \ldots\ s_j\ \ldots\ s_{j+(j-l)-1}\ 
+    }_\text{palindrome}\ 
+    \ldots\ 
+    \underbrace{
+        s_{i-(r-i)+1}\ \ldots\ s_i\ \ldots\ s_{r-1}
+    }_\text{palindrome}\ 
+}^\text{palindrome}\ 
+\underbrace{
+    \ldots \ldots \ldots \ldots \ldots
+}_\text{try moving here}
+\]</div>
+<p>It is shown in the illustration that the palindrome with center <span class="arithmatex">\(j\)</span> could be larger and go outside the "outer" palindrome, but, with <span class="arithmatex">\(i\)</span> as the center, we can only use the part that entirely fits into the "outer" palindrome. But the answer for the position <span class="arithmatex">\(i\)</span> (<span class="arithmatex">\(d_{odd}[i]\)</span>) can be much bigger than this part, so next we'll run our trivial algorithm that will try to grow it outside our "outer" palindrome, i. e. to the region "try moving here".</p>
+</li>
+</ul>
+<p>Again, we should not forget to update the values <span class="arithmatex">\((l, r)\)</span> after calculating each <span class="arithmatex">\(d_{odd}[i]\)</span>.</p>
+<h2 id="complexity-of-manachers-algorithm">Complexity of Manacher's algorithm<a class="headerlink" href="#complexity-of-manachers-algorithm" title="Permanent link">&para;</a></h2>
+<p>At the first glance it's not obvious that this algorithm has linear time complexity, because we often run the naive algorithm while searching the answer for a particular position.</p>
+<p>However, a more careful analysis shows that the algorithm is linear. In fact, <a href="z-function.html">Z-function building algorithm</a>, which looks similar to this algorithm, also works in linear time.</p>
+<p>We can notice that every iteration of trivial algorithm increases <span class="arithmatex">\(r\)</span> by one. Also <span class="arithmatex">\(r\)</span> cannot be decreased during the algorithm. So, trivial algorithm will make <span class="arithmatex">\(O(n)\)</span> iterations in total.</p>
+<p>Other parts of Manacher's algorithm work obviously in linear time. Thus, we get <span class="arithmatex">\(O(n)\)</span> time complexity.</p>
+<h2 id="implementation-of-manachers-algorithm">Implementation of Manacher's algorithm<a class="headerlink" href="#implementation-of-manachers-algorithm" title="Permanent link">&para;</a></h2>
+<p>For calculating <span class="arithmatex">\(d_{odd}[]\)</span>, we get the following code. Things to note:</p>
+<ul>
+<li><span class="arithmatex">\(i\)</span> is the index of the center letter of the current palindrome.</li>
+<li>If <span class="arithmatex">\(i\)</span> exceeds <span class="arithmatex">\(r\)</span>, <span class="arithmatex">\(d_{odd}[i]\)</span> is initialized to 0.</li>
+<li>If <span class="arithmatex">\(i\)</span> does not exceed <span class="arithmatex">\(r\)</span>, <span class="arithmatex">\(d_{odd}[i]\)</span> is either initialized to the <span class="arithmatex">\(d_{odd}[j]\)</span>, where <span class="arithmatex">\(j\)</span> is the mirror position of <span class="arithmatex">\(i\)</span> in <span class="arithmatex">\((l,r)\)</span>, or <span class="arithmatex">\(d_{odd}[i]\)</span> is restricted to the size of the "outer" palindrome.</li>
+<li>The while loop denotes the trivial algorithm. We launch it irrespective of the value of <span class="arithmatex">\(k\)</span>.</li>
+<li>If the size of palindrome centered at <span class="arithmatex">\(i\)</span> is <span class="arithmatex">\(x\)</span>, then <span class="arithmatex">\(d_{odd}[i]\)</span> stores <span class="arithmatex">\(\frac{x+1}{2}\)</span>.</li>
+</ul>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; manacher_odd(string s) {
+    int n = s.size();
+    s = "$" + s + "^";
+    vector&lt;int&gt; p(n + 2);
+    int l = 0, r = 1;
+    for(int i = 1; i &lt;= n; i++) {
+        if(i &lt;= r) {
+            p[i] = min(r - i, p[l + (r - i)]);
+        }
+        while(s[i - p[i]] == s[i + p[i]]) {
+            p[i]++;
+        }
+        if(i + p[i] &gt; r) {
+            l = i - p[i], r = i + p[i];
+        }
+    }
+    return vector&lt;int&gt;(begin(p) + 1, end(p) - 1);
+}</code></pre>
+<h2 id="working-with-parities">Working with parities<a class="headerlink" href="#working-with-parities" title="Permanent link">&para;</a></h2>
+<p>Although it is possible to implement Manacher's algorithm for odd and even lengths separately, the implementation of the version for even lengths is often deemed more difficult, as it is less natural and easily leads to off-by-one errors.</p>
+<p>To mitigate this, it is possible to reduce the whole problem to the case when we only deal with the palindromes of odd length. To do this, we can put an additional <code>#</code> character between each letter in the string and also in the beginning and the end of the string:</p>
+<div class="arithmatex">\[abcbcba \to \#a\#b\#c\#b\#c\#b\#a\#,\]</div>
+<div class="arithmatex">\[d = [1,2,1,2,1,4,1,8,1,4,1,2,1,2,1].\]</div>
+<p>As you can see, <span class="arithmatex">\(d[2i]=2 d_{even}[i]+1\)</span> and <span class="arithmatex">\(d[2i+1]=2 d_{odd}[i]\)</span> where <span class="arithmatex">\(d\)</span> denotes the Manacher array for odd-length palindromes in <code>#</code>-joined string, while <span class="arithmatex">\(d_{odd}\)</span> and <span class="arithmatex">\(d_{even}\)</span> correspond to the arrays defined above in the initial string.</p>
+<p>Indeed, <code>#</code> characters do not affect the odd-length palindromes, which are still centered in the initial string's characters, but now even-length palindromes of the initial string are odd-length palindromes of the new string centered in <code>#</code> characters.</p>
+<p>Note that <span class="arithmatex">\(d[2i]\)</span> and <span class="arithmatex">\(d[2i+1]\)</span> are essentially the increased by <span class="arithmatex">\(1\)</span> lengths of the largest odd- and even-length palindromes centered in <span class="arithmatex">\(i\)</span> correspondingly.</p>
+<p>The reduction is implemented in the following way:</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; manacher(string s) {
+    string t;
+    for(auto c: s) {
+        t += string("#") + c;
+    }
+    auto res = manacher_odd(t + "#");
+    return vector&lt;int&gt;(begin(res) + 1, end(res) - 1);
+}</code></pre>
+<p>For simplicity, splitting the array into <span class="arithmatex">\(d_{odd}\)</span> and <span class="arithmatex">\(d_{even}\)</span> as well as their explicit calculation is omitted.</p>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://judge.yosupo.jp/problem/enumerate_palindromes">Library Checker - Enumerate Palindromes</a></li>
+<li><a href="https://cses.fi/problemset/task/1111">Longest Palindrome</a></li>
+<li><a href="https://onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=26&amp;page=show_problem&amp;problem=2470">UVA 11475 - Extend to Palindrome</a></li>
+<li><a href="https://codeforces.com/gym/101806/problem/Q">GYM - (Q) QueryreuQ</a></li>
+<li><a href="https://codeforces.com/contest/1326/problem/D2">CF - Prefix-Suffix Palindrome</a></li>
+<li><a href="https://www.spoj.com/problems/NUMOFPAL/">SPOJ - Number of Palindromes</a></li>
+<li><a href="https://open.kattis.com/problems/palindromes">Kattis - Palindromes</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/string/manacher.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

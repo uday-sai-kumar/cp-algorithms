@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Interfaces, dispatch and composition · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
+<h1>Interfaces, dispatch and composition</h1><p>A checkout delegates its price calculation to a rate implementation.</p></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_polymorphism.cpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#include &lt;cstdint&gt;
+#include &lt;iostream&gt;
+#include &lt;memory&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+
+class Rate {
+public:
+    virtual ~Rate() = default;
+    virtual std::uint64_t charge(std::uint32_t units) const = 0;
+};
+
+class PerUnit final : public Rate {
+public:
+    std::uint64_t charge(std::uint32_t units) const override {
+        return std::uint64_t{4} * units;
+    }
+};
+
+class Flat final : public Rate {
+public:
+    std::uint64_t charge(std::uint32_t) const override { return 12; }
+};
+
+class Checkout {
+public:
+    explicit Checkout(std::unique_ptr&lt;const Rate&gt; rate) : rate_(std::move(rate)) {
+        if (!rate_) throw std::invalid_argument("checkout needs a rate");
+    }
+
+    std::uint64_t quote(std::uint32_t units) const { return rate_-&gt;charge(units); }
+
+private:
+    std::unique_ptr&lt;const Rate&gt; rate_;
+};
+
+int main() {
+    Checkout per_unit{std::make_unique&lt;PerUnit&gt;()};
+    Checkout flat{std::make_unique&lt;Flat&gt;()};
+    std::cout &lt;&lt; "per-unit quote=" &lt;&lt; per_unit.quote(5) &lt;&lt; '\n'
+              &lt;&lt; "flat quote=" &lt;&lt; flat.quote(5) &lt;&lt; '\n';
+}
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_polymorphism.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">from abc import ABC, abstractmethod
+
+
+class Rate(ABC):
+    @abstractmethod
+    def charge(self, units: int) -&gt; int:
+        """Return the charge for a nonnegative number of units."""
+
+
+class PerUnit(Rate):
+    def charge(self, units: int) -&gt; int:
+        return 4 * units
+
+
+class Flat(Rate):
+    def charge(self, units: int) -&gt; int:
+        return 12
+
+
+class Checkout:
+    def __init__(self, rate: Rate) -&gt; None:
+        self._rate = rate
+
+    def quote(self, units: int) -&gt; int:
+        if units &lt; 0:
+            raise ValueError("negative quantity")
+        return self._rate.charge(units)
+
+
+def main() -&gt; None:
+    per_unit = Checkout(PerUnit())
+    flat = Checkout(Flat())
+    print(f"per-unit quote={per_unit.quote(5)}")
+    print(f"flat quote={flat.quote(5)}")
+
+
+if __name__ == "__main__":
+    main()
+</code></pre></section></div><p role="status" id="copy-status"></p>
+<section class="prose"><h2>Expected output in both languages</h2><pre><code>per-unit quote=20
+flat quote=12
+</code></pre><h2>What to know</h2><ul><li>The C++ pure virtual member and Python abstract method give each rate a common interface. PerUnit and Flat implement that interface.</li><li>Checkout contains a rate and calls charge through the interface. Runtime dispatch selects the concrete implementation.</li><li>The C++ checkout owns its rate with unique_ptr, and the virtual destructor permits cleanup through the base class. The Python checkout retains a reference to its rate.</li><li>The demo passes five units to both rates. Swap the rate object to change how checkout calculates a quote.</li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Euler-tour RMQ lowest common ancestor · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#graphs">Graphs</a></p>
+<h1>Euler-tour RMQ lowest common ancestor</h1><p>Reduce each rooted LCA query to a minimum-depth range in an Euler tour and answer it with a sparse table.</p>
+<dl><dt>Input and behavior</dt><dd>Nonempty undirected tree with a valid root, zero-based endpoints and valid query vertices.</dd>
+<dt>Complexity</dt><dd>O(V log V) preprocessing time and space, O(1) per query.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/tree.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;bit&gt;
+#include &lt;cstddef&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+class LowestCommonAncestor {
+public:
+    LowestCommonAncestor(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges,
+                         int root = 0) {
+        if (n &lt;= 0 || root &lt; 0 || root &gt;= n
+                || edges.size() != static_cast&lt;std::size_t&gt;(n - 1)) {
+            throw std::invalid_argument("expected a nonempty rooted tree");
+        }
+        std::vector&lt;std::vector&lt;int&gt;&gt; graph(n);
+        for (auto [a, b] : edges) {
+            graph.at(a).push_back(b);
+            graph.at(b).push_back(a);
+        }
+
+        depth_.assign(n, -1);
+        ancestors_.assign(std::bit_width(static_cast&lt;unsigned&gt;(n)), std::vector&lt;int&gt;(n));
+        auto&amp; parent = ancestors_.front();
+        parent[root] = root;
+        depth_[root] = 0;
+        std::vector&lt;int&gt; queue{root};
+        for (std::size_t index = 0; index &lt; queue.size(); ++index) {
+            int vertex = queue[index];
+            for (int next : graph[vertex]) {
+                if (depth_[next] != -1) continue;
+                parent[next] = vertex;
+                depth_[next] = depth_[vertex] + 1;
+                queue.push_back(next);
+            }
+        }
+        if (queue.size() != static_cast&lt;std::size_t&gt;(n)) {
+            throw std::invalid_argument("tree must be connected");
+        }
+        for (std::size_t level = 1; level &lt; ancestors_.size(); ++level) {
+            const auto&amp; previous = ancestors_[level - 1];
+            for (int vertex = 0; vertex &lt; n; ++vertex) {
+                ancestors_[level][vertex] = previous[previous[vertex]];
+            }
+        }
+    }
+
+    std::optional&lt;int&gt; kth_ancestor(int vertex, int steps) const {
+        int depth = depth_.at(vertex);
+        if (steps &lt; 0) throw std::invalid_argument("negative ancestor distance");
+        if (steps &gt; depth) return std::nullopt;
+        return lift(vertex, steps);
+    }
+
+    int lca(int a, int b) const {
+        int depth_a = depth_.at(a);
+        int depth_b = depth_.at(b);
+        if (depth_a &lt; depth_b) {
+            std::swap(a, b);
+            std::swap(depth_a, depth_b);
+        }
+        a = lift(a, depth_a - depth_b);
+        if (a == b) return a;
+
+        for (auto level = ancestors_.rbegin(); level != ancestors_.rend(); ++level) {
+            if ((*level)[a] != (*level)[b]) {
+                a = (*level)[a];
+                b = (*level)[b];
+            }
+        }
+        return ancestors_.front()[a];
+    }
+
+    int distance(int a, int b) const {
+        int ancestor = lca(a, b);
+        return (depth_[a] - depth_[ancestor]) + (depth_[b] - depth_[ancestor]);
+    }
+
+private:
+    std::vector&lt;int&gt; depth_;
+    std::vector&lt;std::vector&lt;int&gt;&gt; ancestors_;
+
+    int lift(int vertex, int steps) const {
+        for (std::size_t bit = 0; steps != 0; ++bit, steps &gt;&gt;= 1) {
+            if (steps &amp; 1) vertex = ancestors_[bit][vertex];
+        }
+        return vertex;
+    }
+};
+
+// LCA is the shallowest vertex between first occurrences in the Euler tour.
+class EulerTourLca {
+public:
+    EulerTourLca(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; edges, int root = 0) {
+        if (n &lt;= 0 || root &lt; 0 || root &gt;= n
+                || edges.size() != static_cast&lt;std::size_t&gt;(n - 1)) {
+            throw std::invalid_argument("expected a nonempty rooted tree");
+        }
+        std::vector&lt;std::vector&lt;int&gt;&gt; graph(n);
+        for (auto [a, b] : edges) {
+            graph.at(a).push_back(b);
+            graph.at(b).push_back(a);
+        }
+        first_.resize(n);
+        depth_.assign(n, -1);
+        depth_[root] = 0;
+        int reached = 1;
+        std::vector&lt;int&gt; tour{root};
+        std::vector&lt;std::pair&lt;int, std::size_t&gt;&gt; frames{{root, 0}};
+        while (!frames.empty()) {
+            auto&amp; [vertex, edge] = frames.back();
+            if (edge == graph[vertex].size()) {
+                frames.pop_back();
+                if (!frames.empty()) tour.push_back(frames.back().first);
+                continue;
+            }
+            int next = graph[vertex][edge++];
+            if (depth_[next] != -1) continue;
+            ++reached;
+            depth_[next] = depth_[vertex] + 1;
+            first_[next] = tour.size();
+            tour.push_back(next);
+            frames.emplace_back(next, 0);
+        }
+        if (reached != n) throw std::invalid_argument("tree must be connected");
+        const std::size_t length = tour.size();
+        minimum_.push_back(std::move(tour));
+        for (int level = 1; level &lt; std::bit_width(length); ++level) {
+            std::size_t half = std::size_t{1} &lt;&lt; (level - 1);
+            const auto&amp; previous = minimum_.back();
+            std::vector&lt;int&gt; row;
+            row.reserve(length - 2 * half + 1);
+            for (std::size_t i = 0; i + half &lt; previous.size(); ++i) {
+                row.push_back(shallower(previous[i], previous[i + half]));
+            }
+            minimum_.push_back(std::move(row));
+        }
+    }
+
+    int lca(int a, int b) const {
+        std::size_t left = first_.at(a), right = first_.at(b);
+        if (left &gt; right) std::swap(left, right);
+        std::size_t level = std::bit_width(right - left + 1) - 1;
+        std::size_t width = std::size_t{1} &lt;&lt; level;
+        return shallower(minimum_[level][left], minimum_[level][right + 1 - width]);
+    }
+
+private:
+    std::vector&lt;std::size_t&gt; first_;
+    std::vector&lt;int&gt; depth_;
+    std::vector&lt;std::vector&lt;int&gt;&gt; minimum_;
+
+    int shallower(int a, int b) const { return depth_[a] &lt;= depth_[b] ? a : b; }
+};
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/tree.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Binary lifting over a nonempty undirected tree."""
+
+from collections.abc import Sequence
+
+
+class LowestCommonAncestor:
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0) -&gt; None:
+        if not 0 &lt;= root &lt; n or len(edges) != n - 1:
+            raise ValueError("expected a nonempty rooted tree")
+        graph = [[] for _ in range(n)]
+        for a, b in edges:
+            if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+                raise IndexError("edge endpoint is outside the tree")
+            graph[a].append(b)
+            graph[b].append(a)
+
+        self._depth = [-1] * n
+        self._depth[root] = 0
+        parent = [root] * n
+        queue = [root]
+        for vertex in queue:
+            for neighbor in graph[vertex]:
+                if self._depth[neighbor] == -1:
+                    parent[neighbor] = vertex
+                    self._depth[neighbor] = self._depth[vertex] + 1
+                    queue.append(neighbor)
+        if len(queue) != n:
+            raise ValueError("tree must be connected")
+        self._ancestors = [parent]
+        for _ in range(1, n.bit_length()):
+            previous = self._ancestors[-1]
+            self._ancestors.append([previous[vertex] for vertex in previous])
+
+    def _check_vertex(self, vertex: int) -&gt; None:
+        if not 0 &lt;= vertex &lt; len(self._depth):
+            raise IndexError("vertex is outside the tree")
+
+    def _lift(self, vertex: int, steps: int) -&gt; int:
+        bit = 0
+        while steps:
+            if steps &amp; 1:
+                vertex = self._ancestors[bit][vertex]
+            bit += 1
+            steps &gt;&gt;= 1
+        return vertex
+
+    def kth_ancestor(self, vertex: int, steps: int) -&gt; int | None:
+        self._check_vertex(vertex)
+        if steps &lt; 0:
+            raise ValueError("negative ancestor distance")
+        return self._lift(vertex, steps) if steps &lt;= self._depth[vertex] else None
+
+    def lca(self, a: int, b: int) -&gt; int:
+        self._check_vertex(a)
+        self._check_vertex(b)
+        if self._depth[a] &lt; self._depth[b]:
+            a, b = b, a
+        a = self._lift(a, self._depth[a] - self._depth[b])
+        if a == b:
+            return a
+        for level in reversed(self._ancestors):
+            if level[a] != level[b]:
+                a, b = level[a], level[b]
+        return self._ancestors[0][a]
+
+    def distance(self, a: int, b: int) -&gt; int:
+        ancestor = self.lca(a, b)
+        return self._depth[a] + self._depth[b] - 2 * self._depth[ancestor]
+
+
+class EulerTourLca:
+    """Answer rooted LCA queries with a sparse table of Euler-tour depths."""
+
+    def __init__(self, n: int, edges: Sequence[tuple[int, int]], root: int = 0) -&gt; None:
+        if not 0 &lt;= root &lt; n or len(edges) != n - 1:
+            raise ValueError("expected a nonempty rooted tree")
+        graph = [[] for _ in range(n)]
+        for a, b in edges:
+            if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
+                raise IndexError("edge endpoint is outside the tree")
+            graph[a].append(b)
+            graph[b].append(a)
+        first, depth = [0] * n, [-1] * n
+        depth[root] = 0
+        reached = 1
+        tour = [root]
+        stack = [(root, iter(graph[root]))]
+        while stack:
+            vertex, row = stack[-1]
+            neighbor = next(row, None)
+            if neighbor is None:
+                stack.pop()
+                if stack:
+                    tour.append(stack[-1][0])
+            elif depth[neighbor] == -1:
+                reached += 1
+                depth[neighbor] = depth[vertex] + 1
+                first[neighbor] = len(tour)
+                tour.append(neighbor)
+                stack.append((neighbor, iter(graph[neighbor])))
+        if reached != n:
+            raise ValueError("tree must be connected")
+
+        self._first = first
+        self._depth = depth
+        self._minimum = [tour]
+        for level in range(1, len(tour).bit_length()):
+            previous = self._minimum[-1]
+            half = 1 &lt;&lt; (level - 1)
+            self._minimum.append([
+                self._shallower(previous[i], previous[i + half])
+                for i in range(len(previous) - half)
+            ])
+
+    def _shallower(self, a: int, b: int) -&gt; int:
+        return a if self._depth[a] &lt;= self._depth[b] else b
+
+    def lca(self, a: int, b: int) -&gt; int:
+        if not (0 &lt;= a &lt; len(self._first) and 0 &lt;= b &lt; len(self._first)):
+            raise IndexError("vertex is outside the tree")
+        left, right = sorted((self._first[a], self._first[b]))
+        level = (right - left + 1).bit_length() - 1
+        row = self._minimum[level]
+        return self._shallower(row[left], row[right + 1 - (1 &lt;&lt; level)])
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/lca.html">Lowest Common Ancestor</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

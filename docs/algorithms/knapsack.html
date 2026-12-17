@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>0/1 and unbounded knapsack · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#dynamic-programming">Dynamic Programming</a></p>
+<h1>0/1 and unbounded knapsack</h1><p>Use decreasing capacity for unique items and increasing capacity for reusable items.</p>
+<dl><dt>Input and behavior</dt><dd>Positive weights, nonnegative capacity, empty selection allowed. C++ intermediate values fit int64.</dd>
+<dt>Complexity</dt><dd>O(nC) time and O(C) extra space for n items and capacity C.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/knapsack.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+using KnapsackItem = std::pair&lt;std::size_t, std::int64_t&gt;;
+
+inline std::int64_t knapsack(const std::vector&lt;KnapsackItem&gt;&amp; items,
+                             std::size_t capacity, bool unbounded = false) {
+    std::vector&lt;std::int64_t&gt; best;
+    if (capacity &gt;= best.max_size()) throw std::length_error("capacity too large");
+    best.resize(capacity + 1);
+    for (auto [weight, value] : items) {
+        if (weight == 0) throw std::invalid_argument("weights must be positive");
+        if (weight &gt; capacity) continue;
+        if (unbounded) {
+            // Ascending capacity allows the current item to be reused.
+            for (std::size_t c = weight; c &lt;= capacity; ++c) {
+                best[c] = std::max(best[c], best[c - weight] + value);
+            }
+        } else {
+            for (std::size_t c = capacity; c &gt;= weight; --c) {
+                best[c] = std::max(best[c], best[c - weight] + value);
+            }
+        }
+    }
+    return best[capacity];
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/knapsack.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Best value under a capacity bound, with 0/1 or unbounded reuse."""
+
+from collections.abc import Iterable
+
+
+def knapsack(items: Iterable[tuple[int, int]], capacity: int,
+             unbounded: bool = False) -&gt; int:
+    if capacity &lt; 0:
+        raise ValueError("negative capacity")
+    best = [0] * (capacity + 1)
+    for weight, value in items:
+        if weight &lt;= 0:
+            raise ValueError("weights must be positive")
+        spaces = (range(weight, capacity + 1) if unbounded
+                  else range(capacity, weight - 1, -1))
+        for available in spaces:
+            best[available] = max(best[available], best[available - weight] + value)
+    return best[capacity]
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/dynamic_programming/knapsack.html">Knapsack Problem</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

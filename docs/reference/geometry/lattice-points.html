@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Lattice points of non-lattice polygon · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/lattice-points.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/lattice-floor-sum.html">Floor sums under rational lines</a></li></ul></div><h1 id="lattice-points-inside-non-lattice-polygon">Lattice points inside non-lattice polygon<a class="headerlink" href="#lattice-points-inside-non-lattice-polygon" title="Permanent link">&para;</a></h1>
+<p>For lattice polygons there is Pick's formula to enumerate the lattice points inside the polygon.
+What about polygons with arbitrary vertices?</p>
+<p>Let's process each of the polygon's edges individually, and after that we may sum up the amounts of lattice points under each edge considering its orientations to choose a sign (like in calculating the area of a polygon using trapezoids).</p>
+<p>First of all we should note that if current edge has endpoints in <span class="arithmatex">\(A=(x_1;y_1)\)</span> and <span class="arithmatex">\(B=(x_2;y_2)\)</span> then it can be represented as a linear function:</p>
+<div class="arithmatex">\[y=y_1+(y_2-y_1) \cdot \dfrac{x-x_1}{x_2-x_1}=\left(\dfrac{y_2-y_1}{x_2-x_1}\right)\cdot x + \left(\dfrac{y_1x_2-x_1y_2}{x_2-x_1}\right)\]</div>
+<div class="arithmatex">\[y = k \cdot x + b,~k = \dfrac{y_2-y_1}{x_2-x_1},~b = \dfrac{y_1x_2-x_1y_2}{x_2-x_1}\]</div>
+<p>Now we will perform a substitution <span class="arithmatex">\(x=x'+\lceil x_1 \rceil\)</span> so that <span class="arithmatex">\(b' = b + k \cdot \lceil x_1 \rceil\)</span>.
+This allows us to work with <span class="arithmatex">\(x_1'=0\)</span> and <span class="arithmatex">\(x_2'=x_2 - \lceil x_1 \rceil\)</span>.
+Let's denote <span class="arithmatex">\(n = \lfloor x_2' \rfloor\)</span>.</p>
+<p>We will not sum up points at <span class="arithmatex">\(x = n\)</span> and on <span class="arithmatex">\(y = 0\)</span> for the integrity of the algorithm.
+They may be added manually afterwards.
+Thus we have to sum up <span class="arithmatex">\(\sum\limits_{x'=0}^{n - 1} \lfloor k' \cdot x' + b'\rfloor\)</span>. We also assume that <span class="arithmatex">\(k' \geq 0\)</span> and <span class="arithmatex">\(b'\geq 0\)</span>.
+Otherwise one should substitute <span class="arithmatex">\(x'=-t\)</span> and add <span class="arithmatex">\(\lceil|b'|\rceil\)</span> to <span class="arithmatex">\(b'\)</span>.</p>
+<p>Let's discuss how we can evaluate a sum <span class="arithmatex">\(\sum\limits_{x=0}^{n - 1} \lfloor k \cdot x + b\rfloor\)</span>.
+We have two cases:</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(k \geq 1\)</span> or <span class="arithmatex">\(b \geq 1\)</span>.</p>
+<p>Then we should start with summing up points below <span class="arithmatex">\(y=\lfloor k \rfloor \cdot x + \lfloor b \rfloor\)</span>. Their amount equals to</p>
+<div class="arithmatex">\[ \sum\limits_{x=0}^{n - 1} \lfloor k \rfloor \cdot x + \lfloor b \rfloor=\dfrac{(\lfloor k \rfloor(n-1)+2\lfloor b \rfloor) n}{2}. \]</div>
+<p>Now we are interested only in points <span class="arithmatex">\((x;y)\)</span> such that <span class="arithmatex">\(\lfloor k \rfloor \cdot x + \lfloor b \rfloor &lt; y \leq k\cdot x + b\)</span>.
+This amount is the same as the number of points such that <span class="arithmatex">\(0 &lt; y \leq (k - \lfloor k \rfloor) \cdot x + (b - \lfloor b \rfloor)\)</span>.
+So we reduced our problem to <span class="arithmatex">\(k'= k - \lfloor k \rfloor\)</span>, <span class="arithmatex">\(b' = b - \lfloor b \rfloor\)</span> and both <span class="arithmatex">\(k'\)</span> and <span class="arithmatex">\(b'\)</span> less than <span class="arithmatex">\(1\)</span> now.
+Here is a picture, we just summed up blue points and subtracted the blue linear function from the black one to reduce problem to smaller values for <span class="arithmatex">\(k\)</span> and <span class="arithmatex">\(b\)</span>:
+<div>
+  <img src="lattice.png" alt="Subtracting floored linear function">
+</div></p>
+</li>
+<li>
+<p><span class="arithmatex">\(k &lt; 1\)</span> and <span class="arithmatex">\(b &lt; 1\)</span>.</p>
+<p>If <span class="arithmatex">\(\lfloor k \cdot n + b\rfloor\)</span> equals <span class="arithmatex">\(0\)</span>, we can safely return <span class="arithmatex">\(0\)</span>.
+If this is not the case, we can say that there are no lattice points such that <span class="arithmatex">\(x &lt; 0\)</span> and <span class="arithmatex">\(0 &lt; y \leq k \cdot x + b\)</span>.
+That means that we will have the same answer if we consider new reference system in which <span class="arithmatex">\(O'=(n;\lfloor k\cdot n + b\rfloor)\)</span>, axis <span class="arithmatex">\(x'\)</span> is directed down and axis <span class="arithmatex">\(y'\)</span> is directed to the left.
+For this reference system we are interested in lattice points on the set</p>
+<div class="arithmatex">\[ \left\{(x;y)~\bigg|~0 \leq x &lt; \lfloor k \cdot n + b\rfloor,~ 0 &lt; y \leq \dfrac{x+(k\cdot n+b)-\lfloor k\cdot n + b \rfloor}{k}\right\} \]</div>
+<p>which returns us back to the case <span class="arithmatex">\(k&gt;1\)</span>.
+You can see new reference point <span class="arithmatex">\(O'\)</span> and axes <span class="arithmatex">\(X'\)</span> and <span class="arithmatex">\(Y'\)</span> in the picture below:
+<div>
+  <img src="mirror.png" alt="New reference and axes">
+</div>
+As you see, in new reference system linear function will have coefficient <span class="arithmatex">\(\tfrac 1 k\)</span> and its zero will be in the point <span class="arithmatex">\(\lfloor k\cdot n + b \rfloor-(k\cdot n+b)\)</span> which makes formula above correct.</p>
+</li>
+</ul>
+<h2 id="complexity-analysis">Complexity analysis<a class="headerlink" href="#complexity-analysis" title="Permanent link">&para;</a></h2>
+<p>We have to count at most <span class="arithmatex">\(\dfrac{(k(n-1)+2b)n}{2}\)</span> points.
+Among them we will count <span class="arithmatex">\(\dfrac{\lfloor k \rfloor (n-1)+2\lfloor b \rfloor}{2}\)</span> on the very first step.
+We may consider that <span class="arithmatex">\(b\)</span> is negligibly small because we can start with making it less than <span class="arithmatex">\(1\)</span>.
+In that case we cay say that we count about <span class="arithmatex">\(\dfrac{\lfloor k \rfloor}{k} \geq \dfrac 1 2\)</span>  of all points.
+Thus we will finish in <span class="arithmatex">\(O(\log n)\)</span> steps.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here is simple function which calculates number of integer points <span class="arithmatex">\((x;y)\)</span> such for <span class="arithmatex">\(0 \leq x &lt; n\)</span> and <span class="arithmatex">\(0 &lt; y \leq \lfloor k x+b\rfloor\)</span>:</p>
+<pre class="highlight"><code class="language-cpp">int count_lattices(Fraction k, Fraction b, long long n) {
+    auto fk = k.floor();
+    auto fb = b.floor();
+    auto cnt = 0LL;
+    if (k &gt;= 1 || b &gt;= 1) {
+        cnt += (fk * (n - 1) + 2 * fb) * n / 2;
+        k -= fk;
+        b -= fb;
+    }
+    auto t = k * n + b;
+    auto ft = t.floor();
+    if (ft &gt;= 1) {
+        cnt += count_lattices(1 / k, (t - t.floor()) / k, t.floor());
+    }
+    return cnt;
+}</code></pre>
+<p>Here <code>Fraction</code> is some class handling rational numbers.
+On practice it seems that if all denominators and numerators are at most <span class="arithmatex">\(C\)</span> by absolute value then in the recursive calls they will be at most <span class="arithmatex">\(C^2\)</span> if you keep dividing numerators and denominators by their greatest common divisor.
+Given this assumption we can say that one may use doubles and require accuracy of <span class="arithmatex">\(\varepsilon^2\)</span> where <span class="arithmatex">\(\varepsilon\)</span> is accuracy with which <span class="arithmatex">\(k\)</span> and <span class="arithmatex">\(b\)</span> are given.
+That means that in floor one should consider numbers as integer if they differs at most by <span class="arithmatex">\(\varepsilon^2\)</span> from an integer.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/lattice-points.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

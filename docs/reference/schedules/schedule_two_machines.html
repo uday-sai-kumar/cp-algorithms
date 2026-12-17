@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Scheduling jobs on two machines · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/schedules/schedule_two_machines.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-scheduling.html">Greedy scheduling in four models</a></li></ul></div><h1 id="scheduling-jobs-on-two-machines">Scheduling jobs on two machines<a class="headerlink" href="#scheduling-jobs-on-two-machines" title="Permanent link">&para;</a></h1>
+<p>This task is about finding an optimal schedule for <span class="arithmatex">\(n\)</span> jobs on two machines.
+Every item must first be processed on the first machine, and afterwards on the second one.
+The <span class="arithmatex">\(i\)</span>-th job takes <span class="arithmatex">\(a_i\)</span> time on the first machine, and <span class="arithmatex">\(b_i\)</span> time on the second machine.
+Each machine can only process one job at a time.</p>
+<p>We want to find the optimal order of the jobs, so that the final processing time is the minimum possible.</p>
+<p>This solution that is discussed here is called Johnson's rule (named after S. M. Johnson).</p>
+<p>It is worth noting, that the task becomes NP-complete, if we have more than two machines.</p>
+<h2 id="construction-of-the-algorithm">Construction of the algorithm<a class="headerlink" href="#construction-of-the-algorithm" title="Permanent link">&para;</a></h2>
+<p>Note first, that we can assume that the order of jobs for the first and the second machine have to coincide.
+In fact, since the jobs for the second machine become available after processing them at the first, and if there are several jobs available for the second machine, than the processing time will be equal to the sum of their <span class="arithmatex">\(b_i\)</span>, regardless of their order.
+Therefore it is only advantageous to send the jobs to the second machine in the same order as we sent them to the first machine.</p>
+<p>Consider the order of the jobs, which coincides with their input order <span class="arithmatex">\(1, 2, \dots, n\)</span>.</p>
+<p>We denote by <span class="arithmatex">\(x_i\)</span> the <strong>idle time</strong> of the second machine immediately before processing <span class="arithmatex">\(i\)</span>.
+Our goal is to <strong>minimize the total idle time</strong>:</p>
+<div class="arithmatex">\[F(x) = \sum x_i ~ \rightarrow \min\]</div>
+<p>For the first job we have <span class="arithmatex">\(x_1 = a_1\)</span>.
+For the second job, since it gets sent to the machine at the time <span class="arithmatex">\(a_1 + a_2\)</span>, and the second machine gets free at <span class="arithmatex">\(x_1 + b_1\)</span>, we have <span class="arithmatex">\(x_2 = \max\left((a_1 + a_2) - (x_1 + b_1), 0\right)\)</span>.
+In general we get the equation:</p>
+<div class="arithmatex">\[x_k = \max\left(\sum_{i=1}^k a_i - \sum_{i=1}^{k-1} b_i - \sum_{i=1}^{k-1} x_i, 0 \right)\]</div>
+<p>We can now calculate the <strong>total idle time</strong> <span class="arithmatex">\(F(x)\)</span>.
+It is claimed that it has the form</p>
+<div class="arithmatex">\[F(x) = \max_{k=1 \dots n} K_i,\]</div>
+<p>where</p>
+<div class="arithmatex">\[K_i = \sum_{i=1}^k a_i - \sum_{i=1}^{k-1} b_i.\]</div>
+<p>This can be easily verified using induction.</p>
+<p>We now use the <strong>permutation method</strong>:
+we will exchange two neighboring jobs <span class="arithmatex">\(j\)</span> and <span class="arithmatex">\(j+1\)</span> and see how this will change the total idle time.</p>
+<p>By the form of the expression of <span class="arithmatex">\(K_i\)</span>, it is clear that only <span class="arithmatex">\(K_j\)</span> and <span class="arithmatex">\(K_{j+1}\)</span> change, we denote their new values with <span class="arithmatex">\(K_j'\)</span> and <span class="arithmatex">\(K_{j+1}'\)</span>.</p>
+<p>If this change from of the jobs <span class="arithmatex">\(j\)</span> and <span class="arithmatex">\(j+1\)</span> increased the total idle time, it has to be the case that:</p>
+<div class="arithmatex">\[\max(K_j, K_{j+1}) \le \max(K_j', K_{j+1}')\]</div>
+<p>(Switching two jobs might also have no impact at all.
+The above condition is only a sufficient one, but not a necessary one.)</p>
+<p>After removing <span class="arithmatex">\(\sum_{i=1}^{j+1} a_i - \sum_{i=1}^{j-1} b_i\)</span> from both sides of the inequality, we get:</p>
+<div class="arithmatex">\[\max(-a_{j+1}, -b_j) \le \max(-b_{j+1}, -a_j)\]</div>
+<p>And after getting rid of the negative signs:</p>
+<div class="arithmatex">\[\min(a_j, b_{j+1}) \le \min(b_j, a_{j+1})\]</div>
+<p>Thus we obtained a <strong>comparator</strong>:
+by sorting the jobs on it, we obtain an optimal order of the jobs, in which no two jobs can be switched with an improvement of the final time.</p>
+<p>However you can further <strong>simplify</strong> the sorting, if you look at the comparator from a different angle.
+The comparator can be interpreted in the following way:
+If we have the four times <span class="arithmatex">\((a_j, a_{j+1}, b_j, b_{j+1})\)</span>, and the minimum of them is a time corresponding to the first machine, then the corresponding job should be done first.
+If the minimum time is a time from the second machine, then it should go later.
+Thus we can sort the jobs by <span class="arithmatex">\(\min(a_i, b_i)\)</span>, and if the processing time of the current job on the first machine is less then the processing time on the second machine, then this job must be done before all the remaining jobs, and otherwise after all remaining tasks.</p>
+<p>One way or another, it turns out that by Johnson's rule we can solve the problem by sorting the jobs, and thus receive a time complexity of <span class="arithmatex">\(O(n \log n)\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Here we implement the second variation of the described algorithm.</p>
+<pre class="highlight"><code class="language-cpp">struct Job {
+    int a, b, idx;
+
+    bool operator&lt;(Job o) const {
+        return min(a, b) &lt; min(o.a, o.b);
+    }
+};
+
+vector&lt;Job&gt; johnsons_rule(vector&lt;Job&gt; jobs) {
+    sort(jobs.begin(), jobs.end());
+    vector&lt;Job&gt; a, b;
+    for (Job j : jobs) {
+        if (j.a &lt; j.b)
+            a.push_back(j);
+        else
+            b.push_back(j);
+    }
+    a.insert(a.end(), b.rbegin(), b.rend());
+    return a;
+}
+
+pair&lt;int, int&gt; finish_times(vector&lt;Job&gt; const&amp; jobs) {
+    int t1 = 0, t2 = 0;
+    for (Job j : jobs) {
+        t1 += j.a;
+        t2 = max(t2, t1) + j.b;
+    }
+    return make_pair(t1, t2);
+}</code></pre>
+<p>All the information about each job is store in struct.
+The first function sorts all jobs and computes the optimal schedule.
+The second function computes the finish times of both machines given a schedule.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/schedules/schedule_two_machines.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Second best Minimum Spanning Tree - Using Kruskal and Lowest Common Ancestor · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/second_best_mst.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-second-best-mst.html">Second-best minimum spanning tree</a></li></ul></div><h1 id="second-best-minimum-spanning-tree">Second Best Minimum Spanning Tree<a class="headerlink" href="#second-best-minimum-spanning-tree" title="Permanent link">&para;</a></h1>
+<p>A Minimum Spanning Tree <span class="arithmatex">\(T\)</span> is a tree for the given graph <span class="arithmatex">\(G\)</span> which spans over all vertices of the given graph and has the minimum weight sum of all the edges, from all the possible spanning trees.
+A second best MST <span class="arithmatex">\(T'\)</span> is a spanning tree, that has the second minimum weight sum of all the edges, from all the possible spanning trees of the graph <span class="arithmatex">\(G\)</span>.</p>
+<h2 id="observation">Observation<a class="headerlink" href="#observation" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(T\)</span> be the Minimum Spanning Tree of a graph <span class="arithmatex">\(G\)</span>.
+It can be observed, that the second best Minimum Spanning Tree differs from <span class="arithmatex">\(T\)</span> by only one edge replacement. (For a proof of this statement refer to problem 23-1 <a href="http://www-bcf.usc.edu/~shanghua/teaching/Spring2010/public_html/files/HW2_Solutions_A.pdf">here</a>).</p>
+<p>So we need to find an edge <span class="arithmatex">\(e_{new}\)</span> which is in not in <span class="arithmatex">\(T\)</span>, and replace it with an edge in <span class="arithmatex">\(T\)</span> (let it be <span class="arithmatex">\(e_{old}\)</span>) such that the new graph <span class="arithmatex">\(T' = (T \cup \{e_{new}\}) \setminus \{e_{old}\}\)</span> is a spanning tree and the weight difference (<span class="arithmatex">\(e_{new} - e_{old}\)</span>) is minimum.</p>
+<h2 id="using-kruskals-algorithm">Using Kruskal's Algorithm<a class="headerlink" href="#using-kruskals-algorithm" title="Permanent link">&para;</a></h2>
+<p>We can use Kruskal's algorithm to find the MST first, and then just try to remove a single edge from it and replace it with another.</p>
+<ol>
+<li>Sort the edges in <span class="arithmatex">\(O(E \log E)\)</span>, then find a MST using Kruskal in <span class="arithmatex">\(O(E)\)</span>.</li>
+<li>For each edge in the MST (we will have <span class="arithmatex">\(V-1\)</span> edges in it) temporarily exclude it from the edge list so that it cannot be chosen.</li>
+<li>Then, again try to find a MST in <span class="arithmatex">\(O(E)\)</span> using the remaining edges.</li>
+<li>Do this for all the edges in MST, and take the best of all.</li>
+</ol>
+<p>Note: we don’t need to sort the edges again in for Step 3.</p>
+<p>So, the overall time complexity will be <span class="arithmatex">\(O(E \log V + E + V E)\)</span> = <span class="arithmatex">\(O(V E)\)</span>.</p>
+<h2 id="modeling-into-a-lowest-common-ancestor-lca-problem">Modeling into a Lowest Common Ancestor (LCA) problem<a class="headerlink" href="#modeling-into-a-lowest-common-ancestor-lca-problem" title="Permanent link">&para;</a></h2>
+<p>In the previous approach we tried all possibilities of removing one edge of the MST.
+Here we will do the exact opposite.
+We try to add every edge that is not already in the MST.</p>
+<ol>
+<li>Sort the edges in <span class="arithmatex">\(O(E \log E)\)</span>, then find a MST using Kruskal in <span class="arithmatex">\(O(E)\)</span>.</li>
+<li>For each edge <span class="arithmatex">\(e\)</span> not already in the MST, temporarily add it to the MST, creating a cycle. The cycle will pass through the LCA.</li>
+<li>Find the edge <span class="arithmatex">\(k\)</span> with maximal weight in the cycle that is not equal to <span class="arithmatex">\(e\)</span>, by following the parents of the nodes of edge <span class="arithmatex">\(e\)</span>, up to the LCA.</li>
+<li>Remove <span class="arithmatex">\(k\)</span> temporarily, creating a new spanning tree.</li>
+<li>Compute the weight difference <span class="arithmatex">\(\delta = weight(e) - weight(k)\)</span>, and remember it together with the changed edge.</li>
+<li>Repeat step 2 for all other edges, and return the spanning tree with the smallest weight difference to the MST.</li>
+</ol>
+<p>The time complexity of the algorithm depends on how we compute the <span class="arithmatex">\(k\)</span>s, which are the maximum weight edges in step 2 of this algorithm.
+One way to compute them efficiently in <span class="arithmatex">\(O(E \log V)\)</span> is to transform the problem into a Lowest Common Ancestor (LCA) problem.</p>
+<p>We will preprocess the LCA by rooting the MST and will also compute the maximum edge weights for each node on the paths to their ancestors. 
+This can be done using <a href="lca_binary_lifting.html">Binary Lifting</a> for LCA.</p>
+<p>The final time complexity of this approach is <span class="arithmatex">\(O(E \log V)\)</span>.</p>
+<p>For example:</p>
+<div>
+  <img src="second_best_mst_1.png" alt="MST">
+  <img src="second_best_mst_2.png" alt="Second best MST">
+  <br>
+
+*In the image left is the MST and right is the second best MST.*
+</div>
+
+<p>In the given graph suppose we root the MST at the blue vertex on the top, and then run our algorithm by start picking the edges not in MST.
+Let the edge picked first be the edge <span class="arithmatex">\((u, v)\)</span> with weight 36.
+Adding this edge to the tree forms a cycle 36 - 7 - 2 - 34.</p>
+<p>Now we will find the maximum weight edge in this cycle by finding the <span class="arithmatex">\(\text{LCA}(u, v) = p\)</span>.
+We compute the maximum weight edge on the paths from <span class="arithmatex">\(u\)</span> to <span class="arithmatex">\(p\)</span> and from <span class="arithmatex">\(v\)</span> to <span class="arithmatex">\(p\)</span>.
+Note: the <span class="arithmatex">\(\text{LCA}(u, v)\)</span> can also be equal to <span class="arithmatex">\(u\)</span> or <span class="arithmatex">\(v\)</span> in some case.
+In this example we will get the edge with weight 34 as maximum edge weight in the cycle.
+By removing the edge we get a new spanning tree, that has a weight difference of only 2.</p>
+<p>After doing this also with all other edges that are not part of the initial MST, we can see that this spanning tree was also the second best spanning tree overall.
+Choosing the edge with weight 14 will increase the weight of the tree by 7, choosing the edge with weight 27 increases it by 14, choosing the edge with weight 28 increases it by 21, and choosing the edge with weight 39 will increase the tree by 5.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<pre class="highlight"><code class="language-cpp">struct edge {
+    int s, e, w, id;
+    bool operator&lt;(const struct edge&amp; other) { return w &lt; other.w; }
+};
+typedef struct edge Edge;
+
+const int N = 2e5 + 5;
+long long res = 0, ans = 1e18;
+int n, m, a, b, w, id, l = 21;
+vector&lt;Edge&gt; edges;
+vector&lt;int&gt; h(N, 0), parent(N, -1), size(N, 0), present(N, 0);
+vector&lt;vector&lt;pair&lt;int, int&gt;&gt;&gt; adj(N), dp(N, vector&lt;pair&lt;int, int&gt;&gt;(l));
+vector&lt;vector&lt;int&gt;&gt; up(N, vector&lt;int&gt;(l, -1));
+
+pair&lt;int, int&gt; combine(pair&lt;int, int&gt; a, pair&lt;int, int&gt; b) {
+    vector&lt;int&gt; v = {a.first, a.second, b.first, b.second};
+    int topTwo = -3, topOne = -2;
+    for (int c : v) {
+        if (c &gt; topOne) {
+            topTwo = topOne;
+            topOne = c;
+        } else if (c &gt; topTwo &amp;&amp; c &lt; topOne) {
+            topTwo = c;
+        }
+    }
+    return {topOne, topTwo};
+}
+
+void dfs(int u, int par, int d) {
+    h[u] = 1 + h[par];
+    up[u][0] = par;
+    dp[u][0] = {d, -1};
+    for (auto v : adj[u]) {
+        if (v.first != par) {
+            dfs(v.first, u, v.second);
+        }
+    }
+}
+
+pair&lt;int, int&gt; lca(int u, int v) {
+    pair&lt;int, int&gt; ans = {-2, -3};
+    if (h[u] &lt; h[v]) {
+        swap(u, v);
+    }
+    for (int i = l - 1; i &gt;= 0; i--) {
+        if (h[u] - h[v] &gt;= (1 &lt;&lt; i)) {
+            ans = combine(ans, dp[u][i]);
+            u = up[u][i];
+        }
+    }
+    if (u == v) {
+        return ans;
+    }
+    for (int i = l - 1; i &gt;= 0; i--) {
+        if (up[u][i] != -1 &amp;&amp; up[v][i] != -1 &amp;&amp; up[u][i] != up[v][i]) {
+            ans = combine(ans, combine(dp[u][i], dp[v][i]));
+            u = up[u][i];
+            v = up[v][i];
+        }
+    }
+    ans = combine(ans, combine(dp[u][0], dp[v][0]));
+    return ans;
+}
+
+int main(void) {
+    cin &gt;&gt; n &gt;&gt; m;
+    for (int i = 1; i &lt;= n; i++) {
+        parent[i] = i;
+        size[i] = 1;
+    }
+    for (int i = 1; i &lt;= m; i++) {
+        cin &gt;&gt; a &gt;&gt; b &gt;&gt; w; // 1-indexed
+        edges.push_back({a, b, w, i - 1});
+    }
+    sort(edges.begin(), edges.end());
+    for (int i = 0; i &lt;= m - 1; i++) {
+        a = edges[i].s;
+        b = edges[i].e;
+        w = edges[i].w;
+        id = edges[i].id;
+        if (unite_set(a, b)) { 
+            adj[a].emplace_back(b, w);
+            adj[b].emplace_back(a, w);
+            present[id] = 1;
+            res += w;
+        }
+    }
+    dfs(1, 0, 0);
+    for (int i = 1; i &lt;= l - 1; i++) {
+        for (int j = 1; j &lt;= n; ++j) {
+            if (up[j][i - 1] != -1) {
+                int v = up[j][i - 1];
+                up[j][i] = up[v][i - 1];
+                dp[j][i] = combine(dp[j][i - 1], dp[v][i - 1]);
+            }
+        }
+    }
+    for (int i = 0; i &lt;= m - 1; i++) {
+        id = edges[i].id;
+        w = edges[i].w;
+        if (!present[id]) {
+            auto rem = lca(edges[i].s, edges[i].e);
+            if (rem.first != w) {
+                if (ans &gt; res + w - rem.first) {
+                    ans = res + w - rem.first;
+                }
+            } else if (rem.second != -1) {
+                if (ans &gt; res + w - rem.second) {
+                    ans = res + w - rem.second;
+                }
+            }
+        }
+    }
+    cout &lt;&lt; ans &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Competitive Programming-3, by Steven Halim</li>
+<li><a href="http://web.mit.edu/6.263/www/quiz1-f05-sol.pdf">web.mit.edu</a></li>
+</ol>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/609/E">Codeforces - Minimum spanning tree for each edge</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/second_best_mst.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

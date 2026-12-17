@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Linear Congruence Equation · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/linear_congruence_equation.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/congruences.html">Modular inverse, linear congruences and CRT</a></li></ul></div><h1 id="linear-congruence-equation">Linear Congruence Equation<a class="headerlink" href="#linear-congruence-equation" title="Permanent link">&para;</a></h1>
+<p>This equation is of the form:</p>
+<div class="arithmatex">\[a \cdot x \equiv b \pmod n,\]</div>
+<p>where <span class="arithmatex">\(a\)</span>, <span class="arithmatex">\(b\)</span> and <span class="arithmatex">\(n\)</span> are given integers and <span class="arithmatex">\(x\)</span> is an unknown integer.</p>
+<p>It is required to find the value <span class="arithmatex">\(x\)</span> from the interval <span class="arithmatex">\([0, n-1]\)</span> (clearly, on the entire number line there can be infinitely many solutions that will differ from each other in <span class="arithmatex">\(n \cdot k\)</span> , where <span class="arithmatex">\(k\)</span> is any integer). If the solution is not unique, then we will consider how to get all the solutions.</p>
+<h2 id="solution-by-finding-the-inverse-element">Solution by finding the inverse element<a class="headerlink" href="#solution-by-finding-the-inverse-element" title="Permanent link">&para;</a></h2>
+<p>Let us first consider a simpler case where <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(n\)</span> are <strong>coprime</strong> (<span class="arithmatex">\(\gcd(a, n) = 1\)</span>).
+Then one can find the <a href="module-inverse.html">inverse</a> of <span class="arithmatex">\(a\)</span>, and multiplying both sides of the equation with the inverse, and we can get a <strong>unique</strong> solution.</p>
+<div class="arithmatex">\[x \equiv b \cdot a ^ {- 1} \pmod n\]</div>
+<p>Now consider the case where <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(n\)</span> are <strong>not coprime</strong> (<span class="arithmatex">\(\gcd(a, n) \ne 1\)</span>).
+Then the solution will not always exist (for example <span class="arithmatex">\(2 \cdot x \equiv 1 \pmod 4\)</span> has no solution).</p>
+<p>Let <span class="arithmatex">\(g = \gcd(a, n)\)</span>, i.e. the <a href="euclid-algorithm.html">greatest common divisor</a> of <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(n\)</span> (which in this case is greater than one).</p>
+<p>Then, if <span class="arithmatex">\(b\)</span> is not divisible by <span class="arithmatex">\(g\)</span>, there is no solution. In fact, for any <span class="arithmatex">\(x\)</span> the left side of the equation <span class="arithmatex">\(a \cdot x \pmod n\)</span> , is always divisible by <span class="arithmatex">\(g\)</span>, while the right-hand side is not divisible by it, hence it follows that there are no solutions.</p>
+<p>If <span class="arithmatex">\(g\)</span> divides <span class="arithmatex">\(b\)</span>, then by dividing both sides of the equation by <span class="arithmatex">\(g\)</span> (i.e. dividing <span class="arithmatex">\(a\)</span>, <span class="arithmatex">\(b\)</span> and <span class="arithmatex">\(n\)</span> by <span class="arithmatex">\(g\)</span>), we receive a new equation:</p>
+<div class="arithmatex">\[a^\prime \cdot x \equiv b^\prime \pmod{n^\prime}\]</div>
+<p>in which <span class="arithmatex">\(a^\prime\)</span> and <span class="arithmatex">\(n^\prime\)</span> are already relatively prime, and we have already learned how to handle such an equation.
+We get <span class="arithmatex">\(x^\prime\)</span> as solution for <span class="arithmatex">\(x\)</span>.</p>
+<p>It is clear that this <span class="arithmatex">\(x^\prime\)</span> will also be a solution of the original equation.
+However it will <strong>not be the only solution</strong>.
+It can be shown that the original equation has exactly <span class="arithmatex">\(g\)</span> solutions, and they will look like this:</p>
+<div class="arithmatex">\[x_i \equiv (x^\prime + i\cdot n^\prime) \pmod n \quad \text{for } i = 0 \ldots g-1\]</div>
+<p>Summarizing, we can say that the <strong>number of solutions</strong> of the linear congruence equation is equal to either <span class="arithmatex">\(g = \gcd(a, n)\)</span> or to zero.</p>
+<h2 id="solution-with-the-extended-euclidean-algorithm">Solution with the Extended Euclidean Algorithm<a class="headerlink" href="#solution-with-the-extended-euclidean-algorithm" title="Permanent link">&para;</a></h2>
+<p>We can rewrite the linear congruence to the following Diophantine equation:</p>
+<div class="arithmatex">\[a \cdot x + n \cdot k = b,\]</div>
+<p>where <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(k\)</span> are unknown integers.</p>
+<p>The method of solving this equation is described in the corresponding article <a href="linear-diophantine-equation.html">Linear Diophantine equations</a> and it consists of applying the <a href="extended-euclid-algorithm.html">Extended Euclidean Algorithm</a>.</p>
+<p>It also describes the method of obtaining all solutions of this equation from one found solution, and incidentally this method, when carefully considered, is absolutely equivalent to the method described in the previous section.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/linear_congruence_equation.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

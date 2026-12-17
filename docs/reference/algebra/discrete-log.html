@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Discrete Log · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/algebra/discrete-log.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/discrete_log.html">Coprime discrete logarithm</a></li></ul></div><h1 id="discrete-logarithm">Discrete Logarithm<a class="headerlink" href="#discrete-logarithm" title="Permanent link">&para;</a></h1>
+<p>The discrete logarithm is an integer <span class="arithmatex">\(x\)</span> satisfying the equation</p>
+<div class="arithmatex">\[a^x \equiv b \pmod m\]</div>
+<p>for given integers <span class="arithmatex">\(a\)</span>, <span class="arithmatex">\(b\)</span> and <span class="arithmatex">\(m\)</span>.</p>
+<p>The discrete logarithm does not always exist, for instance there is no solution to <span class="arithmatex">\(2^x \equiv 3 \pmod 7\)</span>. There is no simple condition to determine if the discrete logarithm exists.</p>
+<p>In this article, we describe the <strong>Baby-step giant-step</strong> algorithm, an algorithm to compute the discrete logarithm proposed by Shanks in 1971, which has the time complexity <span class="arithmatex">\(O(\sqrt{m})\)</span>. This is a <strong>meet-in-the-middle</strong> algorithm because it uses the technique of separating tasks in half.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Consider the equation:</p>
+<div class="arithmatex">\[a^x \equiv b \pmod m,\]</div>
+<p>where <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(m\)</span> are relatively prime.</p>
+<p>Let <span class="arithmatex">\(x = np - q\)</span>, where <span class="arithmatex">\(n\)</span> is some pre-selected constant (we will describe how to select <span class="arithmatex">\(n\)</span> later). <span class="arithmatex">\(p\)</span> is known as <strong>giant step</strong>, since increasing it by one increases <span class="arithmatex">\(x\)</span> by <span class="arithmatex">\(n\)</span>. Similarly, <span class="arithmatex">\(q\)</span> is known as <strong>baby step</strong>.</p>
+<p>Obviously, any number <span class="arithmatex">\(x\)</span> in the interval <span class="arithmatex">\([0; m)\)</span> can be represented in this form, where <span class="arithmatex">\(p \in [1; \lceil \frac{m}{n} \rceil ]\)</span> and <span class="arithmatex">\(q \in [0; n]\)</span>.</p>
+<p>Then, the equation becomes:</p>
+<div class="arithmatex">\[a^{np - q} \equiv b \pmod m.\]</div>
+<p>Using the fact that <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(m\)</span> are relatively prime, we obtain:</p>
+<div class="arithmatex">\[a^{np} \equiv ba^q \pmod m\]</div>
+<p>This new equation can be rewritten in a simplified form:</p>
+<div class="arithmatex">\[f_1(p) = f_2(q).\]</div>
+<p>This problem can be solved using the meet-in-the-middle method as follows:</p>
+<ul>
+<li>Calculate <span class="arithmatex">\(f_1\)</span> for all possible arguments <span class="arithmatex">\(p\)</span>. Sort the array of value-argument pairs.</li>
+<li>For all possible arguments <span class="arithmatex">\(q\)</span>, calculate <span class="arithmatex">\(f_2\)</span> and look for the corresponding <span class="arithmatex">\(p\)</span> in the sorted array using binary search.</li>
+</ul>
+<h2 id="complexity">Complexity<a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h2>
+<p>We can calculate <span class="arithmatex">\(f_1(p)\)</span> in <span class="arithmatex">\(O(\log m)\)</span> using the <a href="binary-exp.html">binary exponentiation algorithm</a>. Similarly for <span class="arithmatex">\(f_2(q)\)</span>.</p>
+<p>In the first step of the algorithm, we need to calculate <span class="arithmatex">\(f_1\)</span> for every possible argument <span class="arithmatex">\(p\)</span> and then sort the values. Thus, this step has complexity:</p>
+<div class="arithmatex">\[O\left(\left\lceil \frac{m}{n} \right\rceil \left(\log m + \log \left\lceil \frac{m}{n} \right\rceil \right)\right) = O\left( \left\lceil \frac {m}{n} \right\rceil \log m\right)\]</div>
+<p>In the second step of the algorithm, we need to calculate <span class="arithmatex">\(f_2(q)\)</span> for every possible argument <span class="arithmatex">\(q\)</span> and then do a binary search on the array of values of <span class="arithmatex">\(f_1\)</span>, thus this step has complexity:</p>
+<div class="arithmatex">\[O\left(n \left(\log m + \log \frac{m}{n} \right) \right) = O\left(n \log m\right).\]</div>
+<p>Now, when we add these two complexities, we get <span class="arithmatex">\(\log m\)</span> multiplied by the sum of <span class="arithmatex">\(n\)</span> and <span class="arithmatex">\(m/n\)</span>, which is minimal when <span class="arithmatex">\(n = m/n\)</span>, which means, to achieve optimal performance, <span class="arithmatex">\(n\)</span> should be chosen such that:</p>
+<div class="arithmatex">\[n = \sqrt{m}.\]</div>
+<p>Then, the complexity of the algorithm becomes:</p>
+<div class="arithmatex">\[O(\sqrt {m} \log m).\]</div>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<h3 id="the-simplest-implementation">The simplest implementation<a class="headerlink" href="#the-simplest-implementation" title="Permanent link">&para;</a></h3>
+<p>In the following code, the function <code>powmod</code> calculates <span class="arithmatex">\(a^b \pmod m\)</span> and the function <code>solve</code> produces a proper solution to the problem.
+It returns <span class="arithmatex">\(-1\)</span> if there is no solution and returns one of the possible solutions otherwise.</p>
+<pre class="highlight"><code class="language-cpp">int powmod(int a, int b, int m) {
+    int res = 1;
+    while (b &gt; 0) {
+        if (b &amp; 1) {
+            res = (res * 1ll * a) % m;
+        }
+        a = (a * 1ll * a) % m;
+        b &gt;&gt;= 1;
+    }
+    return res;
+}
+
+int solve(int a, int b, int m) {
+    a %= m, b %= m;
+    int n = sqrt(m) + 1;
+    map&lt;int, int&gt; vals;
+    for (int p = 1; p &lt;= n; ++p)
+        vals[powmod(a, p * n, m)] = p;
+    for (int q = 0; q &lt;= n; ++q) {
+        int cur = (powmod(a, q, m) * 1ll * b) % m;
+        if (vals.count(cur)) {
+            int ans = vals[cur] * n - q;
+            return ans;
+        }
+    }
+    return -1;
+}</code></pre>
+<p>In this code, we used <code>map</code> from the C++ standard library to store the values of <span class="arithmatex">\(f_1\)</span>.
+Internally, <code>map</code> uses a red-black tree to store values.
+Thus this code is a little bit slower than if we had used an array and binary searched, but is much easier to write.</p>
+<p>Notice that our code assumes <span class="arithmatex">\(0^0 = 1\)</span>, i.e. the code will compute <span class="arithmatex">\(0\)</span> as solution for the equation <span class="arithmatex">\(0^x \equiv 1 \pmod m\)</span> and also as solution for <span class="arithmatex">\(0^x \equiv 0 \pmod 1\)</span>.
+This is an often used convention in algebra, but it's also not universally accepted in all areas.
+Sometimes <span class="arithmatex">\(0^0\)</span> is simply undefined.
+If you don't like our convention, then you need to handle the case <span class="arithmatex">\(a=0\)</span> separately:</p>
+<pre class="highlight"><code class="language-cpp">    if (a == 0)
+        return b == 0 ? 1 : -1;</code></pre>
+<p>Another thing to note is that, if there are multiple arguments <span class="arithmatex">\(p\)</span> that map to the same value of <span class="arithmatex">\(f_1\)</span>, we only store one such argument.
+This works in this case because we only want to return one possible solution.
+If we need to return all possible solutions, we need to change <code>map&lt;int, int&gt;</code> to, say, <code>map&lt;int, vector&lt;int&gt;&gt;</code>.
+We also need to change the second step accordingly.</p>
+<h2 id="improved-implementation">Improved implementation<a class="headerlink" href="#improved-implementation" title="Permanent link">&para;</a></h2>
+<p>A possible improvement is to get rid of binary exponentiation.
+This can be done by keeping a variable that is multiplied by <span class="arithmatex">\(a\)</span> each time we increase <span class="arithmatex">\(q\)</span> and a variable that is multiplied by <span class="arithmatex">\(a^n\)</span> each time we increase <span class="arithmatex">\(p\)</span>.
+With this change, the complexity of the algorithm is still the same, but now the <span class="arithmatex">\(\log\)</span> factor is only for the <code>map</code>.
+Instead of a <code>map</code>, we can also use a hash table (<code>unordered_map</code> in C++) which has the average time complexity <span class="arithmatex">\(O(1)\)</span> for inserting and searching.</p>
+<p>Problems often ask for the minimum <span class="arithmatex">\(x\)</span> which satisfies the solution.<br>
+It is possible to get all answers and take the minimum, or reduce the first found answer using <a href="phi-function.html#application">Euler's theorem</a>, but we can be smart about the order in which we calculate values and ensure the first answer we find is the minimum.</p>
+<pre class="highlight"><code class="language-cpp">// Returns minimum x for which a ^ x % m = b % m, a and m are coprime.
+int solve(int a, int b, int m) {
+    a %= m, b %= m;
+    int n = sqrt(m) + 1;
+
+    int an = 1;
+    for (int i = 0; i &lt; n; ++i)
+        an = (an * 1ll * a) % m;
+
+    unordered_map&lt;int, int&gt; vals;
+    for (int q = 0, cur = b; q &lt;= n; ++q) {
+        vals[cur] = q;
+        cur = (cur * 1ll * a) % m;
+    }
+
+    for (int p = 1, cur = 1; p &lt;= n; ++p) {
+        cur = (cur * 1ll * an) % m;
+        if (vals.count(cur)) {
+            int ans = n * p - vals[cur];
+            return ans;
+        }
+    }
+    return -1;
+}</code></pre>
+<p>The complexity is <span class="arithmatex">\(O(\sqrt{m})\)</span> using <code>unordered_map</code>.</p>
+<h2 id="when-a-and-m-are-not-coprime">When <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(m\)</span> are not coprime<a class="headerlink" href="#when-a-and-m-are-not-coprime" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(g = \gcd(a, m)\)</span>, and <span class="arithmatex">\(g &gt; 1\)</span>. Clearly <span class="arithmatex">\(a^x \bmod m\)</span> for every <span class="arithmatex">\(x \ge 1\)</span> will be divisible by <span class="arithmatex">\(g\)</span>.</p>
+<p>If <span class="arithmatex">\(g \nmid b\)</span>, there is no solution for <span class="arithmatex">\(x\)</span>.</p>
+<p>If <span class="arithmatex">\(g \mid b\)</span>, let <span class="arithmatex">\(a = g \alpha, b = g \beta, m = g \nu\)</span>.</p>
+<div class="arithmatex">\[
+\begin{aligned}
+a^x &amp; \equiv b \mod m \\\
+(g \alpha) a^{x - 1} &amp; \equiv g \beta \mod g \nu \\\
+\alpha a^{x-1} &amp; \equiv \beta \mod \nu
+\end{aligned}
+\]</div>
+<p>The baby-step giant-step algorithm can be easily extended to solve <span class="arithmatex">\(ka^{x} \equiv b \pmod m\)</span> for <span class="arithmatex">\(x\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">// Returns minimum x for which a ^ x % m = b % m.
+int solve(int a, int b, int m) {
+    a %= m, b %= m;
+    int k = 1, add = 0, g;
+    while ((g = gcd(a, m)) &gt; 1) {
+        if (b == k)
+            return add;
+        if (b % g)
+            return -1;
+        b /= g, m /= g, ++add;
+        k = (k * 1ll * a / g) % m;
+    }
+
+    int n = sqrt(m) + 1;
+    int an = 1;
+    for (int i = 0; i &lt; n; ++i)
+        an = (an * 1ll * a) % m;
+
+    unordered_map&lt;int, int&gt; vals;
+    for (int q = 0, cur = b; q &lt;= n; ++q) {
+        vals[cur] = q;
+        cur = (cur * 1ll * a) % m;
+    }
+
+    for (int p = 1, cur = k; p &lt;= n; ++p) {
+        cur = (cur * 1ll * an) % m;
+        if (vals.count(cur)) {
+            int ans = n * p - vals[cur] + add;
+            return ans;
+        }
+    }
+    return -1;
+}</code></pre>
+<p>The time complexity remains <span class="arithmatex">\(O(\sqrt{m})\)</span> as before since the initial reduction to coprime <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(m\)</span> is done in <span class="arithmatex">\(O(\log^2 m)\)</span>.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/MOD/">Spoj - Power Modulo Inverted</a></li>
+<li><a href="https://community.topcoder.com/stat?c=problem_statement&amp;pm=14386&amp;rd=16801">Topcoder - SplittingFoxes3</a></li>
+<li><a href="https://www.codechef.com/problems/INVXOR/">CodeChef - Inverse of a Function</a></li>
+<li><a href="https://codeforces.com/gym/101853/problem/G">Hard Equation</a> (assume that <span class="arithmatex">\(0^0\)</span> is undefined)</li>
+<li><a href="https://www.codechef.com/problems/CHEFMOD">CodeChef - Chef and Modular Sequence</a></li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Baby-step_giant-step">Wikipedia - Baby-step giant-step</a></li>
+<li><a href="https://math.stackexchange.com/a/133054">Answer by Zander on Mathematics StackExchange</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/discrete-log.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

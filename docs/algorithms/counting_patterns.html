@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Inclusion–exclusion, necklaces and compositions · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#combinatorics">Combinatorics</a></p>
+<h1>Inclusion–exclusion, necklaces and compositions</h1><p>Count a union of divisibility sets, apply Burnside’s lemma to rotations, and count weak or positive ordered compositions.</p>
+<dl><dt>Input and behavior</dt><dd>Divisors are positive. Necklace counting uses a positive bead count invertible modulo the output modulus. C++ exact composition counts and slot arithmetic are checked.</dd>
+<dt>Complexity</dt><dd>O(2^k) subset work for k distinct divisors, O(n log n) modular products for n rotations, and O(min(total,bins)) binomial steps for compositions.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/counting_patterns.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "combinatorial_counts.hpp"
+#include "congruences.hpp"
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+// Count positive integers &lt;= limit divisible by at least one given divisor.
+inline std::uint64_t count_multiples(std::uint64_t limit,
+                                      std::vector&lt;std::uint64_t&gt; divisors) {
+    if (std::ranges::find(divisors, 0) != divisors.end()) {
+        throw std::invalid_argument("divisors must be positive");
+    }
+    std::ranges::sort(divisors);
+    auto unique = std::ranges::unique(divisors);
+    divisors.erase(unique.begin(), unique.end());
+    auto count = [&amp;](auto&amp;&amp; self, std::uint64_t base, std::size_t start) -&gt; std::uint64_t {
+        std::uint64_t result = 0;
+        for (auto i = start; i &lt; divisors.size(); ++i) {
+            const auto factor = divisors[i] / gcd_euclid(divisors[i], base);
+            if (factor &gt; limit / base) continue;
+            const auto lcm = base * factor;
+            // Assign an integer to its last matching divisor. The subtraction
+            // removes all later matches without a signed intermediate sum.
+            result += limit / lcm - self(self, lcm, i + 1);
+        }
+        return result;
+    };
+    return count(count, 1, 0);
+}
+
+inline std::uint64_t rotational_necklaces(std::uint64_t beads, std::uint64_t colors,
+                                           std::uint64_t modulus) {
+    if (beads == 0 || modulus == 0) {
+        throw std::invalid_argument("need positive bead count and modulus");
+    }
+    const auto inverse = mod_inverse(beads, modulus);
+    if (!inverse) throw std::invalid_argument("bead count must be invertible modulo modulus");
+    std::uint64_t sum = 0;
+    for (std::uint64_t shift = 0; shift &lt; beads; ++shift) {
+        const auto fixed = pow_mod(colors, gcd_euclid(beads, shift), modulus);
+        sum = math_detail::add_reduced(sum, fixed, modulus);
+    }
+    return mul_mod(sum, *inverse, modulus);
+}
+
+inline std::uint64_t weak_compositions(std::uint64_t total, std::uint64_t bins) {
+    if (bins == 0) return total == 0 ? 1 : 0;
+    const auto slots = math_detail::checked_sum(total, bins - 1);
+    return binomial(slots, bins - 1);
+}
+
+inline std::uint64_t positive_compositions(std::uint64_t total, std::uint64_t bins) {
+    return total &lt; bins ? 0 : weak_compositions(total - bins, bins);
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/counting_patterns.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Inclusion–exclusion, cyclic Burnside counting, and stars and bars."""
+
+from math import gcd
+
+from .combinatorial_counts import binomial
+from .congruences import mod_inverse
+
+
+def count_multiples(limit: int, divisors: list[int]) -&gt; int:
+    if limit &lt; 0 or any(d &lt;= 0 for d in divisors):
+        raise ValueError("need a nonnegative limit and positive divisors")
+    values = sorted(set(divisors))
+
+    def count(base: int, start: int) -&gt; int:
+        result = 0
+        for i in range(start, len(values)):
+            divisor = values[i]
+            multiple = base // gcd(base, divisor) * divisor
+            if multiple &lt;= limit:
+                result += limit // multiple - count(multiple, i + 1)
+        return result
+
+    return count(1, 0)
+
+
+def rotational_necklaces(beads: int, colors: int, modulus: int) -&gt; int:
+    if beads &lt;= 0 or colors &lt; 0 or modulus &lt;= 0:
+        raise ValueError("need positive bead count and modulus, nonnegative colors")
+    inverse = mod_inverse(beads, modulus)
+    if inverse is None:
+        raise ValueError("bead count must be invertible modulo modulus")
+    fixed_sum = 0
+    for shift in range(beads):
+        fixed_sum = (fixed_sum + pow(colors, gcd(beads, shift), modulus)) % modulus
+    return fixed_sum * inverse % modulus
+
+
+def weak_compositions(total: int, bins: int) -&gt; int:
+    if total &lt; 0 or bins &lt; 0:
+        raise ValueError("total and bin count must be nonnegative")
+    if not bins:
+        return int(total == 0)
+    return binomial(total + bins - 1, bins - 1)
+
+
+def positive_compositions(total: int, bins: int) -&gt; int:
+    if total &lt; 0 or bins &lt; 0:
+        raise ValueError("total and bin count must be nonnegative")
+    return 0 if total &lt; bins else weak_compositions(total - bins, bins)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/combinatorics/inclusion-exclusion.html">The Inclusion-Exclusion Principle</a></li><li><a href="../reference/combinatorics/burnside.html">Burnside&#x27;s lemma / Pólya enumeration theorem</a></li><li><a href="../reference/combinatorics/stars_and_bars.html">Stars and bars</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

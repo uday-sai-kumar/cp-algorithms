@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Divide-and-conquer partition DP · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#dynamic-programming">Dynamic Programming</a></p>
+<h1>Divide-and-conquer partition DP</h1><p>Minimize the cost of contiguous groups by using monotone split indices to restrict each DP row.</p>
+<dl><dt>Input and behavior</dt><dd>Cost callback takes a nonempty half-open range. Leftmost optimal splits must be nondecreasing within each layer. C++ totals fit int64.</dd>
+<dt>Complexity</dt><dd>O(k n log n) time for k groups and an O(1) cost function; O(n) extra space.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/divide_conquer_dp.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+
+// Minimize the sum of cost(left, right) over exactly groups nonempty
+// consecutive ranges. The leftmost optimal split must be nondecreasing.
+template&lt;class Cost&gt;
+std::int64_t partition_cost(std::size_t size, std::size_t groups, Cost cost) {
+    if (size == 0 &amp;&amp; groups == 0) return 0;
+    if (groups == 0 || groups &gt; size) throw std::invalid_argument("invalid group count");
+    std::vector&lt;std::int64_t&gt; previous;
+    if (size &gt;= previous.max_size()) throw std::length_error("size too large");
+    previous.resize(size + 1);
+    std::vector&lt;std::int64_t&gt; current(size + 1);
+    for (std::size_t i = 1; i &lt;= size; ++i) previous[i] = cost(0, i);
+    for (std::size_t group = 2; group &lt;= groups; ++group) {
+        const auto fill = [&amp;](auto&amp;&amp; self, std::size_t begin, std::size_t end,
+                              std::size_t first_split, std::size_t last_split) -&gt; void {
+            if (begin &gt;= end) return;
+            const auto mid = begin + (end - begin) / 2;
+            const auto limit = std::min(last_split, mid - 1);
+            auto best_split = first_split;
+            auto best = previous[best_split] + cost(best_split, mid);
+            for (auto candidate = first_split + 1; candidate &lt;= limit; ++candidate) {
+                const auto score = previous[candidate] + cost(candidate, mid);
+                if (score &lt; best) {
+                    best = score;
+                    best_split = candidate;
+                }
+            }
+            current[mid] = best;
+            self(self, begin, mid, first_split, best_split);
+            self(self, mid + 1, end, best_split, last_split);
+        };
+        fill(fill, group, size + 1, group - 1, size - 1);
+        previous.swap(current);
+    }
+    return previous[size];
+}
+
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/divide_conquer_dp.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Partition into nonempty consecutive groups with monotone leftmost argmins."""
+
+from collections.abc import Callable
+
+
+def partition_cost(size: int, groups: int, cost: Callable[[int, int], int]) -&gt; int:
+    if size == groups == 0:
+        return 0
+    if not 1 &lt;= groups &lt;= size:
+        raise ValueError("invalid group count")
+    previous = [0] + [cost(0, i) for i in range(1, size + 1)]
+    current = [0] * (size + 1)
+
+    def fill(begin: int, end: int, first_split: int, last_split: int) -&gt; None:
+        if begin &gt;= end:
+            return
+        mid = (begin + end) // 2
+        limit = min(last_split, mid - 1)
+        best_split = first_split
+        best = previous[best_split] + cost(best_split, mid)
+        for candidate in range(first_split + 1, limit + 1):
+            score = previous[candidate] + cost(candidate, mid)
+            if score &lt; best:
+                best, best_split = score, candidate
+        current[mid] = best
+        fill(begin, mid, first_split, best_split)
+        fill(mid + 1, end, best_split, last_split)
+
+    for group in range(2, groups + 1):
+        fill(group, size + 1, group - 1, size - 1)
+        previous, current = current, previous
+    return previous[size]
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/dynamic_programming/divide-and-conquer-dp.html">Divide and Conquer DP</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

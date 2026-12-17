@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Common tangents to two circles · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/geometry/tangents-to-two-circles.html">Original publication</a></div><h1 id="finding-common-tangents-to-two-circles">Finding common tangents to two circles<a class="headerlink" href="#finding-common-tangents-to-two-circles" title="Permanent link">&para;</a></h1>
+<p>Given two circles. It is required to find all their common tangents, i.e. all such lines that touch both circles simultaneously.</p>
+<p>The described algorithm will also work in the case when one (or both) circles degenerate into points. Thus, this algorithm can also be used to find tangents to a circle passing through a given point.</p>
+<h2 id="the-number-of-common-tangents">The number of common tangents<a class="headerlink" href="#the-number-of-common-tangents" title="Permanent link">&para;</a></h2>
+<p>The number of common tangents to two circles can be <strong>0,1,2,3,4</strong> and <strong>infinite</strong>.
+Look at the images for different cases.</p>
+<div>
+  <img src="tangents-to-two-circles.png" alt="">
+</div>
+
+<p>Here, we won't be considering <strong>degenerate</strong> cases, i.e <em>when the circles coincide (in this case they have infinitely many common tangents), or one circle lies inside the other (in this case they have no common tangents, or if the circles are tangent, there is one common tangent).</em></p>
+<p>In most cases, two circles have <strong>four</strong> common tangents.</p>
+<p>If the circles <strong>are tangent</strong> , then they will have three common tangents, but this can be understood as a degenerate case: as if the two tangents coincided.</p>
+<p>Moreover, the algorithm described below will work in the case when one or both circles have zero radius: in this case there will be, respectively, two or one common tangent.</p>
+<p>Summing up, we will always look for <strong>four tangents</strong> for all cases except infinite tangents case (The infinite tangents case needs to be handled separately and it is not discussed here). In degenerate cases, some of tangents will coincide, but nevertheless, these cases will also fit into the big picture.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>For the sake of simplicity of the algorithm, we will assume, without losing generality, that the center of the first circle has coordinates <span class="arithmatex">\((0, 0)\)</span>. (If this is not the case, then this can be achieved by simply shifting the whole picture, and after finding a solution, by shifting the obtained straight lines back.)</p>
+<p>Denote <span class="arithmatex">\(r_1\)</span> and <span class="arithmatex">\(r_2\)</span> the radii of the first and second circles, and by <span class="arithmatex">\((v_x,v_y)\)</span> the coordinates of the center of the second circle and point <span class="arithmatex">\(v\)</span> different from origin. (Note: we are not considering the case in which both the circles are same).</p>
+<p>To solve the problem, we approach it purely <strong>algebraically</strong> . We need to find all the lines of the form <span class="arithmatex">\(ax + by + c = 0\)</span> that lie at a distance <span class="arithmatex">\(r_1\)</span> from the origin of coordinates, and at a distance <span class="arithmatex">\(r_2\)</span> from a point <span class="arithmatex">\(v\)</span>. In addition, we impose the condition of normalization of the straight line: the sum of the squares of the coefficients and must be equal to one (this is necessary, otherwise the same straight line will correspond to infinitely many representations of the form <span class="arithmatex">\(ax + by + c = 0\)</span>). Total we get such a system of equations for the desired <span class="arithmatex">\(a, b, c\)</span>:</p>
+<div class="arithmatex">\[\begin{align}
+a^2 + b^2 &amp;= 1 \\
+\mid a \cdot 0 + b \cdot 0 + c \mid &amp;= r_1 \\
+\mid a \cdot v_x + b \cdot v_y + c \mid &amp;= r_2
+\end{align}\]</div>
+<p>To get rid of the modulus, note that there are only four ways to open the modulus in this system. All these methods can be considered by the general case, if we understand the opening of the modulus as the fact that the coefficient on the right-hand side may be multiplied by -1. In other words, we turn to this system:</p>
+<div class="arithmatex">\[\begin{align}
+a^2 + b^2 &amp;= 1 \\
+c &amp;= \pm r_1 \\
+a \cdot v_x + b \cdot v_y + c &amp;= \pm r_2
+\end{align}\]</div>
+<p>Entering the notation <span class="arithmatex">\(d_1 = \pm r_1\)</span> and <span class="arithmatex">\(d_2 = \pm r_2\)</span> , we come to the conclusion that the system must have four solutions:</p>
+<div class="arithmatex">\[\begin{align}
+a^2 + b^2 &amp;= 1 \\
+c &amp;= d_1 \\
+a \cdot v_x + b \cdot v_y + c &amp;= d_2
+\end{align}\]</div>
+<p>The solution of this system is reduced to solving a quadratic equation. We will omit all the cumbersome calculations, and immediately give a ready answer:</p>
+<div class="arithmatex">\[\begin{align}
+a &amp;= {( d_2 - d_1 ) v_x \pm v_y \sqrt{v_x^2 + v_y^2-(d_2-d_1)^2} \over {v_x^2 + v_y^2} } \\
+b &amp;= {( d_2 - d_1 ) v_y \mp v_x \sqrt{v_x^2 + v_y^2-(d_2-d_1)^2} \over {v_x^2 + v_y^2} } \\
+c &amp;= d_1
+\end{align}\]</div>
+<p>Total we got eight solutions instead four. However, it is easy to understand where superfluous decisions arise: in fact, in the latter system, it is enough to take only one solution (for example, the first). In fact, the geometric meaning of what we take <span class="arithmatex">\(\pm r_1\)</span> and <span class="arithmatex">\(\pm r_2\)</span> is clear: we are actually sorting out which side of each circle there is a straight line. Therefore, the two methods that arise when solving the latter system are redundant: it is enough to choose one of the two solutions (only, of course, in all four cases, you must choose the same family of solutions).</p>
+<p>The last thing that we have not yet considered is <strong>how to shift the straight lines</strong> in the case when the first circle was not originally located at the origin. However, everything is simple here: it follows from the linearity of the equation of a straight line that the value <span class="arithmatex">\(a \cdot x_0 + b \cdot y_0\)</span> (where <span class="arithmatex">\(x_0\)</span> and <span class="arithmatex">\(y_0\)</span> are the coordinates of the original center of the first circle) must be subtracted from the coefficient <span class="arithmatex">\(c\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>We first describe all the necessary data structures and other auxiliary definitions:</p>
+<p><pre class="highlight"><code class="language-point-line-circle-struct">struct pt {
+    double x, y;
+
+    pt operator- (pt p) {
+        pt res = { x-p.x, y-p.y };
+        return res;
+    }
+};
+
+struct circle : pt {
+    double r;
+};
+
+struct line {
+    double a, b, c;
+};
+
+const double EPS = 1E-9;
+
+double sqr (double a) {
+    return a * a;
+}</code></pre>
+Then the solution itself can be written this way (where the main function for the call is the second; and the first function is an auxiliary):</p>
+<pre class="highlight"><code class="language-find-tangents-to-two-circles">void tangents (pt c, double r1, double r2, vector&lt;line&gt; &amp; ans) {
+    double r = r2 - r1;
+    double z = sqr(c.x) + sqr(c.y);
+    double d = z - sqr(r);
+    if (d &lt; -EPS)  return;
+    d = sqrt (abs (d));
+    line l;
+    l.a = (c.x * r + c.y * d) / z;
+    l.b = (c.y * r - c.x * d) / z;
+    l.c = r1;
+    ans.push_back (l);
+}
+
+vector&lt;line&gt; tangents (circle a, circle b) {
+    vector&lt;line&gt; ans;
+    for (int i=-1; i&lt;=1; i+=2)
+        for (int j=-1; j&lt;=1; j+=2)
+            tangents (b-a, a.r*i, b.r*j, ans);
+    for (size_t i=0; i&lt;ans.size(); ++i)
+        ans[i].c -= ans[i].a * a.x + ans[i].b * a.y;
+    return ans;
+}</code></pre>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<p><a href="https://acm.timus.ru/problem.aspx?space=1&amp;num=1163">TIMUS 1163 Chapaev</a></p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/geometry/tangents-to-two-circles.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

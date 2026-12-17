@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Divide and Conquer DP · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/dynamic_programming/divide-and-conquer-dp.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/divide_conquer_dp.html">Divide-and-conquer partition DP</a></li></ul></div><h1 id="divide-and-conquer-dp">Divide and Conquer DP<a class="headerlink" href="#divide-and-conquer-dp" title="Permanent link">&para;</a></h1>
+<p>Divide and Conquer is a dynamic programming optimization.</p>
+<h3 id="preconditions">Preconditions<a class="headerlink" href="#preconditions" title="Permanent link">&para;</a></h3>
+<p>Some dynamic programming problems have a recurrence of this form: </p>
+<div class="arithmatex">\[
+dp(i, j) = \min_{0 \leq k \leq j} \\{ dp(i - 1, k - 1) + C(k, j) \\}
+\]</div>
+<p>where <span class="arithmatex">\(C(k, j)\)</span> is a cost function and <span class="arithmatex">\(dp(i, j) = 0\)</span> when <span class="arithmatex">\(j \lt 0\)</span>. </p>
+<p>Say <span class="arithmatex">\(0 \leq i \lt m\)</span> and <span class="arithmatex">\(0 \leq j \lt n\)</span>, and evaluating <span class="arithmatex">\(C\)</span> takes <span class="arithmatex">\(O(1)\)</span>
+time. Then the straightforward evaluation of the above recurrence is <span class="arithmatex">\(O(m n^2)\)</span>. There
+are <span class="arithmatex">\(m \times n\)</span> states, and <span class="arithmatex">\(n\)</span> transitions for each state.</p>
+<p>Let <span class="arithmatex">\(opt(i, j)\)</span> be the value of <span class="arithmatex">\(k\)</span> that minimizes the above expression. Assuming that the 
+cost function satisfies the quadrangle inequality, we can show that 
+<span class="arithmatex">\(opt(i, j) \leq opt(i, j + 1)\)</span> for all <span class="arithmatex">\(i, j\)</span>. This is known as the <em>monotonicity condition</em>. 
+Then, we can apply divide and conquer DP. The optimal
+"splitting point" for a fixed <span class="arithmatex">\(i\)</span> increases as <span class="arithmatex">\(j\)</span> increases.</p>
+<p>This lets us solve for all states more efficiently. Say we compute <span class="arithmatex">\(opt(i, j)\)</span>
+for some fixed <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>. Then for any <span class="arithmatex">\(j' &lt; j\)</span> we know that <span class="arithmatex">\(opt(i, j') \leq opt(i, j)\)</span>.
+This means when computing <span class="arithmatex">\(opt(i, j')\)</span>, we don't have to consider as many
+splitting points!</p>
+<p>To minimize the runtime, we apply the idea behind divide and conquer. First,
+compute <span class="arithmatex">\(opt(i, n / 2)\)</span>. Then, compute <span class="arithmatex">\(opt(i, n / 4)\)</span>, knowing that it is less
+than or equal to <span class="arithmatex">\(opt(i, n / 2)\)</span> and <span class="arithmatex">\(opt(i, 3 n / 4)\)</span> knowing that it is
+greater than or equal to <span class="arithmatex">\(opt(i, n / 2)\)</span>. By recursively keeping track of the
+lower and upper bounds on <span class="arithmatex">\(opt\)</span>, we reach a <span class="arithmatex">\(O(m n \log n)\)</span> runtime. 
+Refer to the code below for implementation details.</p>
+<p>To prove the complexity of the divide and conquer, first note that there 
+are <span class="arithmatex">\(O(\log{n})\)</span> levels in the recursion. We claim that <span class="arithmatex">\(O(n)\)</span> steps are being 
+done at each level. Let the total length of the <span class="arithmatex">\(\text{opt}\)</span> intervals (denoted by 
+<span class="arithmatex">\(optl\)</span> and <span class="arithmatex">\(optr\)</span> in the code) in the <span class="arithmatex">\(k\)</span>th level be <span class="arithmatex">\(S_k\)</span>, and observe that any 
+time an interval from level <span class="arithmatex">\(k\)</span> of length <span class="arithmatex">\(x\)</span> is split, the resulting interval(s) 
+have total length at most <span class="arithmatex">\(x + 1\)</span>. Furthermore, at level <span class="arithmatex">\(k\)</span>, at most <span class="arithmatex">\(2^k\)</span> splits
+are performed, so we have that <span class="arithmatex">\(S_{k + 1} \leq S_k + 2^k\)</span>. Applying the bound 
+inductively with <span class="arithmatex">\(S_0 = n\)</span> gives that for each level <span class="arithmatex">\(k\)</span>,</p>
+<div class="arithmatex">\[
+S_k &lt; n + 2^k \in O(n).
+\]</div>
+<p>Thus, the complexity of each divide and conquer is <span class="arithmatex">\(O(n\log{n})\)</span>, and the complexity
+of the entire DP computation is <span class="arithmatex">\(O(mn\log{n})\)</span>.</p>
+<h2 id="generic-implementation">Generic implementation<a class="headerlink" href="#generic-implementation" title="Permanent link">&para;</a></h2>
+<p>Even though implementation varies based on problem, here's a fairly generic
+template.
+The function <code>compute</code> computes one row <span class="arithmatex">\(i\)</span> of states <code>dp_cur</code>, given the previous row <span class="arithmatex">\(i-1\)</span> of states <code>dp_before</code>.
+It has to be called with <code>compute(0, n-1, 0, n-1)</code>. The function <code>solve</code> computes <code>m</code> rows and returns the result.</p>
+<pre class="highlight"><code class="language-cpp">int m, n;
+vector&lt;long long&gt; dp_before, dp_cur;
+
+long long C(int i, int j);
+
+// compute dp_cur[l], ... dp_cur[r] (inclusive)
+void compute(int l, int r, int optl, int optr) {
+    if (l &gt; r)
+        return;
+
+    int mid = (l + r) &gt;&gt; 1;
+    pair&lt;long long, int&gt; best = {LLONG_MAX, -1};
+
+    for (int k = optl; k &lt;= min(mid, optr); k++) {
+        best = min(best, {(k ? dp_before[k - 1] : 0) + C(k, mid), k});
+    }
+
+    dp_cur[mid] = best.first;
+    int opt = best.second;
+
+    compute(l, mid - 1, optl, opt);
+    compute(mid + 1, r, opt, optr);
+}
+
+long long solve() {
+    dp_before.assign(n,0);
+    dp_cur.assign(n,0);
+
+    for (int i = 0; i &lt; n; i++)
+        dp_before[i] = C(0, i);
+
+    for (int i = 1; i &lt; m; i++) {
+        compute(0, n - 1, 0, n - 1);
+        dp_before = dp_cur;
+    }
+
+    return dp_before[n - 1];
+}</code></pre>
+<h3 id="things-to-look-out-for">Things to look out for<a class="headerlink" href="#things-to-look-out-for" title="Permanent link">&para;</a></h3>
+<p>The greatest difficulty with Divide and Conquer DP problems is proving the
+monotonicity of <span class="arithmatex">\(opt\)</span>. One special case where this is true is when the cost function satisfies the quadrangle inequality, i.e., <span class="arithmatex">\(C(a, c) + C(b, d) \leq C(a, d) + C(b, c)\)</span> for all <span class="arithmatex">\(a \leq b \leq c \leq d\)</span>. 
+Many Divide and Conquer DP problems can also be solved with the Convex Hull trick or vice-versa. It is useful to know and understand
+both! </p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://atcoder.jp/contests/arc067/tasks/arc067_d">AtCoder - Yakiniku Restaurants</a></li>
+<li><a href="https://codeforces.com/contest/321/problem/E">CodeForces - Ciel and Gondolas</a> (Be careful with I/O!)</li>
+<li><a href="https://codeforces.com/problemset/problem/673/E">CodeForces - Levels And Regions</a></li>
+<li><a href="https://codeforces.com/contest/1527/problem/E">CodeForces - Partition Game</a></li>
+<li><a href="https://codeforces.com/problemset/problem/834/D">CodeForces - The Bakery</a></li>
+<li><a href="https://codeforces.com/contest/868/problem/F">CodeForces - Yet Another Minimization Problem</a></li>
+<li><a href="https://www.codechef.com/problems/CHEFAOR">Codechef - CHEFAOR</a></li>
+<li><a href="https://codeforces.com/gym/103536/problem/A">CodeForces - GUARDS</a> (This is the exact problem in this article.)</li>
+<li><a href="https://www.hackerrank.com/contests/ioi-2014-practice-contest-2/challenges/guardians-lunatics-ioi14">Hackerrank - Guardians of the Lunatics</a></li>
+<li><a href="https://www.hackerrank.com/contests/world-codesprint-5/challenges/mining">Hackerrank - Mining</a></li>
+<li><a href="https://open.kattis.com/problems/money">Kattis - Money (ACM ICPC World Finals 2017)</a></li>
+<li><a href="https://www.spoj.com/problems/ADAMOLD/">SPOJ - ADAMOLD</a></li>
+<li><a href="https://www.spoj.com/problems/LARMY/">SPOJ - LARMY</a></li>
+<li><a href="https://www.spoj.com/problems/NKLEAVES/">SPOJ - NKLEAVES</a></li>
+<li><a href="https://acm.timus.ru/problem.aspx?space=1&amp;num=1167">Timus - Bicolored Horses</a></li>
+<li><a href="https://usaco.org/index.php?page=viewproblem2&amp;cpid=626">USACO - Circular Barn</a></li>
+<li><a href="https://onlinejudge.org/external/125/12524.pdf">UVA - Arranging Heaps</a></li>
+<li><a href="https://onlinejudge.org/external/125/12594.pdf">UVA - Naming Babies</a></li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.quora.com/What-is-divide-and-conquer-optimization-in-dynamic-programming">Quora Answer by Michael Levin</a></li>
+<li><a href="https://www.youtube.com/watch?v=wLXEWuDWnzI">Video Tutorial by "Sothe" the Algorithm Wolf</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/dynamic_programming/divide-and-conquer-dp.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

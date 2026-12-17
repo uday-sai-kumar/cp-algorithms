@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Strong Orientation · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/strong-orientation.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-strong-orientation.html">Strong orientation of undirected edges</a></li></ul></div><h1 id="strong-orientation">Strong Orientation<a class="headerlink" href="#strong-orientation" title="Permanent link">&para;</a></h1>
+<p>A <strong>strong orientation</strong> of an undirected graph is an assignment of a direction to each edge that makes it a <a href="strongly-connected-components.html">strongly connected graph</a>.
+That is, after the <em>orientation</em> we should be able to visit any vertex from any vertex by following the directed edges.</p>
+<h2 id="solution">Solution<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
+<p>Of course, this cannot be done to <em>every</em> graph.
+Consider a <a href="bridge-searching.html">bridge</a> in a graph.
+We have to assign a direction to it and by doing so we make this bridge "crossable" in only one direction. That means we can't go from one of the bridge's ends to the other, so we can't make the graph strongly connected.</p>
+<p>Now consider a <a href="depth-first-search.html">DFS</a> through a bridgeless connected graph.
+Clearly, we will visit each vertex.
+And since there are no bridges, we can remove any DFS tree edge and still be able to go
+from below the edge to above the edge by using a path that contains at least one back edge.
+From this follows that from any vertex we can go to the root of the DFS tree.
+Also, from the root of the DFS tree we can visit any vertex we choose.
+We found a strong orientation!</p>
+<p>In other words, to strongly orient a bridgeless connected graph,
+run a DFS on it and let the DFS tree edges point away from the DFS root and
+all other edges from the descendant to the ancestor in the DFS tree.</p>
+<p>The result that bridgeless connected graphs are exactly the graphs that have strong orientations is called <strong>Robbins' theorem</strong>.</p>
+<h2 id="problem-extension">Problem extension<a class="headerlink" href="#problem-extension" title="Permanent link">&para;</a></h2>
+<p>Let's consider the problem of finding a graph orientation so that the number of SCCs is minimal.</p>
+<p>Of course, each graph component can be considered separately.
+Now, since only bridgeless graphs are strongly orientable, let's remove all bridges temporarily.
+We end up with some number of bridgeless components
+(exactly <em>how many components there were at the beginning</em> + <em>how many bridges there were</em>)
+ and we know that we can strongly orient each of them.</p>
+<p>We were only allowed to orient edges, not remove them, but it turns out we can orient the bridges arbitrarily.
+Of course, the easiest way to orient them is to run the algorithm described above without modifications on each original connected component.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>Here, the input is <em>n</em> — the number of vertices, <em>m</em> — the number of edges, then <em>m</em> lines describing the edges.</p>
+<p>The output is the minimal number of SCCs on the first line and on the second line
+a string of <em>m</em> characters,
+either <code>&gt;</code> — telling us that the corresponding edge from the input
+is oriented from the left to the right vertex (as in the input),
+or <code>&lt;</code> — the opposite.</p>
+<p>This is a bridge search algorithm modified to also orient the edges,
+you can as well orient the edges as a first step and count the SCCs on the oriented graph as a second.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;vector&lt;pair&lt;int, int&gt;&gt;&gt; adj; // adjacency list - vertex and edge pairs
+vector&lt;pair&lt;int, int&gt;&gt; edges;
+
+vector&lt;int&gt; tin, low;
+int bridge_cnt;
+string orient;
+vector&lt;bool&gt; edge_used;
+void find_bridges(int v) {
+    static int time = 0;
+    low[v] = tin[v] = time++;
+    for (auto p : adj[v]) {
+        if (edge_used[p.second]) continue;
+        edge_used[p.second] = true;
+        orient[p.second] = v == edges[p.second].first ? '&gt;' : '&lt;';
+        int nv = p.first;
+        if (tin[nv] == -1) { // if nv is not visited yet
+            find_bridges(nv);
+            low[v] = min(low[v], low[nv]);
+            if (low[nv] &gt; tin[v]) {
+                // a bridge between v and nv
+                bridge_cnt++;
+            }
+        } else {
+            low[v] = min(low[v], tin[nv]);
+        }
+    }
+}
+
+int main() {
+    int n, m;
+    scanf("%d %d", &amp;n, &amp;m);
+    adj.resize(n);
+    tin.resize(n, -1);
+    low.resize(n, -1);
+    orient.resize(m);
+    edges.resize(m);
+    edge_used.resize(m);
+    for (int i = 0; i &lt; m; i++) {
+        int a, b;
+        scanf("%d %d", &amp;a, &amp;b);
+        a--; b--;
+        adj[a].push_back({b, i});
+        adj[b].push_back({a, i});
+        edges[i] = {a, b};
+    }
+    int comp_cnt = 0;
+    for (int v = 0; v &lt; n; v++) {
+        if (tin[v] == -1) {
+            comp_cnt++;
+            find_bridges(v);
+        }
+    }
+    printf("%d\n%s\n", comp_cnt + bridge_cnt, orient.c_str());
+}</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://szkopul.edu.pl/problemset/problem/nldsb4EW1YuZykBlf4lcZL1Y/site/">26th Polish OI - Osiedla</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/strong-orientation.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

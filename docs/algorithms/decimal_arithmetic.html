@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Arbitrary-precision decimal arithmetic · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Arbitrary-precision decimal arithmetic</h1><p>Implement carry-based addition and schoolbook multiplication on decimal digits, plus long division by a positive machine-sized divisor.</p>
+<dl><dt>Input and behavior</dt><dd>Use nonempty unsigned ASCII-decimal strings. Leading zeros are accepted. Division returns normalized quotient and remainder. The C++ divisor is a nonzero uint32_t.</dd>
+<dt>Complexity</dt><dd>O(max(n,m)) addition, O(n*m) multiplication and O(n) small-integer division.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/decimal_arithmetic.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;limits&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;string_view&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+namespace math_detail {
+inline std::string_view decimal_digits(std::string_view input) {
+    if (input.empty() || std::ranges::any_of(input, [](char c) {
+            return c &lt; '0' || c &gt; '9';
+        })) {
+        throw std::invalid_argument("expected a nonempty unsigned decimal string");
+    }
+    while (input.size() &gt; 1 &amp;&amp; input.front() == '0') input.remove_prefix(1);
+    return input;
+}
+}  // namespace math_detail
+
+inline std::string decimal_add(std::string_view a, std::string_view b) {
+    a = math_detail::decimal_digits(a);
+    b = math_detail::decimal_digits(b);
+    std::string result;
+    auto i = a.size(), j = b.size();
+    unsigned carry = 0;
+    while (i != 0 || j != 0 || carry != 0) {
+        if (i != 0) carry += static_cast&lt;unsigned&gt;(a[--i] - '0');
+        if (j != 0) carry += static_cast&lt;unsigned&gt;(b[--j] - '0');
+        result.push_back(static_cast&lt;char&gt;('0' + carry % 10));
+        carry /= 10;
+    }
+    std::ranges::reverse(result);
+    return result;
+}
+
+inline std::string decimal_multiply(std::string_view a, std::string_view b) {
+    a = math_detail::decimal_digits(a);
+    b = math_detail::decimal_digits(b);
+    if (a == "0" || b == "0") return "0";
+    if (a.size() &gt; std::numeric_limits&lt;std::size_t&gt;::max() - b.size()) {
+        throw std::length_error("decimal result size overflow");
+    }
+    std::vector&lt;unsigned&gt; digits(a.size() + b.size());
+    for (std::size_t i = 0; i &lt; a.size(); ++i) {
+        const auto x = static_cast&lt;unsigned&gt;(a[a.size() - 1 - i] - '0');
+        unsigned carry = 0;
+        for (std::size_t j = 0; j &lt; b.size(); ++j) {
+            const auto y = static_cast&lt;unsigned&gt;(b[b.size() - 1 - j] - '0');
+            const auto updated = digits[i + j] + x * y + carry;
+            digits[i + j] = updated % 10;
+            carry = updated / 10;
+        }
+        digits[i + b.size()] = carry;
+    }
+    if (digits.back() == 0) digits.pop_back();
+    std::string result;
+    result.reserve(digits.size());
+    for (auto it = digits.rbegin(); it != digits.rend(); ++it) {
+        result.push_back(static_cast&lt;char&gt;('0' + *it));
+    }
+    return result;
+}
+
+inline std::pair&lt;std::string, std::uint32_t&gt; decimal_divide_small(
+    std::string_view value, std::uint32_t divisor) {
+    value = math_detail::decimal_digits(value);
+    if (divisor == 0) throw std::invalid_argument("zero divisor");
+    std::string quotient;
+    std::uint64_t remainder = 0;
+    for (const auto digit : value) {
+        remainder = 10 * remainder + static_cast&lt;unsigned&gt;(digit - '0');
+        const auto next = remainder / divisor;
+        if (next != 0 || !quotient.empty()) quotient.push_back(static_cast&lt;char&gt;('0' + next));
+        remainder %= divisor;
+    }
+    return {quotient.empty() ? "0" : quotient, static_cast&lt;std::uint32_t&gt;(remainder)};
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/decimal_arithmetic.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Unsigned decimal arithmetic using digit arrays instead of whole-input conversion."""
+
+
+def _digits(value: str) -&gt; str:
+    if not value or any(not "0" &lt;= ch &lt;= "9" for ch in value):
+        raise ValueError("expected a nonempty unsigned decimal string")
+    return value.lstrip("0") or "0"
+
+
+def decimal_add(a: str, b: str) -&gt; str:
+    a, b = _digits(a), _digits(b)
+    carry = 0
+    digits = []
+    width = max(len(a), len(b))
+    for i in range(1, width + 1):
+        x = int(a[-i]) if i &lt;= len(a) else 0
+        y = int(b[-i]) if i &lt;= len(b) else 0
+        carry, digit = divmod(x + y + carry, 10)
+        digits.append(str(digit))
+    if carry:
+        digits.append(str(carry))
+    return "".join(reversed(digits))
+
+
+def decimal_multiply(a: str, b: str) -&gt; str:
+    a, b = _digits(a), _digits(b)
+    if a == "0" or b == "0":
+        return "0"
+    digits = [0] * (len(a) + len(b))
+    for i, x in enumerate(map(int, reversed(a))):
+        carry = 0
+        for j, y in enumerate(map(int, reversed(b))):
+            carry, digits[i + j] = divmod(digits[i + j] + x * y + carry, 10)
+        digits[i + len(b)] = carry
+    if digits[-1] == 0:
+        digits.pop()
+    return "".join(map(str, reversed(digits)))
+
+
+def decimal_divide_small(value: str, divisor: int) -&gt; tuple[str, int]:
+    value = _digits(value)
+    if divisor &lt;= 0:
+        raise ValueError("divisor must be positive")
+    remainder = 0
+    quotient = []
+    for digit in value:
+        next_digit, remainder = divmod(10 * remainder + int(digit), divisor)
+        if next_digit or quotient:
+            quotient.append(str(next_digit))
+    return "".join(quotient) or "0", remainder
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/big-integer.html">Arbitrary-Precision Arithmetic</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

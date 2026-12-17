@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Linear Diophantine equations · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#algebra">Algebra</a></p>
+<h1>Linear Diophantine equations</h1><p>Find a particular solution of a*x + b*y = c and the step vector for all integer solutions.</p>
+<dl><dt>Input and behavior</dt><dd>C++ accepts signed 32-bit coefficients and returns signed 64-bit coordinates and steps. Reports impossibility or the all-pairs case explicitly.</dd>
+<dt>Complexity</dt><dd>O(log(max(abs(a),abs(b))+1)) Euclidean divisions.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/diophantine.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "euclid.hpp"
+
+#include &lt;cstdint&gt;
+#include &lt;optional&gt;
+
+namespace cp {
+struct DiophantineFamily {
+    std::int64_t x, y, dx, dy;
+    bool all_pairs;
+};
+
+// For a nondegenerate equation: (x + t*dx, y + t*dy), t in the integers.
+inline std::optional&lt;DiophantineFamily&gt; solve_diophantine(
+    std::int32_t a, std::int32_t b, std::int32_t c) {
+    if (a == 0 &amp;&amp; b == 0) {
+        if (c == 0) return DiophantineFamily{0, 0, 0, 0, true};
+        return std::nullopt;
+    }
+    const auto [g, x, y] = extended_gcd(a, b);
+    if (c % g != 0) return std::nullopt;
+    const auto scale = c / g;
+    return DiophantineFamily{x * scale, y * scale, b / g, -(a / g), false};
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/diophantine.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""One solution and the full solution family for a linear Diophantine equation."""
+
+from typing import NamedTuple
+
+from .euclid import extended_gcd
+
+
+class DiophantineFamily(NamedTuple):
+    x: int
+    y: int
+    dx: int
+    dy: int
+    all_pairs: bool
+
+
+def solve_diophantine(a: int, b: int, c: int) -&gt; DiophantineFamily | None:
+    if a == b == 0:
+        return DiophantineFamily(0, 0, 0, 0, True) if c == 0 else None
+    gcd, x, y = extended_gcd(a, b)
+    scale, remainder = divmod(c, gcd)
+    if remainder != 0:
+        return None
+    return DiophantineFamily(x * scale, y * scale, b // gcd, -(a // gcd), False)
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/linear-diophantine-equation.html">Linear Diophantine Equations</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

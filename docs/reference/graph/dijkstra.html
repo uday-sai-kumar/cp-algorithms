@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Dijkstra - finding shortest paths from given vertex · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/dijkstra.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-dense-dijkstra.html">Dense Dijkstra</a></li></ul></div><h1 id="dijkstra-algorithm">Dijkstra Algorithm<a class="headerlink" href="#dijkstra-algorithm" title="Permanent link">&para;</a></h1>
+<p>You are given a directed or undirected weighted graph with <span class="arithmatex">\(n\)</span> vertices and <span class="arithmatex">\(m\)</span> edges. The weights of all edges are non-negative. You are also given a starting vertex <span class="arithmatex">\(s\)</span>. This article discusses finding the lengths of the shortest paths from a starting vertex <span class="arithmatex">\(s\)</span> to all other vertices, and output the shortest paths themselves.</p>
+<p>This problem is also called <strong>single-source shortest paths problem</strong>.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Here is an algorithm described by the Dutch computer scientist Edsger W. Dijkstra in 1959.</p>
+<p>Let's create an array <span class="arithmatex">\(d[]\)</span> where for each vertex <span class="arithmatex">\(v\)</span> we store the current length of the shortest path from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(v\)</span> in <span class="arithmatex">\(d[v]\)</span>.
+Initially <span class="arithmatex">\(d[s] = 0\)</span>, and for all other vertices this length equals infinity.
+In the implementation a sufficiently large number (which is guaranteed to be greater than any possible path length) is chosen as infinity.</p>
+<div class="arithmatex">\[d[v] = \infty,~ v \ne s\]</div>
+<p>In addition, we maintain a Boolean array <span class="arithmatex">\(u[]\)</span> which stores for each vertex <span class="arithmatex">\(v\)</span> whether it's marked. Initially all vertices are unmarked:</p>
+<div class="arithmatex">\[u[v] = {\rm false}\]</div>
+<p>The Dijkstra's algorithm runs for <span class="arithmatex">\(n\)</span> iterations. At each iteration a vertex <span class="arithmatex">\(v\)</span> is chosen as unmarked vertex which has the least value <span class="arithmatex">\(d[v]\)</span>:</p>
+<p>Evidently, in the first iteration the starting vertex <span class="arithmatex">\(s\)</span> will be selected.</p>
+<p>The selected vertex <span class="arithmatex">\(v\)</span> is marked. Next, from vertex <span class="arithmatex">\(v\)</span> <strong>relaxations</strong> are performed: all edges of the form <span class="arithmatex">\((v,\text{to})\)</span> are considered, and for each vertex <span class="arithmatex">\(\text{to}\)</span> the algorithm tries to improve the value <span class="arithmatex">\(d[\text{to}]\)</span>. If the length of the current edge equals <span class="arithmatex">\(len\)</span>, the code for relaxation is:</p>
+<div class="arithmatex">\[d[\text{to}] = \min (d[\text{to}], d[v] + len)\]</div>
+<p>After all such edges are considered, the current iteration ends. Finally, after <span class="arithmatex">\(n\)</span> iterations, all vertices will be marked, and the algorithm terminates. We claim that the found values <span class="arithmatex">\(d[v]\)</span> are the lengths of shortest paths from <span class="arithmatex">\(s\)</span> to all vertices <span class="arithmatex">\(v\)</span>.</p>
+<p>Note that if some vertices are unreachable from the starting vertex <span class="arithmatex">\(s\)</span>, the values <span class="arithmatex">\(d[v]\)</span> for them will remain infinite. Obviously, the last few iterations of the algorithm will choose those vertices, but no useful work will be done for them. Therefore, the algorithm can be stopped as soon as the selected vertex has infinite distance to it.</p>
+<h3 id="restoring-shortest-paths">Restoring Shortest Paths<a class="headerlink" href="#restoring-shortest-paths" title="Permanent link">&para;</a></h3>
+<p>Usually one needs to know not only the lengths of shortest paths but also the shortest paths themselves. Let's see how to maintain sufficient information to restore the shortest path from <span class="arithmatex">\(s\)</span> to any vertex. We'll maintain an array of predecessors <span class="arithmatex">\(p[]\)</span> in which for each vertex <span class="arithmatex">\(v \ne s\)</span>, <span class="arithmatex">\(p[v]\)</span> is the penultimate vertex in the shortest path from <span class="arithmatex">\(s\)</span> to <span class="arithmatex">\(v\)</span>. Here we use the fact that if we take the shortest path to some vertex <span class="arithmatex">\(v\)</span> and remove <span class="arithmatex">\(v\)</span> from this path, we'll get a path ending in at vertex <span class="arithmatex">\(p[v]\)</span>, and this path will be the shortest for the vertex <span class="arithmatex">\(p[v]\)</span>. This array of predecessors can be used to restore the shortest path to any vertex: starting with <span class="arithmatex">\(v\)</span>, repeatedly take the predecessor of the current vertex until we reach the starting vertex <span class="arithmatex">\(s\)</span> to get the required shortest path with vertices listed in reverse order. So, the shortest path <span class="arithmatex">\(P\)</span> to the vertex <span class="arithmatex">\(v\)</span> is equal to:</p>
+<div class="arithmatex">\[P = (s, \ldots, p[p[p[v]]], p[p[v]], p[v], v)\]</div>
+<p>Building this array of predecessors is very simple: for each successful relaxation, i.e. when for some selected vertex <span class="arithmatex">\(v\)</span>, there is an improvement in the distance to some vertex <span class="arithmatex">\(\text{to}\)</span>, we update the predecessor vertex for <span class="arithmatex">\(\text{to}\)</span> with vertex <span class="arithmatex">\(v\)</span>:</p>
+<div class="arithmatex">\[p[\text{to}] = v\]</div>
+<h2 id="proof">Proof<a class="headerlink" href="#proof" title="Permanent link">&para;</a></h2>
+<p>The main assertion on which Dijkstra's algorithm correctness is based is the following:</p>
+<p><strong>After any vertex <span class="arithmatex">\(v\)</span> becomes marked, the current distance to it <span class="arithmatex">\(d[v]\)</span> is the shortest, and will no longer change.</strong></p>
+<p>The proof is done by induction. For the first iteration this statement is obvious: the only marked vertex is <span class="arithmatex">\(s\)</span>, and the distance to is <span class="arithmatex">\(d[s] = 0\)</span> is indeed the length of the shortest path to <span class="arithmatex">\(s\)</span>. Now suppose this statement is true for all previous iterations, i.e. for all already marked vertices; let's prove that it is not violated after the current iteration completes. Let <span class="arithmatex">\(v\)</span> be the vertex selected in the current iteration, i.e. <span class="arithmatex">\(v\)</span> is the vertex that the algorithm will mark. Now we have to prove that <span class="arithmatex">\(d[v]\)</span> is indeed equal to the length of the shortest path to it <span class="arithmatex">\(l[v]\)</span>.</p>
+<p>Consider the shortest path <span class="arithmatex">\(P\)</span> to the vertex <span class="arithmatex">\(v\)</span>. This path can be split into two parts: <span class="arithmatex">\(P_1\)</span> which consists of only marked nodes (at least the starting vertex <span class="arithmatex">\(s\)</span> is part of <span class="arithmatex">\(P_1\)</span>), and the rest of the path <span class="arithmatex">\(P_2\)</span> (it may include a marked vertex, but it always starts with an unmarked vertex). Let's denote the first vertex of the path <span class="arithmatex">\(P_2\)</span> as <span class="arithmatex">\(p\)</span>, and the last vertex of the path <span class="arithmatex">\(P_1\)</span> as <span class="arithmatex">\(q\)</span>.</p>
+<p>First we prove our statement for the vertex <span class="arithmatex">\(p\)</span>, i.e. let's prove that <span class="arithmatex">\(d[p] = l[p]\)</span>.
+This is almost obvious: on one of the previous iterations we chose the vertex <span class="arithmatex">\(q\)</span> and performed relaxation from it.
+Since (by virtue of the choice of vertex <span class="arithmatex">\(p\)</span>) the shortest path to <span class="arithmatex">\(p\)</span> is the shortest path to <span class="arithmatex">\(q\)</span> plus edge <span class="arithmatex">\((p,q)\)</span>, the relaxation from <span class="arithmatex">\(q\)</span> set the value of <span class="arithmatex">\(d[p]\)</span> to the length of the shortest path <span class="arithmatex">\(l[p]\)</span>.</p>
+<p>Since the edges' weights are non-negative, the length of the shortest path <span class="arithmatex">\(l[p]\)</span> (which we just proved to be equal to <span class="arithmatex">\(d[p]\)</span>) does not exceed the length <span class="arithmatex">\(l[v]\)</span> of the shortest path to the vertex <span class="arithmatex">\(v\)</span>. Given that <span class="arithmatex">\(l[v] \le d[v]\)</span> (because Dijkstra's algorithm could not have found a shorter way than the shortest possible one), we get the inequality:</p>
+<div class="arithmatex">\[d[p] = l[p] \le l[v] \le d[v]\]</div>
+<p>On the other hand, since both vertices <span class="arithmatex">\(p\)</span> and <span class="arithmatex">\(v\)</span> are unmarked, and the current iteration chose vertex <span class="arithmatex">\(v\)</span>, not <span class="arithmatex">\(p\)</span>, we get another inequality:</p>
+<div class="arithmatex">\[d[p] \ge d[v]\]</div>
+<p>From these two inequalities we conclude that <span class="arithmatex">\(d[p] = d[v]\)</span>, and then from previously found equations we get:</p>
+<div class="arithmatex">\[d[v] = l[v]\]</div>
+<p>Q.E.D.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Dijkstra's algorithm performs <span class="arithmatex">\(n\)</span> iterations. On each iteration it selects an unmarked vertex <span class="arithmatex">\(v\)</span> with the lowest value <span class="arithmatex">\(d[v]\)</span>, marks it and checks all the edges <span class="arithmatex">\((v, \text{to})\)</span> attempting to improve the value <span class="arithmatex">\(d[\text{to}]\)</span>.</p>
+<p>The running time of the algorithm consists of:</p>
+<ul>
+<li><span class="arithmatex">\(n\)</span> searches for a vertex with the smallest value <span class="arithmatex">\(d[v]\)</span> among <span class="arithmatex">\(O(n)\)</span> unmarked vertices</li>
+<li><span class="arithmatex">\(m\)</span> relaxation attempts</li>
+</ul>
+<p>For the simplest implementation of these operations on each iteration vertex search requires <span class="arithmatex">\(O(n)\)</span> operations, and each relaxation can be performed in <span class="arithmatex">\(O(1)\)</span>. Hence, the resulting asymptotic behavior of the algorithm is:</p>
+<div class="arithmatex">\[O(n^2+m)\]</div>
+<p>This complexity is optimal for dense graph, i.e. when <span class="arithmatex">\(m \approx n^2\)</span>.
+However in sparse graphs, when <span class="arithmatex">\(m\)</span> is much smaller than the maximal number of edges <span class="arithmatex">\(n^2\)</span>, the problem can be solved in <span class="arithmatex">\(O(n \log n + m)\)</span> complexity. The algorithm and implementation can be found on the article <a href="dijkstra_sparse.html">Dijkstra on sparse graphs</a>.</p>
+<pre class="highlight"><code class="language-cpp">const int INF = 1000000000;
+vector&lt;vector&lt;pair&lt;int, int&gt;&gt;&gt; adj;
+
+void dijkstra(int s, vector&lt;int&gt; &amp; d, vector&lt;int&gt; &amp; p) {
+    int n = adj.size();
+    d.assign(n, INF);
+    p.assign(n, -1);
+    vector&lt;bool&gt; u(n, false);
+
+    d[s] = 0;
+    for (int i = 0; i &lt; n; i++) {
+        int v = -1;
+        for (int j = 0; j &lt; n; j++) {
+            if (!u[j] &amp;&amp; (v == -1 || d[j] &lt; d[v]))
+                v = j;
+        }
+
+        if (d[v] == INF)
+            break;
+
+        u[v] = true;
+        for (auto edge : adj[v]) {
+            int to = edge.first;
+            int len = edge.second;
+
+            if (d[v] + len &lt; d[to]) {
+                d[to] = d[v] + len;
+                p[to] = v;
+            }
+        }
+    }
+}</code></pre>
+<p>Here the graph <span class="arithmatex">\(\text{adj}\)</span> is stored as adjacency list: for each vertex <span class="arithmatex">\(v\)</span> <span class="arithmatex">\(\text{adj}[v]\)</span> contains the list of edges going from this vertex, i.e. the list of <code>pair&lt;int,int&gt;</code> where the first element in the pair is the vertex at the other end of the edge, and the second element is the edge weight.</p>
+<p>The function takes the starting vertex <span class="arithmatex">\(s\)</span> and two vectors that will be used as return values.</p>
+<p>First of all, the code initializes arrays: distances <span class="arithmatex">\(d[]\)</span>, labels <span class="arithmatex">\(u[]\)</span> and predecessors <span class="arithmatex">\(p[]\)</span>. Then it performs <span class="arithmatex">\(n\)</span> iterations. At each iteration the vertex <span class="arithmatex">\(v\)</span> is selected which has the smallest distance <span class="arithmatex">\(d[v]\)</span> among all the unmarked vertices. If the distance to selected vertex <span class="arithmatex">\(v\)</span> is equal to infinity, the algorithm stops. Otherwise the vertex is marked, and all the edges going out from this vertex are checked. If relaxation along the edge is possible (i.e. distance <span class="arithmatex">\(d[\text{to}]\)</span> can be improved), the distance <span class="arithmatex">\(d[\text{to}]\)</span> and predecessor <span class="arithmatex">\(p[\text{to}]\)</span> are updated.</p>
+<p>After performing all the iterations array <span class="arithmatex">\(d[]\)</span> stores the lengths of the shortest paths to all vertices, and array <span class="arithmatex">\(p[]\)</span> stores the predecessors of all vertices (except starting vertex <span class="arithmatex">\(s\)</span>). The path to any vertex <span class="arithmatex">\(t\)</span> can be restored in the following way:</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; restore_path(int s, int t, vector&lt;int&gt; const&amp; p) {
+    vector&lt;int&gt; path;
+
+    for (int v = t; v != s; v = p[v])
+        path.push_back(v);
+    path.push_back(s);
+
+    reverse(path.begin(), path.end());
+    return path;
+}</code></pre>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Edsger Dijkstra. A note on two problems in connexion with graphs [1959]</li>
+<li>Thomas Cormen, Charles Leiserson, Ronald Rivest, Clifford Stein. Introduction to Algorithms [2005]</li>
+</ul>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://acm.timus.ru/problem.aspx?space=1&amp;num=1930">Timus - Ivan's Car</a> [Difficulty:Medium]</li>
+<li><a href="http://acm.timus.ru/problem.aspx?space=1&amp;num=1004">Timus - Sightseeing Trip</a></li>
+<li><a href="http://www.spoj.com/problems/SHPATH/">SPOJ - SHPATH</a> [Difficulty:Easy]</li>
+<li><a href="http://codeforces.com/problemset/problem/20/C">Codeforces - Dijkstra?</a> [Difficulty:Easy]</li>
+<li><a href="http://codeforces.com/problemset/problem/59/E">Codeforces - Shortest Path</a></li>
+<li><a href="http://codeforces.com/problemset/problem/449/B">Codeforces - Jzzhu and Cities</a></li>
+<li><a href="http://codeforces.com/problemset/problem/464/E">Codeforces - The Classic Problem</a></li>
+<li><a href="http://codeforces.com/problemset/problem/567/E">Codeforces - President and Roads</a></li>
+<li><a href="http://codeforces.com/problemset/problem/715/B">Codeforces - Complete The Graph</a></li>
+<li><a href="https://community.topcoder.com/stat?c=problem_statement&amp;pm=12468">TopCoder - SkiResorts</a></li>
+<li><a href="https://community.topcoder.com/stat?c=problem_statement&amp;pm=13596">TopCoder - MaliciousPath</a></li>
+<li><a href="http://www.spoj.com/problems/ADATRIP/">SPOJ - Ada and Trip</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-3850">LA - 3850 - Here We Go(relians) Again</a></li>
+<li><a href="http://codeforces.com/gym/100625">GYM - Destination Unknown (D)</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=4829">UVA 12950 - Even Obsession</a></li>
+<li><a href="http://codeforces.com/gym/100753">GYM - Journey to Grece (A)</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=866&amp;page=show_problem&amp;problem=4918">UVA 13030 - Brain Fry</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=3468">UVA 1027 - Toll</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=2372">UVA 11377 - Airport Setup</a></li>
+<li><a href="http://codeforces.com/problemset/problem/843/D">Codeforces - Dynamic Shortest Path</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2913">UVA 11813 - Shopping</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=226&amp;page=show_problem&amp;problem=2933">UVA 11833 - Route Change</a></li>
+<li><a href="http://www.spoj.com/problems/EZDIJKST/en/">SPOJ - Easy Dijkstra Problem</a></li>
+<li><a href="https://vjudge.net/problem/UVALive-2819">LA - 2819 - Cave Raider</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=3296">UVA 12144 - Almost Shortest Path</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3198">UVA 12047 - Highest Paid Toll</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=2509">UVA 11514 - Batman</a></li>
+<li><a href="http://codeforces.com/contest/757/problem/F">Codeforces - Team Rocket Rises Again</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2313">UVA - 11338 - Minefield</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2369">UVA 11374 - Airport Express</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2038">UVA 11097 - Poor My Problem</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=5083">UVA 13172 - The music teacher</a></li>
+<li><a href="http://codeforces.com/contest/827/problem/F">Codeforces - Dirty Arkady's Kitchen</a></li>
+<li><a href="http://www.spoj.com/problems/DELIVER/">SPOJ - Delivery Route</a></li>
+<li><a href="http://www.spoj.com/problems/CCHESS/">SPOJ - Costly Chess</a></li>
+<li><a href="https://cses.fi/problemset/task/1671">CSES - Shortest Routes 1</a></li>
+<li><a href="https://cses.fi/problemset/task/1195">CSES - Flight Discount</a></li>
+<li><a href="https://cses.fi/problemset/task/1196">CSES - Flight Routes</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/dijkstra.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

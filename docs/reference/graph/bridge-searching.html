@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Finding Bridges in O(N+M) · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/bridge-searching.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-bridges-cutpoints.html">Bridges and articulation vertices</a></li></ul></div><h1 id="finding-bridges-in-a-graph-in-onm">Finding bridges in a graph in <span class="arithmatex">\(O(N+M)\)</span><a class="headerlink" href="#finding-bridges-in-a-graph-in-onm" title="Permanent link">&para;</a></h1>
+<p>We are given an undirected graph. A bridge is defined as an edge which, when removed, makes the graph disconnected (or more precisely, increases the number of connected components in the graph). The task is to find all bridges in the given graph.</p>
+<p>Informally, the problem is formulated as follows: given a map of cities connected with roads, find all "important" roads, i.e. roads which, when removed, cause disappearance of a path between some pair of cities.</p>
+<p>The algorithm described here is based on <a href="depth-first-search.html">depth first search</a> and has <span class="arithmatex">\(O(N+M)\)</span> complexity, where <span class="arithmatex">\(N\)</span> is the number of vertices and <span class="arithmatex">\(M\)</span> is the number of edges in the graph.</p>
+<p>Note that there is also the article <a href="bridge-searching-online.html">Finding Bridges Online</a> - unlike the offline algorithm described here, the online algorithm is able to maintain the list of all bridges in a changing graph (assuming that the only type of change is addition of new edges).</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<p>Pick an arbitrary vertex of the graph <span class="arithmatex">\(root\)</span> and run <a href="depth-first-search.html">depth first search</a> from it. Note the following fact (which is easy to prove):</p>
+<ul>
+<li>Let's say we are in the DFS, looking through the edges starting from vertex <span class="arithmatex">\(v\)</span>. The current edge <span class="arithmatex">\((v, to)\)</span> is a bridge if and only if none of the vertices <span class="arithmatex">\(to\)</span> and its descendants in the DFS traversal tree has a back-edge to vertex <span class="arithmatex">\(v\)</span> or any of its ancestors. Indeed, this condition means that there is no other way from <span class="arithmatex">\(v\)</span> to <span class="arithmatex">\(to\)</span> except for edge <span class="arithmatex">\((v, to)\)</span>.</li>
+</ul>
+<p>Now we have to learn to check this fact for each vertex efficiently. We'll use "time of entry into node" computed by the depth first search.</p>
+<p>So, let <span class="arithmatex">\(\mathtt{tin}[v]\)</span> denote entry time for node <span class="arithmatex">\(v\)</span>. We introduce an array <span class="arithmatex">\(\mathtt{low}\)</span> which will let us store the earliest entry time of the node found in the DFS search that a node <span class="arithmatex">\(v\)</span> can reach with a single edge from itself or its descendants. <span class="arithmatex">\(\mathtt{low}[v]\)</span> is the minimum of <span class="arithmatex">\(\mathtt{tin}[v]\)</span>, the entry times <span class="arithmatex">\(\mathtt{tin}[p]\)</span> for each node <span class="arithmatex">\(p\)</span> that is connected to node <span class="arithmatex">\(v\)</span> via a back-edge <span class="arithmatex">\((v, p)\)</span> and the values of <span class="arithmatex">\(\mathtt{low}[to]\)</span> for each vertex <span class="arithmatex">\(to\)</span> which is a direct descendant of <span class="arithmatex">\(v\)</span> in the DFS tree:</p>
+<div class="arithmatex">\[\mathtt{low}[v] = \min \left\{ 
+    \begin{array}{l}
+    \mathtt{tin}[v] \\ 
+    \mathtt{tin}[p]  &amp;\text{ for all }p\text{ for which }(v, p)\text{ is a back edge} \\ 
+    \mathtt{low}[to] &amp;\text{ for all }to\text{ for which }(v, to)\text{ is a tree edge}
+    \end{array}
+\right\}\]</div>
+<p>Now, there is a back edge from vertex <span class="arithmatex">\(v\)</span> or one of its descendants to one of its ancestors if and only if vertex <span class="arithmatex">\(v\)</span> has a child <span class="arithmatex">\(to\)</span> for which <span class="arithmatex">\(\mathtt{low}[to] \leq \mathtt{tin}[v]\)</span>. If <span class="arithmatex">\(\mathtt{low}[to] = \mathtt{tin}[v]\)</span>, the back edge comes directly to <span class="arithmatex">\(v\)</span>, otherwise it comes to one of the ancestors of <span class="arithmatex">\(v\)</span>.</p>
+<p>Thus, the current edge <span class="arithmatex">\((v, to)\)</span> in the DFS tree is a bridge if and only if <span class="arithmatex">\(\mathtt{low}[to] &gt; \mathtt{tin}[v]\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The implementation needs to distinguish three cases: when we go down the edge in DFS tree, when we find a back edge to an ancestor of the vertex and when we return to a parent of the vertex. These are the cases:</p>
+<ul>
+<li><span class="arithmatex">\(\mathtt{visited}[to] = false\)</span> - the edge is part of DFS tree;</li>
+<li><span class="arithmatex">\(\mathtt{visited}[to] = true\)</span> &amp;&amp; <span class="arithmatex">\(to \neq parent\)</span> - the edge is back edge to one of the ancestors;</li>
+<li><span class="arithmatex">\(to = parent\)</span> - the edge leads back to parent in DFS tree.</li>
+</ul>
+<p>To implement this, we need a depth first search function which accepts the parent vertex of the current node.</p>
+<p>For the cases of multiple edges, we need to be careful when ignoring the edge from the parent. To solve this issue, we can add a flag <code>parent_skipped</code> which will ensure we only skip the parent once.</p>
+<pre class="highlight"><code class="language-cpp">void IS_BRIDGE(int v,int to); // some function to process the found bridge
+int n; // number of nodes
+vector&lt;vector&lt;int&gt;&gt; adj; // adjacency list of graph
+
+vector&lt;bool&gt; visited;
+vector&lt;int&gt; tin, low;
+int timer;
+
+void dfs(int v, int p = -1) {
+    visited[v] = true;
+    tin[v] = low[v] = timer++;
+    bool parent_skipped = false;
+    for (int to : adj[v]) {
+        if (to == p &amp;&amp; !parent_skipped) {
+            parent_skipped = true;
+            continue;
+        }
+        if (visited[to]) {
+            low[v] = min(low[v], tin[to]);
+        } else {
+            dfs(to, v);
+            low[v] = min(low[v], low[to]);
+            if (low[to] &gt; tin[v])
+                IS_BRIDGE(v, to);
+        }
+    }
+}
+
+void find_bridges() {
+    timer = 0;
+    visited.assign(n, false);
+    tin.assign(n, -1);
+    low.assign(n, -1);
+    for (int i = 0; i &lt; n; ++i) {
+        if (!visited[i])
+            dfs(i);
+    }
+}</code></pre>
+<p>Main function is <code>find_bridges</code>; it performs necessary initialization and starts depth first search in each connected component of the graph.</p>
+<p>Function <code>IS_BRIDGE(a, b)</code> is some function that will process the fact that edge <span class="arithmatex">\((a, b)\)</span> is a bridge, for example, print it.</p>
+<p>The <code>parent_skipped</code> flag makes this implementation handle multiple edges between a vertex and its parent: it skips only the DFS tree edge used to enter the vertex, while an additional parallel edge is processed as a back edge. Alternatively, it's possible to pass to <code>dfs</code> the index of the edge used to enter the vertex instead of the parent vertex (and store the indices of all edges).</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=737">UVA #796 "Critical Links"</a> [difficulty: low]</li>
+<li><a href="http://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=551">UVA #610 "Street Directions"</a> [difficulty: medium]</li>
+<li><a href="http://codeforces.com/problemset/problem/555/E">Case of the Computer Network (Codeforces Round #310 Div. 1 E)</a> [difficulty: hard]</li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=3785">UVA 12363 - Hedge Mazes</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=251">UVA 315 - Network</a></li>
+<li><a href="http://codeforces.com/gym/100114">GYM - Computer Network (J)</a></li>
+<li><a href="http://www.spoj.com/problems/GRAFFDEF/">SPOJ - King Graffs Defense</a></li>
+<li><a href="http://www.spoj.com/problems/EC_P/">SPOJ - Critical Edges</a></li>
+<li><a href="http://codeforces.com/contest/700/problem/C">Codeforces - Break Up</a></li>
+<li><a href="http://codeforces.com/contest/732/problem/F">Codeforces - Tourist Reform</a></li>
+<li><a href="https://codeforces.com/contest/1986/problem/F">Codeforces - Non-academic problem</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/bridge-searching.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

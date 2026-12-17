@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Modular matrix products and powers · CP Algorithms</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../index.html">Implementations</a>
+<a href="../catalog.html">Topic catalog</a>
+<a href="../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><div class="intro detail">
+<p class="eyebrow"><a href="../index.html#linear-algebra">Linear Algebra</a></p>
+<h1>Modular matrix products and powers</h1><p>Multiply rectangular matrices and raise a square matrix by binary exponentiation.</p>
+<dl><dt>Input and behavior</dt><dd>Positive dimensions, compatible shapes, positive modulus, and nonnegative exponent. C++ entries are unsigned 64-bit values.</dd>
+<dt>Complexity</dt><dd>O(r*k*c) modular products for an r-by-k times k-by-c product. O(n^3 log(e+1) + n^2) products and initialization for a power.</dd></dl>
+<nav class="sections" aria-label="Source languages"><a href="#cpp">C++23</a><a href="#python">Python</a>
+<a href="#reading">Related reading</a></nav></div>
+<div class="code-pair"><section class="code-panel" id="cpp">
+<div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/modular_matrices.hpp">View source</a>
+<button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+
+#include "modular_power.hpp"
+
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+
+namespace cp {
+using ModMatrix = std::vector&lt;std::vector&lt;std::uint64_t&gt;&gt;;
+
+namespace math_detail {
+inline std::size_t columns(const ModMatrix&amp; matrix) {
+    if (matrix.empty() || matrix.front().empty()) {
+        throw std::invalid_argument("matrix must have positive dimensions");
+    }
+    const auto width = matrix.front().size();
+    if (std::ranges::any_of(matrix, [width](const auto&amp; row) { return row.size() != width; })) {
+        throw std::invalid_argument("ragged matrix");
+    }
+    return width;
+}
+}  // namespace math_detail
+
+inline ModMatrix matrix_multiply_mod(const ModMatrix&amp; left, const ModMatrix&amp; right,
+                                      std::uint64_t modulus) {
+    if (modulus == 0) throw std::invalid_argument("zero modulus");
+    const auto width = math_detail::columns(right);
+    if (math_detail::columns(left) != right.size()) {
+        throw std::invalid_argument("incompatible dimensions");
+    }
+    ModMatrix result(left.size(), std::vector&lt;std::uint64_t&gt;(width));
+    for (std::size_t row = 0; row &lt; left.size(); ++row) {
+        for (std::size_t inner = 0; inner &lt; right.size(); ++inner) {
+            if (left[row][inner] == 0) continue;
+            for (std::size_t col = 0; col &lt; width; ++col) {
+                const auto product = mul_mod(left[row][inner], right[inner][col], modulus);
+                auto&amp; entry = result[row][col];
+                entry = math_detail::add_reduced(entry, product, modulus);
+            }
+        }
+    }
+    return result;
+}
+
+inline ModMatrix matrix_power_mod(ModMatrix base, std::uint64_t exponent,
+                                   std::uint64_t modulus) {
+    if (modulus == 0 || math_detail::columns(base) != base.size()) {
+        throw std::invalid_argument("need positive modulus and square matrix");
+    }
+    ModMatrix result(base.size(), std::vector&lt;std::uint64_t&gt;(base.size()));
+    for (std::size_t i = 0; i &lt; base.size(); ++i) result[i][i] = 1 % modulus;
+    while (exponent != 0) {
+        if (exponent &amp; 1) result = matrix_multiply_mod(result, base, modulus);
+        exponent &gt;&gt;= 1;
+        if (exponent != 0) base = matrix_multiply_mod(base, base, modulus);
+    }
+    return result;
+}
+}  // namespace cp
+</code></pre></section><section class="code-panel" id="python">
+<div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/modular_matrices.py">View source</a>
+<button type="button" data-copy="python-code" hidden>Copy code</button></div>
+<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Rectangular modular matrix multiplication and square matrix powers."""
+
+
+def _columns(matrix: list[list[int]]) -&gt; int:
+    if not matrix or not matrix[0]:
+        raise ValueError("matrix must have positive dimensions")
+    width = len(matrix[0])
+    if any(len(row) != width for row in matrix):
+        raise ValueError("ragged matrix")
+    return width
+
+
+def matrix_multiply_mod(
+    left: list[list[int]], right: list[list[int]], modulus: int
+) -&gt; list[list[int]]:
+    width = _columns(right)
+    if modulus &lt;= 0 or _columns(left) != len(right):
+        raise ValueError("need positive modulus and compatible dimensions")
+    result = [[0] * width for _ in left]
+    for out_row, left_row in zip(result, left):
+        for value, right_row in zip(left_row, right):
+            if value:
+                for col, entry in enumerate(right_row):
+                    out_row[col] = (out_row[col] + value * entry) % modulus
+    return result
+
+
+def matrix_power_mod(
+    base: list[list[int]], exponent: int, modulus: int
+) -&gt; list[list[int]]:
+    if modulus &lt;= 0 or exponent &lt; 0 or _columns(base) != len(base):
+        raise ValueError("need positive modulus, nonnegative exponent and square matrix")
+    size = len(base)
+    result = [[int(i == j) % modulus for j in range(size)] for i in range(size)]
+    while exponent:
+        if exponent &amp; 1:
+            result = matrix_multiply_mod(result, base, modulus)
+        exponent &gt;&gt;= 1
+        if exponent:
+            base = matrix_multiply_mod(base, base, modulus)
+    return result
+</code></pre></section></div>
+<p role="status" id="copy-status"></p>
+<section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/binary-exp.html">Binary Exponentiation</a></li><li><a href="../reference/graph/fixed_length_paths.html">Number of paths of fixed length / Shortest paths of fixed length</a></li></ul></section></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../credits.html">Credits and license</a>
+</footer>
+</body></html>

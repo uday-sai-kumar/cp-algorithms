@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Lowest Common Ancestor · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/lca.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-lca-rmq.html">Euler-tour RMQ lowest common ancestor</a></li></ul></div><h1 id="lowest-common-ancestor-osqrtn-and-olog-n-with-on-preprocessing">Lowest Common Ancestor - <span class="arithmatex">\(O(\sqrt{N})\)</span> and <span class="arithmatex">\(O(\log N)\)</span> with <span class="arithmatex">\(O(N)\)</span> preprocessing<a class="headerlink" href="#lowest-common-ancestor-osqrtn-and-olog-n-with-on-preprocessing" title="Permanent link">&para;</a></h1>
+<p>Given a tree <span class="arithmatex">\(G\)</span>. Given queries of the form <span class="arithmatex">\((v_1, v_2)\)</span>, for each query you need to find the lowest common ancestor (or least common ancestor), i.e. a vertex <span class="arithmatex">\(v\)</span> that lies on the path from the root to <span class="arithmatex">\(v_1\)</span> and the path from the root to <span class="arithmatex">\(v_2\)</span>, and the vertex should be the lowest. In other words, the desired vertex <span class="arithmatex">\(v\)</span> is the most bottom ancestor of <span class="arithmatex">\(v_1\)</span> and <span class="arithmatex">\(v_2\)</span>. It is obvious that their lowest common ancestor lies on a shortest path from <span class="arithmatex">\(v_1\)</span> and <span class="arithmatex">\(v_2\)</span>. Also, if <span class="arithmatex">\(v_1\)</span> is the ancestor of <span class="arithmatex">\(v_2\)</span>, <span class="arithmatex">\(v_1\)</span> is their lowest common ancestor.</p>
+<h3 id="the-idea-of-the-algorithm">The Idea of the Algorithm<a class="headerlink" href="#the-idea-of-the-algorithm" title="Permanent link">&para;</a></h3>
+<p>Before answering the queries, we need to <strong>preprocess</strong> the tree.
+We make a <a href="depth-first-search.html">DFS</a> traversal starting at the root and we build a list <span class="arithmatex">\(\text{euler}\)</span> which stores the order of the vertices that we visit (a vertex is added to the list when we first visit it, and after the return of the DFS traversals to its children).
+This is also called an Euler tour of the tree.
+It is clear that the size of this list will be <span class="arithmatex">\(O(N)\)</span>.
+We also need to build an array <span class="arithmatex">\(\text{first}[0..N-1]\)</span> which stores for each vertex <span class="arithmatex">\(i\)</span> its first occurrence in <span class="arithmatex">\(\text{euler}\)</span>.
+That is, the first position in <span class="arithmatex">\(\text{euler}\)</span> such that <span class="arithmatex">\(\text{euler}[\text{first}[i]] = i\)</span>.
+Also by using the DFS we can find the height of each node (distance from root to it) and store it in the array <span class="arithmatex">\(\text{height}[0..N-1]\)</span>.</p>
+<p>So how can we answer queries using the Euler tour and the additional two arrays?
+Suppose the query is a pair of <span class="arithmatex">\(v_1\)</span> and <span class="arithmatex">\(v_2\)</span>.
+Consider the vertices that we visit in the Euler tour between the first visit of <span class="arithmatex">\(v_1\)</span> and the first visit of <span class="arithmatex">\(v_2\)</span>.
+It is easy to see, that the <span class="arithmatex">\(\text{LCA}(v_1, v_2)\)</span> is the vertex with the lowest height on this path.
+We already noticed, that the LCA has to be part of the shortest path between <span class="arithmatex">\(v_1\)</span> and <span class="arithmatex">\(v_2\)</span>.
+Clearly it also has to be the vertex with the smallest height.
+And in the Euler tour we essentially use the shortest path, except that we additionally visit all subtrees that we find on the path.
+But all vertices in these subtrees are lower in the tree than the LCA and therefore have a larger height.
+So the <span class="arithmatex">\(\text{LCA}(v_1, v_2)\)</span> can be uniquely determined by finding the vertex with the smallest height in the Euler tour between <span class="arithmatex">\(\text{first}(v_1)\)</span> and <span class="arithmatex">\(\text{first}(v_2)\)</span>.</p>
+<p>Let's illustrate this idea.
+Consider the following graph and the Euler tour with the corresponding heights:</p>
+<div>
+  <img src="LCA_Euler.png" alt="LCA_Euler_Tour">
+</div>
+
+<div class="arithmatex">\[\begin{array}{|l|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\text{Vertices:}   &amp; 1 &amp; 2 &amp; 5 &amp; 2 &amp; 6 &amp; 2 &amp; 1 &amp; 3 &amp; 1 &amp; 4 &amp; 7 &amp; 4 &amp; 1 \\ \hline
+\text{Heights:} &amp; 1 &amp; 2 &amp; 3 &amp; 2 &amp; 3 &amp; 2 &amp; 1 &amp; 2 &amp; 1 &amp; 2 &amp; 3 &amp; 2 &amp; 1 \\ \hline
+\end{array}\]</div>
+<p>The tour starting at vertex <span class="arithmatex">\(6\)</span> and ending at <span class="arithmatex">\(4\)</span> we visit the vertices <span class="arithmatex">\([6, 2, 1, 3, 1, 4]\)</span>.
+Among those vertices the vertex <span class="arithmatex">\(1\)</span> has the lowest height, therefore <span class="arithmatex">\(\text{LCA(6, 4) = 1}\)</span>.</p>
+<p>To recap:
+to answer a query we just need <strong>to find the vertex with smallest height</strong> in the array <span class="arithmatex">\(\text{euler}\)</span> in the range from <span class="arithmatex">\(\text{first}[v_1]\)</span> to <span class="arithmatex">\(\text{first}[v_2]\)</span>.
+Thus, <strong>the LCA problem is reduced to the RMQ problem</strong> (finding the minimum in an range problem).</p>
+<p>Using <a href="../data_structures/sqrt_decomposition.html">Sqrt-Decomposition</a>, it is possible to obtain a solution answering each query in <span class="arithmatex">\(O(\sqrt{N})\)</span> with preprocessing in <span class="arithmatex">\(O(N)\)</span> time.</p>
+<p>Using a <a href="../data_structures/segment_tree.html">Segment Tree</a> you can answer each query in <span class="arithmatex">\(O(\log N)\)</span> with preprocessing in <span class="arithmatex">\(O(N)\)</span> time.</p>
+<p>Since there will almost never be any update to the stored values, a <a href="../data_structures/sparse-table.html">Sparse Table</a> might be a better choice, allowing <span class="arithmatex">\(O(1)\)</span> query answering with <span class="arithmatex">\(O(N\log N)\)</span> build time.</p>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>In the following implementation of the LCA algorithm a Segment Tree is used.</p>
+<pre class="highlight"><code class="language-cpp">struct LCA {
+    vector&lt;int&gt; height, euler, first, segtree;
+    vector&lt;bool&gt; visited;
+    int n;
+
+    LCA(vector&lt;vector&lt;int&gt;&gt; &amp;adj, int root = 0) {
+        n = adj.size();
+        height.resize(n);
+        first.resize(n);
+        euler.reserve(n * 2);
+        visited.assign(n, false);
+        dfs(adj, root);
+        int m = euler.size();
+        segtree.resize(m * 4);
+        build(1, 0, m - 1);
+    }
+
+    void dfs(vector&lt;vector&lt;int&gt;&gt; &amp;adj, int node, int h = 0) {
+        visited[node] = true;
+        height[node] = h;
+        first[node] = euler.size();
+        euler.push_back(node);
+        for (auto to : adj[node]) {
+            if (!visited[to]) {
+                dfs(adj, to, h + 1);
+                euler.push_back(node);
+            }
+        }
+    }
+
+    void build(int node, int b, int e) {
+        if (b == e) {
+            segtree[node] = euler[b];
+        } else {
+            int mid = (b + e) / 2;
+            build(node &lt;&lt; 1, b, mid);
+            build(node &lt;&lt; 1 | 1, mid + 1, e);
+            int l = segtree[node &lt;&lt; 1], r = segtree[node &lt;&lt; 1 | 1];
+            segtree[node] = (height[l] &lt; height[r]) ? l : r;
+        }
+    }
+
+    int query(int node, int b, int e, int L, int R) {
+        if (b &gt; R || e &lt; L)
+            return -1;
+        if (b &gt;= L &amp;&amp; e &lt;= R)
+            return segtree[node];
+        int mid = (b + e) &gt;&gt; 1;
+
+        int left = query(node &lt;&lt; 1, b, mid, L, R);
+        int right = query(node &lt;&lt; 1 | 1, mid + 1, e, L, R);
+        if (left == -1) return right;
+        if (right == -1) return left;
+        return height[left] &lt; height[right] ? left : right;
+    }
+
+    int lca(int u, int v) {
+        int left = first[u], right = first[v];
+        if (left &gt; right)
+            swap(left, right);
+        return query(1, 0, euler.size() - 1, left, right);
+    }
+};
+</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="http://www.spoj.com/problems/LCA/">SPOJ: LCA</a></li>
+<li><a href="http://www.spoj.com/problems/DISQUERY/">SPOJ: DISQUERY</a></li>
+<li><a href="http://acm.timus.ru/problem.aspx?space=1&amp;num=1471">TIMUS: 1471. Distance in the Tree</a></li>
+<li><a href="http://codeforces.com/problemset/problem/472/D">CODEFORCES: Design Tutorial: Inverse the Problem</a></li>
+<li><a href="https://www.codechef.com/problems/TALCA">CODECHEF: Lowest Common Ancestor</a></li>
+<li><a href="http://www.spoj.com/problems/LCASQ/">SPOJ - Lowest Common Ancestor</a></li>
+<li><a href="http://www.spoj.com/problems/ADAORANG/">SPOJ - Ada and Orange Tree</a></li>
+<li><a href="http://web.archive.org/web/20200922005503/https://devskill.com/CodingProblems/ViewProblem/141">DevSkill - Motoku (archived)</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=4384">UVA 12655 - Trucks</a></li>
+<li><a href="https://www.codechef.com/problems/PSHTTR">Codechef - Pishty and Tree</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;category=441&amp;page=show_problem&amp;problem=3978">UVA - 12533 - Joining Couples</a></li>
+<li><a href="https://www.codechef.com/problems/CLOSEFAR">Codechef - So close yet So Far</a></li>
+<li><a href="http://codeforces.com/contest/733/problem/F">Codeforces - Drivers Dissatisfaction</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=2339">UVA 11354 - Bond</a></li>
+<li><a href="http://www.spoj.com/problems/QTREE2/">SPOJ - Query on a tree II</a></li>
+<li><a href="http://codeforces.com/contest/828/problem/F">Codeforces - Best Edge Weight</a></li>
+<li><a href="http://codeforces.com/contest/832/problem/D">Codeforces - Misha, Grisha and Underground</a></li>
+<li><a href="http://www.spoj.com/problems/NTICKETS/">SPOJ - Nlogonian Tickets</a></li>
+<li><a href="http://codeforces.com/contest/855/problem/D">Codeforces - Rowena Rawenclaws Diadem</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/lca.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

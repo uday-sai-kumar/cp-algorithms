@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>MEX task (Minimal Excluded element in an array) · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/sequences/mex.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-sequences.html">MEX, maximum subarray, and selection</a></li></ul></div><h1 id="mex-minimal-excluded-of-a-sequence">MEX (minimal excluded) of a sequence<a class="headerlink" href="#mex-minimal-excluded-of-a-sequence" title="Permanent link">&para;</a></h1>
+<p>Given an array <span class="arithmatex">\(A\)</span> of size <span class="arithmatex">\(N\)</span>. You have to find the minimal non-negative element that is not present in the array. That number is commonly called the <strong>MEX</strong> (minimal excluded).</p>
+<div class="arithmatex">\[
+\begin{align}
+\text{mex}(\{0, 1, 2, 4, 5\}) &amp;= 3 \\
+\text{mex}(\{0, 1, 2, 3, 4\}) &amp;= 5 \\
+\text{mex}(\{1, 2, 3, 4, 5\}) &amp;= 0 \\
+\end{align}
+\]</div>
+<p>Notice, that the MEX of an array of size <span class="arithmatex">\(N\)</span> can never be bigger than <span class="arithmatex">\(N\)</span> itself.</p>
+<p>The easiest approach is to create a set of all elements in the array <span class="arithmatex">\(A\)</span>, so that we can quickly check if a number is part of the array or not.
+Then we can check all numbers from <span class="arithmatex">\(0\)</span> to <span class="arithmatex">\(N\)</span>, if the current number is not present in the set, return it.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>The following algorithm runs in <span class="arithmatex">\(O(N \log N)\)</span> time.</p>
+<pre class="highlight"><code class="language-cpp">int mex(vector&lt;int&gt; const&amp; A) {
+    set&lt;int&gt; b(A.begin(), A.end());
+
+    int result = 0;
+    while (b.count(result))
+        ++result;
+    return result;
+}</code></pre>
+<p>If an algorithm requires a <span class="arithmatex">\(O(N)\)</span> MEX computation, it is possible by using a boolean vector instead of a set.
+Notice, that the array needs to be as big as the biggest possible array size.</p>
+<pre class="highlight"><code class="language-cpp">int mex(vector&lt;int&gt; const&amp; A) {
+    static bool used[MAX_N+1] = { 0 };
+
+    // mark the given numbers
+    for (int x : A) {
+        if (x &lt;= MAX_N)
+            used[x] = true;
+    }
+
+    // find the mex
+    int result = 0;
+    while (used[result])
+        ++result;
+
+    // clear the array again
+    for (int x : A) {
+        if (x &lt;= MAX_N)
+            used[x] = false;
+    }
+
+    return result;
+}</code></pre>
+<p>This approach is fast, but only works well if you have to compute the MEX once.
+If you need to compute the MEX over and over, e.g. because your array keeps changing, then it is not effective.
+For that, we need something better.</p>
+<h2 id="mex-with-array-updates">MEX with array updates<a class="headerlink" href="#mex-with-array-updates" title="Permanent link">&para;</a></h2>
+<p>In the problem you need to change individual numbers in the array, and compute the new MEX of the array after each such update.</p>
+<p>There is a need for a better data structure that handles such queries efficiently.</p>
+<p>One approach would be take the frequency of each number from <span class="arithmatex">\(0\)</span> to <span class="arithmatex">\(N\)</span>, and build a tree-like data structure over it.
+E.g. a segment tree or a treap.
+Each node represents a range of numbers, and together to total frequency in the range, you additionally store the amount of distinct numbers in that range.
+It's possible to update this data structure in <span class="arithmatex">\(O(\log N)\)</span> time, and also find the MEX in <span class="arithmatex">\(O(\log N)\)</span> time, by doing a binary search for the MEX.
+If the node representing the range <span class="arithmatex">\([0, \lfloor N/2 \rfloor)\)</span> doesn't contain <span class="arithmatex">\(\lfloor N/2 \rfloor\)</span> many distinct numbers, then one is missing and the MEX is smaller than <span class="arithmatex">\(\lfloor N/2 \rfloor\)</span>, and you can recurse in the left branch of the tree. Otherwise it is at least <span class="arithmatex">\(\lfloor N/2 \rfloor\)</span>, and you can recurse in the right branch of the tree.</p>
+<p>It's also possible to use the standard library data structures <code>map</code> and <code>set</code> (based on an approach explained <a href="https://codeforces.com/blog/entry/81287?#comment-677837">here</a>).
+With a <code>map</code> we will remember the frequency of each number, and with the <code>set</code> we represent the numbers that are currently missing from the array.
+Since a <code>set</code> is ordered, <code>*set.begin()</code> will be the MEX.
+In total we need <span class="arithmatex">\(O(N \log N)\)</span> precomputation, and afterwards the MEX can be computed in <span class="arithmatex">\(O(1)\)</span> and an update can be performed in <span class="arithmatex">\(O(\log N)\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">class Mex {
+private:
+    map&lt;int, int&gt; frequency;
+    set&lt;int&gt; missing_numbers;
+    vector&lt;int&gt; A;
+
+public:
+    Mex(vector&lt;int&gt; const&amp; A) : A(A) {
+        for (int i = 0; i &lt;= A.size(); i++)
+            missing_numbers.insert(i);
+
+        for (int x : A) {
+            ++frequency[x];
+            missing_numbers.erase(x);
+        }
+    }
+
+    int mex() {
+        return *missing_numbers.begin();
+    }
+
+    void update(int idx, int new_value) {
+        if (--frequency[A[idx]] == 0)
+            missing_numbers.insert(A[idx]);
+        A[idx] = new_value;
+        ++frequency[new_value];
+        missing_numbers.erase(new_value);
+    }
+};</code></pre>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://atcoder.jp/contests/hhkb2020/tasks/hhkb2020_c">AtCoder: Neq Min</a></li>
+<li><a href="https://codeforces.com/contest/1935/problem/B">Codeforces: Informatics in MAC</a></li>
+<li><a href="https://codeforces.com/contest/1375/problem/D">Codeforces: Replace by MEX</a></li>
+<li><a href="https://codeforces.com/problemset/problem/842/D">Codeforces: Vitya and Strange Lesson</a></li>
+<li><a href="https://codeforces.com/contest/817/problem/F">Codeforces: MEX Queries</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/sequences/mex.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

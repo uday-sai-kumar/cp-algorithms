@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Scheduling jobs on one machine · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/schedules/schedule_one_machine.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/misc-scheduling.html">Greedy scheduling in four models</a></li></ul></div><h1 id="scheduling-jobs-on-one-machine">Scheduling jobs on one machine<a class="headerlink" href="#scheduling-jobs-on-one-machine" title="Permanent link">&para;</a></h1>
+<p>This task is about finding an optimal schedule for <span class="arithmatex">\(n\)</span> jobs on a single machine, if the job <span class="arithmatex">\(i\)</span> can be processed in <span class="arithmatex">\(t_i\)</span> time, but for the <span class="arithmatex">\(t\)</span> seconds waiting before processing the job a penalty of <span class="arithmatex">\(f_i(t)\)</span> has to be paid.</p>
+<p>Thus the task asks to find such an permutation of the jobs, so that the total penalty is minimal.
+If we denote by <span class="arithmatex">\(\pi\)</span> the permutation of the jobs (<span class="arithmatex">\(\pi_1\)</span> is the first processed item, <span class="arithmatex">\(\pi_2\)</span> the second, etc.), then the total penalty is equal to:</p>
+<div class="arithmatex">\[F(\pi) = f_{\pi_1}(0) + f_{\pi_2}(t_{\pi_1}) + f_{\pi_3}(t_{\pi_1} + t_{\pi_2}) + \dots + f_{\pi_n}\left(\sum_{i=1}^{n-1} t_{\pi_i}\right)\]</div>
+<h2 id="solutions-for-special-cases">Solutions for special cases<a class="headerlink" href="#solutions-for-special-cases" title="Permanent link">&para;</a></h2>
+<h3 id="linear-penalty-functions">Linear penalty functions<a class="headerlink" href="#linear-penalty-functions" title="Permanent link">&para;</a></h3>
+<p>First we will solve the problem in the case that all penalty functions <span class="arithmatex">\(f_i(t)\)</span> are linear, i.e. they have the form <span class="arithmatex">\(f_i(t) = c_i \cdot t\)</span>, where <span class="arithmatex">\(c_i\)</span> is a non-negative number.
+Note that these functions don't have a constant term.
+Otherwise we can sum up all constant term, and resolve the problem without them.</p>
+<p>Let us fixate some permutation <span class="arithmatex">\(\pi\)</span>, and take an index <span class="arithmatex">\(i = 1 \dots n-1\)</span>.
+Let the permutation <span class="arithmatex">\(\pi'\)</span> be equal to the permutation <span class="arithmatex">\(\pi\)</span> with the elements <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(i+1\)</span> switched.
+Let's see how much the penalty changed.</p>
+<div class="arithmatex">\[F(\pi') - F(\pi) =\]</div>
+<p>It is easy to see that the changes only occur in the <span class="arithmatex">\(i\)</span>-th and <span class="arithmatex">\((i+1)\)</span>-th summands:</p>
+<div class="arithmatex">\[\begin{align}
+&amp;= c_{\pi_i'} \cdot \sum_{k = 1}^{i-1} t_{\pi_k'} + c_{\pi_{i+1}'} \cdot \sum_{k = 1}^i t_{\pi_k'} - c_{\pi_i} \cdot \sum_{k = 1}^{i-1} t_{\pi_k} - c_{\pi_{i+1}} \cdot \sum_{k = 1}^i t_{\pi_k} \\
+&amp;= c_{\pi_{i+1}} \cdot \sum_{k = 1}^{i-1} t_{\pi_k'} + c_{\pi_i} \cdot \sum_{k = 1}^i t_{\pi_k'} - c_{\pi_i} \cdot \sum_{k = 1}^{i-1} t_{\pi_k} - c_{\pi_{i+1}} \cdot \sum_{k = 1}^i t_{\pi_k} \\
+&amp;= c_{\pi_i} \cdot t_{\pi_{i+1}} - c_{\pi_{i+1}} \cdot t_{\pi_i}
+\end{align}\]</div>
+<p>It is easy to see, that if the schedule <span class="arithmatex">\(\pi\)</span> is optimal, than any change in it leads to an increased penalty (or to the identical penalty), therefore for the optimal schedule we can write down the following condition:</p>
+<div class="arithmatex">\[c_{\pi_{i}} \cdot t_{\pi_{i+1}} - c_{\pi_{i+1}} \cdot t_{\pi_i} \ge 0 \quad \forall i = 1 \dots n-1\]</div>
+<p>And after rearranging we get:</p>
+<div class="arithmatex">\[\frac{c_{\pi_i}}{t_{\pi_i}} \ge \frac{c_{\pi_{i+1}}}{t_{\pi_{i+1}}} \quad \forall i = 1 \dots n-1\]</div>
+<p>Thus we obtain the <strong>optimal schedule</strong> by simply <strong>sorting</strong> the jobs by the fraction <span class="arithmatex">\(\frac{c_i}{t_i}\)</span> in non-ascending order.</p>
+<p>It should be noted, that we constructed this algorithm by the so-called <strong>permutation method</strong>:
+we tried to swap two adjacent elements, calculated how much the penalty changed, and then derived the algorithm for finding the optimal method.</p>
+<h3 id="exponential-penalty-function">Exponential penalty function<a class="headerlink" href="#exponential-penalty-function" title="Permanent link">&para;</a></h3>
+<p>Let the penalty function look like this:</p>
+<div class="arithmatex">\[f_i(t) = c_i \cdot e^{\alpha \cdot t},\]</div>
+<p>where all numbers <span class="arithmatex">\(c_i\)</span> are non-negative and the constant <span class="arithmatex">\(\alpha\)</span> is positive.</p>
+<p>By applying the permutation method, it is easy to determine that the jobs must be sorted in non-ascending order of the value:</p>
+<div class="arithmatex">\[v_i = \frac{1 - e^{\alpha \cdot t_i}}{c_i}\]</div>
+<h3 id="identical-monotone-penalty-function">Identical monotone penalty function<a class="headerlink" href="#identical-monotone-penalty-function" title="Permanent link">&para;</a></h3>
+<p>In this case we consider the case that all <span class="arithmatex">\(f_i(t)\)</span> are equal, and this function is monotone increasing.</p>
+<p>It is obvious that in this case the optimal permutation is to arrange the jobs by non-descending processing time <span class="arithmatex">\(t_i\)</span>.</p>
+<h2 id="the-livshits-kladov-theorem">The Livshits-Kladov theorem<a class="headerlink" href="#the-livshits-kladov-theorem" title="Permanent link">&para;</a></h2>
+<p>The Livshits-Kladov theorem establishes that the permutation method is only applicable for the above mentioned three cases, i.e.:</p>
+<ul>
+<li>Linear case: <span class="arithmatex">\(f_i(t) = c_i(t) + d_i\)</span>, where <span class="arithmatex">\(c_i\)</span> are non-negative constants,</li>
+<li>Exponential case: <span class="arithmatex">\(f_i(t) = c_i \cdot e_{\alpha \cdot t} + d_i\)</span>, where <span class="arithmatex">\(c_i\)</span> and <span class="arithmatex">\(\alpha\)</span> are positive constants,</li>
+<li>Identical case: <span class="arithmatex">\(f_i(t) = \phi(t)\)</span>, where <span class="arithmatex">\(\phi\)</span> is a monotone increasing function.</li>
+</ul>
+<p>In all other cases the method cannot be applied.</p>
+<p>The theorem is proven under the assumption that the penalty functions are sufficiently smooth (the third derivatives exists).</p>
+<p>In all three case we apply the permutation method, through which the desired optimal schedule can be found by sorting, hence in <span class="arithmatex">\(O(n \log n)\)</span> time.</p><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/schedules/schedule_one_machine.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

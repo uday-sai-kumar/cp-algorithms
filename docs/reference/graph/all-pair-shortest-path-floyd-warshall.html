@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Floyd-Warshall - finding all shortest paths · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/graph-floyd-warshall.html">Floyd-Warshall</a></li></ul></div><h1 id="floyd-warshall-algorithm">Floyd-Warshall Algorithm<a class="headerlink" href="#floyd-warshall-algorithm" title="Permanent link">&para;</a></h1>
+<p>Given a directed or an undirected weighted graph <span class="arithmatex">\(G\)</span> with <span class="arithmatex">\(n\)</span> vertices.
+The task is to find the length of the shortest path <span class="arithmatex">\(d_{ij}\)</span> between each pair of vertices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>.</p>
+<p>The graph may have negative weight edges, but no negative weight cycles.</p>
+<p>If there is such a negative cycle, you can just traverse this cycle over and over, in each iteration making the cost of the path smaller.
+So you can make certain paths arbitrarily small, or in other words that shortest path is undefined.
+That automatically means that an undirected graph cannot have any negative weight edges, as such an edge forms already a negative cycle as you can move back and forth along that edge as long as you like.</p>
+<p>This algorithm can also be used to detect the presence of negative cycles.
+The graph has a negative cycle if at the end of the algorithm, the distance from a vertex <span class="arithmatex">\(v\)</span> to itself is negative.</p>
+<p>This algorithm has been simultaneously published in articles by Robert Floyd and Stephen Warshall in 1962.
+However, in 1959, Bernard Roy published essentially the same algorithm, but its publication went unnoticed.</p>
+<h2 id="description-of-the-algorithm">Description of the algorithm<a class="headerlink" href="#description-of-the-algorithm" title="Permanent link">&para;</a></h2>
+<p>The key idea of the algorithm is to partition the process of finding the shortest path between any two vertices to several incremental phases.</p>
+<p>Let us number the vertices starting from 1 to <span class="arithmatex">\(n\)</span>.
+The matrix of distances is <span class="arithmatex">\(d[ ][ ]\)</span>.</p>
+<p>Before <span class="arithmatex">\(k\)</span>-th phase (<span class="arithmatex">\(k = 1 \dots n\)</span>), <span class="arithmatex">\(d[i][j]\)</span> for any vertices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> stores the length of the shortest path between the vertex <span class="arithmatex">\(i\)</span> and vertex <span class="arithmatex">\(j\)</span>, which contains only the vertices <span class="arithmatex">\(\{1, 2, ..., k-1\}\)</span> as internal vertices in the path.</p>
+<p>In other words, before <span class="arithmatex">\(k\)</span>-th phase the value of <span class="arithmatex">\(d[i][j]\)</span> is equal to the length of the shortest path from vertex <span class="arithmatex">\(i\)</span> to the vertex <span class="arithmatex">\(j\)</span>, if this path is allowed to enter only the vertex with numbers smaller than <span class="arithmatex">\(k\)</span> (the beginning and end of the path are not restricted by this property).</p>
+<p>It is easy to make sure that this property holds for the first phase. For <span class="arithmatex">\(k = 0\)</span>, we can fill matrix with <span class="arithmatex">\(d[i][j] = w_{i j}\)</span> if there exists an edge between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> with weight <span class="arithmatex">\(w_{i j}\)</span> and <span class="arithmatex">\(d[i][j] = \infty\)</span> if there doesn't exist an edge.
+In practice <span class="arithmatex">\(\infty\)</span> will be some high value.
+As we shall see later, this is a requirement for the algorithm.</p>
+<p>Suppose now that we are in the <span class="arithmatex">\(k\)</span>-th phase, and we want to compute the matrix <span class="arithmatex">\(d[ ][ ]\)</span> so that it meets the requirements for the <span class="arithmatex">\((k + 1)\)</span>-th phase.
+We have to fix the distances for some vertices pairs <span class="arithmatex">\((i, j)\)</span>.
+There are two fundamentally different cases:</p>
+<ul>
+<li>
+<p>The shortest way from the vertex <span class="arithmatex">\(i\)</span> to the vertex <span class="arithmatex">\(j\)</span> with internal vertices from the set <span class="arithmatex">\(\{1, 2, \dots, k\}\)</span> coincides with the shortest path with internal vertices from the set <span class="arithmatex">\(\{1, 2, \dots, k-1\}\)</span>.</p>
+<p>In this case, <span class="arithmatex">\(d[i][j]\)</span> will not change during the transition.</p>
+</li>
+<li>
+<p>The shortest path with internal vertices from <span class="arithmatex">\(\{1, 2, \dots, k\}\)</span> is shorter.</p>
+<p>This means that the new, shorter path passes through the vertex <span class="arithmatex">\(k\)</span>.
+This means that we can split the shortest path between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> into two paths:
+the path between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(k\)</span>, and the path between <span class="arithmatex">\(k\)</span> and <span class="arithmatex">\(j\)</span>.
+It is clear that both this paths only use internal vertices of <span class="arithmatex">\(\{1, 2, \dots, k-1\}\)</span> and are the shortest such paths in that respect.
+Therefore we already have computed the lengths of those paths before, and we can compute the length of the shortest path between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> as <span class="arithmatex">\(d[i][k] + d[k][j]\)</span>.</p>
+</li>
+</ul>
+<p>Combining these two cases we find that we can recalculate the length of all pairs <span class="arithmatex">\((i, j)\)</span> in the <span class="arithmatex">\(k\)</span>-th phase in the following way:</p>
+<div class="arithmatex">\[d_{\text{new}}[i][j] = min(d[i][j], d[i][k] + d[k][j])\]</div>
+<p>Thus, all the work that is required in the <span class="arithmatex">\(k\)</span>-th phase is to iterate over all pairs of vertices and recalculate the length of the shortest path between them.
+As a result, after the <span class="arithmatex">\(n\)</span>-th phase, the value <span class="arithmatex">\(d[i][j]\)</span> in the distance matrix is the length of the shortest path between <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>, or is <span class="arithmatex">\(\infty\)</span> if the path between the vertices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> does not exist.</p>
+<p>A last remark - we don't need to create a separate distance matrix <span class="arithmatex">\(d_{\text{new}}[ ][ ]\)</span> for temporarily storing the shortest paths of the <span class="arithmatex">\(k\)</span>-th phase, i.e. all changes can be made directly in the matrix <span class="arithmatex">\(d[ ][ ]\)</span> at any phase.
+In fact at any <span class="arithmatex">\(k\)</span>-th phase we are at most improving the distance of any path in the distance matrix, hence we cannot worsen the length of the shortest path for any pair of the vertices that are to be processed in the <span class="arithmatex">\((k+1)\)</span>-th phase or later.</p>
+<p>The time complexity of this algorithm is obviously <span class="arithmatex">\(O(n^3)\)</span>.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(d[][]\)</span> is a 2D array of size <span class="arithmatex">\(n \times n\)</span>, which is filled according to the <span class="arithmatex">\(0\)</span>-th phase as explained earlier.
+Also we will set <span class="arithmatex">\(d[i][i] = 0\)</span> for any <span class="arithmatex">\(i\)</span> at the <span class="arithmatex">\(0\)</span>-th phase.</p>
+<p>Then the algorithm is implemented as follows:</p>
+<pre class="highlight"><code class="language-cpp">for (int k = 0; k &lt; n; ++k) {
+    for (int i = 0; i &lt; n; ++i) {
+        for (int j = 0; j &lt; n; ++j) {
+            d[i][j] = min(d[i][j], d[i][k] + d[k][j]); 
+        }
+    }
+}</code></pre>
+<p>It is assumed that if there is no edge between any two vertices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span>, then the matrix at <span class="arithmatex">\(d[i][j]\)</span> contains a large number (large enough so that it is greater than the length of any path in this graph).
+Then this edge will always be unprofitable to take, and the algorithm will work correctly.</p>
+<p>However if there are negative weight edges in the graph, special measures have to be taken.
+Otherwise the resulting values in matrix may be of the form <span class="arithmatex">\(\infty - 1\)</span>,  <span class="arithmatex">\(\infty - 2\)</span>, etc., which, of course, still indicates that between the respective vertices doesn't exist a path.
+Therefore, if the graph has negative weight edges, it is better to write the Floyd-Warshall algorithm in the following way, so that it does not perform transitions using paths that don't exist.</p>
+<pre class="highlight"><code class="language-cpp">for (int k = 0; k &lt; n; ++k) {
+    for (int i = 0; i &lt; n; ++i) {
+        for (int j = 0; j &lt; n; ++j) {
+            if (d[i][k] &lt; INF &amp;&amp; d[k][j] &lt; INF)
+                d[i][j] = min(d[i][j], d[i][k] + d[k][j]); 
+        }
+    }
+}</code></pre>
+<h2 id="retrieving-the-sequence-of-vertices-in-the-shortest-path">Retrieving the sequence of vertices in the shortest path<a class="headerlink" href="#retrieving-the-sequence-of-vertices-in-the-shortest-path" title="Permanent link">&para;</a></h2>
+<p>It is easy to maintain additional information with which it will be possible to retrieve the shortest path between any two given vertices in the form of a sequence of vertices.</p>
+<p>For this, in addition to the distance matrix <span class="arithmatex">\(d[ ][ ]\)</span>, a matrix of ancestors <span class="arithmatex">\(p[ ][ ]\)</span> must be maintained, which will contain the number of the phase where the shortest distance between two vertices was last modified.
+It is clear that the number of the phase is nothing more than a vertex in the middle of the desired shortest path.
+Now we just need to find the shortest path between vertices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(p[i][j]\)</span>, and between <span class="arithmatex">\(p[i][j]\)</span> and <span class="arithmatex">\(j\)</span>.
+This leads to a simple recursive reconstruction algorithm of the shortest path.</p>
+<h2 id="the-case-of-real-weights">The case of real weights<a class="headerlink" href="#the-case-of-real-weights" title="Permanent link">&para;</a></h2>
+<p>If the weights of the edges are not integer but real, it is necessary to take the errors, which occur when working with float types, into account.</p>
+<p>The Floyd-Warshall algorithm has the unpleasant effect, that the errors accumulate very quickly.
+In fact if there is an error in the first phase of <span class="arithmatex">\(\delta\)</span>, this error may propagate to the second iteration as <span class="arithmatex">\(2 \delta\)</span>, to the third iteration as <span class="arithmatex">\(4 \delta\)</span>, and so on.</p>
+<p>To avoid this the algorithm can be modified to take the error (EPS = <span class="arithmatex">\(\delta\)</span>) into account by using following comparison:</p>
+<pre class="highlight"><code class="language-cpp">if (d[i][k] + d[k][j] &lt; d[i][j] - EPS)
+    d[i][j] = d[i][k] + d[k][j]; </code></pre>
+<h2 id="the-case-of-negative-cycles">The case of negative cycles<a class="headerlink" href="#the-case-of-negative-cycles" title="Permanent link">&para;</a></h2>
+<p>Formally the Floyd-Warshall algorithm does not apply to graphs containing negative weight cycle(s).
+But for all pairs of vertices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> for which there doesn't exist a path starting at <span class="arithmatex">\(i\)</span>, visiting a negative cycle, and end at <span class="arithmatex">\(j\)</span>,  the algorithm will still work correctly.</p>
+<p>For the pair of vertices for which the answer does not exist (due to the presence of a negative cycle in the path between them), the Floyd algorithm will store any number (perhaps highly negative, but not necessarily) in the distance matrix.
+However it is possible to improve the Floyd-Warshall algorithm, so that it carefully treats such pairs of vertices, and outputs them, for example as <span class="arithmatex">\(-\text{INF}\)</span>.</p>
+<p>This can be done in the following way:
+let us run the usual Floyd-Warshall algorithm for a given graph.
+Then a shortest path between vertices <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> does not exist, if and only if, there is a vertex <span class="arithmatex">\(t\)</span> such that, <span class="arithmatex">\(t\)</span> is reachable from <span class="arithmatex">\(i\)</span> and <span class="arithmatex">\(j\)</span> is reachable from <span class="arithmatex">\(t\)</span>, for which <span class="arithmatex">\(d[t][t] &lt; 0\)</span>.</p>
+<p>In addition, when using the Floyd-Warshall algorithm for graphs with negative cycles, we should keep in mind that situations may arise in which distances can get exponentially fast into the negative.
+Therefore integer overflow must be handled by limiting the minimal distance by some value (e.g. <span class="arithmatex">\(-\text{INF}\)</span>).</p>
+<p>To learn more about finding negative cycles in a graph, see the separate article <a href="finding-negative-cycle-in-graph.html">Finding a negative cycle in the graph</a>.</p>
+<h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=762">UVA: Page Hopping</a></li>
+<li><a href="http://www.spoj.com/problems/SOCIALNE/">SPOJ: Possible Friends</a></li>
+<li><a href="http://codeforces.com/problemset/problem/295/B">CODEFORCES: Greg and Graph</a></li>
+<li><a href="http://www.spoj.com/problems/CHICAGO/">SPOJ: CHICAGO - 106 miles to Chicago</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=1665">UVA 10724 - Road Construction</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=53">UVA  117 - The Postal Worker Rings Once</a></li>
+<li><a href="http://codeforces.com/problemset/problem/21/D">Codeforces - Traveling Graph</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=3639">UVA - 1198 - The Geodetic Set Problem</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=989">UVA - 10048 - Audiophobia</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=61">UVA - 125 - Numbering Paths</a></li>
+<li><a href="http://lightoj.com/volume_showproblem.php?problem=1221">LOJ - Travel Company</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=364">UVA 423 - MPI Maelstrom</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=4162">UVA 1416 - Warfare And Logistics</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3674">UVA 1233 - USHER</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1734">UVA 10793 - The Orc Attack</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=1040">UVA 10099 The Tourist Guide</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=810">UVA 869 - Airline Comparison</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=5134">UVA 13211 - Geonosis</a></li>
+<li><a href="http://www.spoj.com/problems/ROHAAN/">SPOJ - Defend the Rohan</a></li>
+<li><a href="http://codeforces.com/contest/25/problem/C">Codeforces - Roads in Berland</a></li>
+<li><a href="http://codeforces.com/contest/33/problem/B">Codeforces - String Problem</a></li>
+<li><a href="http://codeforces.com/gym/101223">GYM - Manic Moving (C)</a></li>
+<li><a href="http://www.spoj.com/problems/ARBITRAG/">SPOJ - Arbitrage</a></li>
+<li><a href="https://uva.onlinejudge.org/index.php?option=com_onlinejudge&amp;Itemid=8&amp;page=show_problem&amp;problem=3331">UVA - 12179 - Randomly-priced Tickets</a></li>
+<li><a href="http://lightoj.com/volume_showproblem.php?problem=1086">LOJ - 1086 - Jogging Trails</a></li>
+<li><a href="http://www.spoj.com/problems/INGRED/">SPOJ - Ingredients</a></li>
+<li><a href="https://cses.fi/problemset/task/1672">CSES - Shortest Routes II</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/all-pair-shortest-path-floyd-warshall.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>

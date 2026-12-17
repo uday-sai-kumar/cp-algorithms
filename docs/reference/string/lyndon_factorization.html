@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' https:">
+<meta name="color-scheme" content="light dark">
+<title>Lyndon factorization · CP Algorithms</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js" defer></script>
+<script src="../../reference/static/math-config.js" defer></script>
+<script src="../../reference/static/tex-svg.js" defer></script>
+</head><body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="../../index.html">CP Algorithms</a>
+<nav aria-label="Main"><a href="../../index.html">Implementations</a>
+<a href="../../catalog.html">Topic catalog</a>
+<a href="../../guide.html">Language guide</a>
+<a href="https://github.com/uday-sai-kumar/cp-algorithms">GitHub</a></nav></div></header>
+<main class="shell" id="content"><article class="reference-article"><div class="article-nav"><a href="../../catalog.html">Topic catalog</a> ·
+<a href="https://cp-algorithms.com/string/lyndon_factorization.html">Original publication</a><h2>Paired C++23 and Python</h2><ul><li><a href="../../algorithms/lyndon.html">Lyndon factorization and cyclic rotation</a></li></ul></div><h1 id="lyndon-factorization">Lyndon factorization<a class="headerlink" href="#lyndon-factorization" title="Permanent link">&para;</a></h1>
+<h2 id="lyndon-factorization_1">Lyndon factorization<a class="headerlink" href="#lyndon-factorization_1" title="Permanent link">&para;</a></h2>
+<p>First let us define the notion of the Lyndon factorization.</p>
+<p>A string is called <strong>simple</strong> (or a Lyndon word), if it is strictly <strong>smaller than</strong> any of its own nontrivial <strong>suffixes</strong>.
+Examples of simple strings are: <span class="arithmatex">\(a\)</span>, <span class="arithmatex">\(b\)</span>, <span class="arithmatex">\(ab\)</span>, <span class="arithmatex">\(aab\)</span>, <span class="arithmatex">\(abb\)</span>, <span class="arithmatex">\(ababb\)</span>, <span class="arithmatex">\(abcd\)</span>.
+It can be shown that a string is simple, if and only if it is strictly <strong>smaller than</strong> all its nontrivial <strong>cyclic shifts</strong>.</p>
+<p>Next, let there be a given string <span class="arithmatex">\(s\)</span>.
+The <strong>Lyndon factorization</strong> of the string <span class="arithmatex">\(s\)</span> is a factorization <span class="arithmatex">\(s = w_1 w_2 \dots w_k\)</span>, where all strings <span class="arithmatex">\(w_i\)</span> are simple, and they are in non-increasing order <span class="arithmatex">\(w_1 \ge w_2 \ge \dots \ge w_k\)</span>.</p>
+<p>It can be shown, that for any string such a factorization exists and that it is unique.</p>
+<h2 id="duval-algorithm">Duval algorithm<a class="headerlink" href="#duval-algorithm" title="Permanent link">&para;</a></h2>
+<p>The Duval algorithm constructs the Lyndon factorization in <span class="arithmatex">\(O(n)\)</span> time using <span class="arithmatex">\(O(1)\)</span> additional memory.</p>
+<p>First let us introduce another notion:
+a string <span class="arithmatex">\(t\)</span> is called <strong>pre-simple</strong>, if it has the form <span class="arithmatex">\(t = w w \dots w \overline{w}\)</span>, where <span class="arithmatex">\(w\)</span> is a simple string and <span class="arithmatex">\(\overline{w}\)</span> is a prefix of <span class="arithmatex">\(w\)</span> (possibly empty).
+A simple string is also pre-simple.</p>
+<p>The Duval algorithm is greedy.
+At any point during its execution, the string <span class="arithmatex">\(s\)</span> will actually be divided into three strings <span class="arithmatex">\(s = s_1 s_2 s_3\)</span>, where the Lyndon factorization for <span class="arithmatex">\(s_1\)</span> is already found and finalized, the string <span class="arithmatex">\(s_2\)</span> is pre-simple (and we know the length of the simple string in it), and <span class="arithmatex">\(s_3\)</span> is completely untouched.
+In each iteration the Duval algorithm takes the first character of the string <span class="arithmatex">\(s_3\)</span> and tries to append it to the string <span class="arithmatex">\(s_2\)</span>.
+It <span class="arithmatex">\(s_2\)</span> is no longer pre-simple, then the Lyndon factorization for some part of <span class="arithmatex">\(s_2\)</span> becomes known, and this part goes to <span class="arithmatex">\(s_1\)</span>.</p>
+<p>Let's describe the algorithm in more detail.
+The pointer <span class="arithmatex">\(i\)</span> will always point to the beginning of the string <span class="arithmatex">\(s_2\)</span>.
+The outer loop will be executed as long as <span class="arithmatex">\(i &lt; n\)</span>.
+Inside the loop we use two additional pointers, <span class="arithmatex">\(j\)</span> which points to the beginning of <span class="arithmatex">\(s_3\)</span>, and <span class="arithmatex">\(k\)</span> which points to the current character that we are currently comparing to.
+We want to add the character <span class="arithmatex">\(s[j]\)</span> to the string <span class="arithmatex">\(s_2\)</span>, which requires a comparison with the character <span class="arithmatex">\(s[k]\)</span>.
+There can be three different cases:</p>
+<ul>
+<li><span class="arithmatex">\(s[j] = s[k]\)</span>: if this is the case, then adding the symbol <span class="arithmatex">\(s[j]\)</span> to <span class="arithmatex">\(s_2\)</span> doesn't violate its pre-simplicity.
+  So we simply increment the pointers <span class="arithmatex">\(j\)</span> and <span class="arithmatex">\(k\)</span>.</li>
+<li><span class="arithmatex">\(s[j] &gt; s[k]\)</span>: here, the string <span class="arithmatex">\(s_2 + s[j]\)</span> becomes simple.
+  We can increment <span class="arithmatex">\(j\)</span> and reset <span class="arithmatex">\(k\)</span> back to the beginning of <span class="arithmatex">\(s_2\)</span>, so that the next character can be compared with the beginning of the simple word.</li>
+<li><span class="arithmatex">\(s[j] &lt; s[k]\)</span>: the string <span class="arithmatex">\(s_2 + s[j]\)</span> is no longer pre-simple.
+  Therefore we will split the pre-simple string <span class="arithmatex">\(s_2\)</span> into its simple strings and the remainder, possibly empty.
+  The simple string will have the length <span class="arithmatex">\(j - k\)</span>.
+  In the next iteration we start again with the remaining <span class="arithmatex">\(s_2\)</span>.</li>
+</ul>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>Here we present the implementation of the Duval algorithm, which will return the desired Lyndon factorization of a given string <span class="arithmatex">\(s\)</span>.</p>
+<pre class="highlight"><code class="language-cpp">vector&lt;string&gt; duval(string const&amp; s) {
+    int n = s.size();
+    int i = 0;
+    vector&lt;string&gt; factorization;
+    while (i &lt; n) {
+        int j = i + 1, k = i;
+        while (j &lt; n &amp;&amp; s[k] &lt;= s[j]) {
+            if (s[k] &lt; s[j])
+                k = i;
+            else
+                k++;
+            j++;
+        }
+        while (i &lt;= k) {
+            factorization.push_back(s.substr(i, j - k));
+            i += j - k;
+        }
+    }
+    return factorization;
+}</code></pre>
+<h3 id="complexity">Complexity<a class="headerlink" href="#complexity" title="Permanent link">&para;</a></h3>
+<p>Let us estimate the running time of this algorithm.</p>
+<p>The <strong>outer while loop</strong> does not exceed <span class="arithmatex">\(n\)</span> iterations, since at the end of each iteration <span class="arithmatex">\(i\)</span> increases.
+Also the second inner while loop runs in <span class="arithmatex">\(O(n)\)</span>, since is only outputs the final factorization.</p>
+<p>So we are only interested in the <strong>first inner while loop</strong>.
+How many iterations does it perform in the worst case?
+It's easy to see that the simple words that we identify in each iteration of the outer loop are longer than the remainder that we additionally compared.
+Therefore also the sum of the remainders will be smaller than <span class="arithmatex">\(n\)</span>, which means that we only perform at most <span class="arithmatex">\(O(n)\)</span> iterations of the first inner while loop.
+In fact the total number of character comparisons will not exceed <span class="arithmatex">\(4n - 3\)</span>.</p>
+<h2 id="finding-the-smallest-cyclic-shift">Finding the smallest cyclic shift<a class="headerlink" href="#finding-the-smallest-cyclic-shift" title="Permanent link">&para;</a></h2>
+<p>Let there be a string <span class="arithmatex">\(s\)</span>.
+We construct the Lyndon factorization for the string <span class="arithmatex">\(s + s\)</span> (in <span class="arithmatex">\(O(n)\)</span> time).
+We will look for a simple string in the factorization, which starts at a position less than <span class="arithmatex">\(n\)</span> (i.e. it starts in the first instance of <span class="arithmatex">\(s\)</span>), and ends in a position greater than or equal to <span class="arithmatex">\(n\)</span> (i.e. in the second instance) of <span class="arithmatex">\(s\)</span>).
+It is stated, that the position of the start of this simple string will be the beginning of the desired smallest cyclic shift.
+This can be easily verified using the definition of the Lyndon decomposition.</p>
+<p>The beginning of the simple block can be found easily - just remember the pointer <span class="arithmatex">\(i\)</span> at the beginning of each iteration of the outer loop, which indicated the beginning of the current pre-simple string.</p>
+<p>So we get the following implementation:</p>
+<pre class="highlight"><code class="language-cpp">string min_cyclic_string(string s) {
+    s += s;
+    int n = s.size();
+    int i = 0, ans = 0;
+    while (i &lt; n / 2) {
+        ans = i;
+        int j = i + 1, k = i;
+        while (j &lt; n &amp;&amp; s[k] &lt;= s[j]) {
+            if (s[k] &lt; s[j])
+                k = i;
+            else
+                k++;
+            j++;
+        }
+        while (i &lt;= k)
+            i += j - k;
+    }
+    return s.substr(ans, n / 2);
+}</code></pre>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://uva.onlinejudge.org/index.php?option=onlinejudge&amp;page=show_problem&amp;problem=660">UVA #719 - Glass Beads</a></li>
+</ul><p class="subcategory">Article by CP-Algorithms contributors.
+<a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/string/lyndon_factorization.md">Source at 00b7b3fa52cb</a> ·
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
+<footer class="shell footer">
+Study reference by Uday Sai Kumar. Topic references credited to
+<a href="https://cp-algorithms.com/">CP-Algorithms contributors</a>.
+<a href="../../credits.html">Credits and license</a>
+</footer>
+</body></html>
