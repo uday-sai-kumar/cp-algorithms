@@ -609,30 +609,51 @@ def validate_sheet(sections, links, link_key):
         for card in section["cards"]:
             if card[link_key] not in links:
                 raise ValueError(f'Unknown cheat sheet reference {card[link_key]!r} in {card["id"]}')
-            for language, _ in LANGUAGES:
-                if not card[language].strip() or not card[language].endswith("\n"):
-                    raise ValueError(f'Expected a {language} snippet with a final newline in {card["id"]}')
+            versions = card.get("versions")
+            if versions is not None and versions.keys() != {version for version, _ in VERSIONS}:
+                raise ValueError(f'Expected iterative and recursive versions in {card["id"]}')
+            snippets = versions.values() if versions is not None else (card,)
+            for snippet in snippets:
+                for language, _ in LANGUAGES:
+                    if not snippet[language].strip() or not snippet[language].endswith("\n"):
+                        raise ValueError(f'Expected a {language} snippet with a final newline in {card["id"]}')
+
+
+def sheet_snippet(source, language, name, title, code_id):
+    label = f"{name} for {title}"
+    highlighted = highlight_source(source, language)
+    return f"""<div class="sheet-snippet sheet-snippet-{language}">
+<div class="sheet-snippet-bar"><span>{name}</span><button type="button" data-copy="{code_id}"
+ aria-label="Copy {label}" hidden>Copy</button></div>
+<pre class="highlight" tabindex="0" aria-label="{label}"><code id="{code_id}">{highlighted}</code></pre></div>"""
 
 
 def sheet_card(card, section, view, link, link_label):
     slug = card["id"]
     title = escape(card["title"])
+    versions = card.get("versions")
     columns = []
     for language, name in LANGUAGES:
         if view != "compare" and view != language:
             continue
-        code_id = f"sheet-{slug}-{view}-{language}-code"
-        label = f"{name} for {title}"
-        source = highlight_source(card[language], language)
-        columns.append(f"""<div class="sheet-snippet sheet-snippet-{language}">
-<div class="sheet-snippet-bar"><span>{name}</span><button type="button" data-copy="{code_id}"
- aria-label="Copy {label}" hidden>Copy</button></div>
-<pre class="highlight" tabindex="0" aria-label="{label}"><code id="{code_id}">{source}</code></pre></div>""")
+        identifier = f"sheet-{slug}-{view}-{language}"
+        if versions is None:
+            columns.append(sheet_snippet(card[language], language, name, title, f"{identifier}-code"))
+        else:
+            blocks = []
+            for version, label in VERSIONS:
+                suffix = "code" if version == "iterative" else "recursive-code"
+                blocks.append(sheet_snippet(versions[version][language], language, f"{name} · {label}",
+                                            title, f"{identifier}-{suffix}"))
+            columns.append(f'<div class="sheet-versions" role="group" aria-label="{name} versions">'
+                           f'{"".join(blocks)}</div>')
     costs = ""
     if "time" in card:
         costs = (f'<dl class="sheet-costs"><div><dt>Time</dt><dd>{escape(card["time"])}</dd></div>'
                  f'<div><dt>Space</dt><dd>{escape(card["space"])}</dd></div></dl>')
-    search = " ".join([section, card["cpp"], card["python"], *card.get("keywords", ())])
+    snippets = versions.values() if versions is not None else (card,)
+    code = " ".join(snippet[language] for snippet in snippets for language, _ in LANGUAGES)
+    search = " ".join([section, code, *card.get("keywords", ())])
     keywords = escape(" ".join(search.split()))
     return f"""<article class="sheet-card" id="sheet-{slug}-{view}" data-search-item
  data-search-key="{slug}" data-keywords="{keywords}">

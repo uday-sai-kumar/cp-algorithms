@@ -22,10 +22,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = "https://uday-sai-kumar.github.io/cp-algorithms/docs/"
 WIDTH, HEIGHT = A4
 MARGIN, GUTTER = 35, 21
-COL_WIDTH = (WIDTH - 2 * MARGIN - GUTTER) / 2
+PAGE_WIDTH = WIDTH - 2 * MARGIN
+COL_WIDTH = (PAGE_WIDTH - GUTTER) / 2
 CONTENT_TOP, CONTENT_BOTTOM = HEIGHT - 129, 52
 CARD_GAP, CODE_PAD, GROUP_GAP = 9, 7, 4
 CODE_SIZE, CODE_LEADING = 8.25, 10.15
+APPENDIX_ID = "toolkit-iteration-recursion"
+APPENDIX_TITLE = "Iteration and recursion"
+APPENDIX_TOP = CONTENT_TOP - 23
+VERSIONS = ("iterative", "recursive")
 
 INK = HexColor("#172a39")
 BODY = HexColor("#304b5a")
@@ -93,15 +98,22 @@ class Card:
     title: TextBlock
     purpose: TextBlock
     costs: TextBlock
-    rows: tuple[CodeRow, ...]
+    panels: tuple[tuple[CodeRow, ...], ...]
     note: TextBlock
     url: str
 
     @property
+    def width(self):
+        return PAGE_WIDTH if len(self.panels) > 1 else COL_WIDTH
+
+    @property
+    def code_height(self):
+        return max(map(len, self.panels)) * CODE_LEADING + 2 * CODE_PAD
+
+    @property
     def height(self):
         return (self.title.height + self.purpose.height + self.costs.height
-                + 4 + len(self.rows) * CODE_LEADING + 2 * CODE_PAD
-                + 4 + self.note.height)
+                + 4 + self.code_height + 4 + self.note.height)
 
 
 @dataclass(frozen=True)
@@ -112,6 +124,13 @@ class Page:
     category: str
     website: str
     columns: tuple[tuple[Card, ...], tuple[Card, ...]]
+    pairs: tuple[Card, ...] = ()
+
+
+def card_sources(card, language):
+    if "versions" in card:
+        return tuple(card["versions"][version][language] for version in VERSIONS)
+    return (card[language],)
 
 
 def select_typeface(name, candidates, characters):
@@ -141,7 +160,8 @@ def register_fonts(sections):
                                       linux_fonts / linux, windows_fonts / windows), body_chars):
             raise SystemExit("Install Arial or DejaVu Sans to render the sheet's mathematical symbols.")
     code_chars = {char for entry in sections for card in entry["cards"]
-                  for lang in ("cpp", "python") for char in card[lang] if ord(char) > 127}
+                  for lang in ("cpp", "python") for source in card_sources(card, lang)
+                  for char in source if ord(char) > 127}
     found_mono = select_typeface("Sheet-Code",
                                  (linux_fonts / "DejaVuSansMono.ttf", system_fonts / "Menlo.ttc",
                                   windows_fonts / "consola.ttf"), code_chars)
@@ -150,11 +170,11 @@ def register_fonts(sections):
     return "Sheet-Code" if found_mono else "Courier"
 
 
-def prose(value, *, font="Sheet", size=8.9, leading=11.3, color=BODY):
+def prose(value, *, font="Sheet", size=8.9, leading=11.3, color=BODY, width=COL_WIDTH):
     display = value.replace("–", "-").replace("—", "-")
-    lines = tuple(simpleSplit(display, font, size, COL_WIDTH))
-    if any(pdfmetrics.stringWidth(line, font, size) > COL_WIDTH for line in lines):
-        raise ValueError(f"Prose too wide for a column: {value!r}")
+    lines = tuple(simpleSplit(display, font, size, width))
+    if any(pdfmetrics.stringWidth(line, font, size) > width for line in lines):
+        raise ValueError(f"Prose too wide for its allocated space: {value!r}")
     return TextBlock(lines, font, size, leading, color)
 
 
@@ -208,17 +228,20 @@ def wrap_line(line, mono):
 
 
 def layout_card(data, section, heading, language, lexer, mono, base_url):
-    cost = f"Time  {data['time']}    Space  {data['space']}" if "time" in data else ""
-    rows = tuple(row for line in syntax_lines(data[language], lexer)
-                 for row in wrap_line(line, mono))
+    sources = card_sources(data, language)
+    width = PAGE_WIDTH if len(sources) > 1 else COL_WIDTH
+    separator = " · " if len(sources) > 1 else "    "
+    cost = f"Time  {data['time']}{separator}Space  {data['space']}" if "time" in data else ""
+    panels = tuple(tuple(row for line in syntax_lines(source, lexer)
+                         for row in wrap_line(line, mono)) for source in sources)
     return Card(
         section["id"],
         heading,
-        prose(data["title"], font="Sheet-Bold", size=12, leading=14.4, color=INK),
-        prose(data["purpose"]),
-        prose(cost, font="Sheet-Bold", size=8.2, leading=10.6, color=TEAL),
-        rows,
-        prose(data["note"], size=8.4, leading=10.6),
+        prose(data["title"], font="Sheet-Bold", size=12, leading=14.4, color=INK, width=width),
+        prose(data["purpose"], width=width),
+        prose(cost, font="Sheet-Bold", size=8.2, leading=10.6, color=TEAL, width=width),
+        panels,
+        prose(data["note"], size=8.4, leading=10.6, width=width),
         f"{base_url}cheatsheets/{section['sheet']}.html#sheet-{data['id']}-{language}",
     )
 
@@ -268,6 +291,31 @@ def paginate(cards):
     return best(0)[1]
 
 
+def paginate_pairs(cards):
+    """Keep each comparison together below its column headings."""
+    capacity = APPENDIX_TOP - CONTENT_BOTTOM
+    for card in cards:
+        if card.height > capacity:
+            raise ValueError(f"Pair too tall for an appendix page: {card.title.lines[0]}")
+
+    @cache
+    def best(start):
+        if start == len(cards):
+            return (0, 0), ()
+        choices = []
+        remaining = capacity
+        for end in range(start + 1, len(cards) + 1):
+            remaining -= cards[end - 1].height
+            if remaining < 0:
+                break
+            (pages, unused), tail = best(end)
+            choices.append(((pages + 1, unused + remaining ** 2), (cards[start:end], *tail)))
+            remaining -= CARD_GAP
+        return min(choices, key=lambda choice: choice[0])
+
+    return best(0)[1]
+
+
 def draw_text(canvas, block, x, y):
     canvas.setFillColor(block.color)
     canvas.setFont(block.font, block.size)
@@ -290,19 +338,12 @@ def wrap_marker(canvas, x, y):
     canvas.drawPath(path)
 
 
-def draw_card(canvas, card, x, y, mono):
-    bottom = y - card.height
-    title_top = y
-    y = draw_text(canvas, card.title, x, y)
-    canvas.linkURL(card.url, (x, y, x + COL_WIDTH, title_top), thickness=0)
-    y = draw_text(canvas, card.purpose, x, y)
-    y = draw_text(canvas, card.costs, x, y) - 4
-    code_height = len(card.rows) * CODE_LEADING + 2 * CODE_PAD
+def draw_code_panel(canvas, rows, x, y, code_height, mono):
     canvas.setFillColor(PANEL)
     canvas.roundRect(x, y - code_height, COL_WIDTH, code_height, 4, fill=1, stroke=0)
     unit = pdfmetrics.stringWidth("M", mono, CODE_SIZE)
     baseline = y - CODE_PAD - CODE_SIZE + 1
-    for row in card.rows:
+    for row in rows:
         if row.continued:
             wrap_marker(canvas, x + 2, baseline + 1.6)
         text = canvas.beginText(x + CODE_PAD + unit * row.indent, baseline)
@@ -312,7 +353,19 @@ def draw_card(canvas, card, x, y, mono):
             text.textOut(span)
         canvas.drawText(text)
         baseline -= CODE_LEADING
-    y = draw_text(canvas, card.note, x, y - code_height - 4)
+
+
+def draw_card(canvas, card, x, y, mono):
+    bottom = y - card.height
+    title_top = y
+    y = draw_text(canvas, card.title, x, y)
+    canvas.linkURL(card.url, (x, y, x + card.width, title_top), thickness=0)
+    y = draw_text(canvas, card.purpose, x, y)
+    y = draw_text(canvas, card.costs, x, y) - 4
+    for column, rows in enumerate(card.panels):
+        draw_code_panel(canvas, rows, x + column * (COL_WIDTH + GUTTER), y,
+                        card.code_height, mono)
+    y = draw_text(canvas, card.note, x, y - card.code_height - 4)
     if abs(y - bottom) > 0.01 or bottom < CONTENT_BOTTOM - 0.01:
         raise ValueError("Card exceeded its measured column space.")
     return y - CARD_GAP
@@ -358,7 +411,7 @@ def draw_footer(canvas, page, page_number, count, destinations, base_url):
         active = destination == {
             "Language and library": "language",
             "Contest algorithms": "algorithms",
-            "Iteration and recursion": "toolkit-iteration-recursion",
+            APPENDIX_TITLE: APPENDIX_ID,
         }[page.category]
         chosen = "Sheet-Bold" if active else font
         canvas.setFillColor(TEAL if active else BODY)
@@ -371,7 +424,8 @@ def draw_footer(canvas, page, page_number, count, destinations, base_url):
         else:
             canvas.linkRect("", destination, rectangle, relative=0, thickness=0)
         x += width + 17
-    if any(row.continued for column in page.columns for card in column for row in card.rows):
+    cards = (*page.columns[0], *page.columns[1], *page.pairs)
+    if any(row.continued for card in cards for panel in card.panels for row in panel):
         wrap_marker(canvas, x, y + 2)
         canvas.setFillColor(BODY)
         canvas.setFont(font, size)
@@ -386,22 +440,24 @@ def build_pages(sections, language, mono, base_url):
     topics = {section["id"]: section for section in sections}
     language_topics = [s["id"] for s in sections if s["sheet"] == "language"]
     opening = ("toolkit-techniques", "toolkit-array-grid", "ds-range-connectivity")
-    appendix = "toolkit-iteration-recursion"
     algorithm_topics = [*opening, *(s["id"] for s in sections
-                         if s["sheet"] == "algorithms" and s["id"] not in (*opening, appendix))]
+                         if s["sheet"] == "algorithms" and s["id"] not in (*opening, APPENDIX_ID))]
     pages = []
+    paired_cards = []
     for category, section_ids in (
         ("Language and library", language_topics),
         ("Contest algorithms", algorithm_topics),
-        ("Iteration and recursion", (appendix,)),
+        (APPENDIX_TITLE, (APPENDIX_ID,)),
     ):
         cards = []
         for section_id in section_ids:
             section = topics[section_id]
             heading = prose(section["title"], font="Sheet-Bold", size=9.2,
                             leading=11.6, color=TEAL)
-            cards.extend(layout_card(card, section, heading, language, lexer, mono, base_url)
-                         for card in section["cards"])
+            for data in section["cards"]:
+                card = layout_card(data, section, heading, language, lexer, mono, base_url)
+                target = paired_cards if "versions" in data else cards
+                target.append(card)
         website = f"cheatsheets/{topics[section_ids[0]]['sheet']}.html"
         for columns in paginate(tuple(cards)):
             ordered = tuple(dict.fromkeys(card.section_id for column in columns for card in column))
@@ -413,6 +469,9 @@ def build_pages(sections, language, mono, base_url):
                                    if card.section_id == key) for key in ordered}
                 title_id = max(counts, key=counts.get)
             pages.append(Page(ordered, title_id, topics[title_id]["title"], category, website, columns))
+    for pairs in paginate_pairs(tuple(paired_cards)):
+        pages.append(Page((APPENDIX_ID,), APPENDIX_ID, APPENDIX_TITLE, APPENDIX_TITLE,
+                          "cheatsheets/algorithms.html", ((), ()), pairs))
     return pages
 
 
@@ -423,17 +482,18 @@ def render_pdf(path, pages, label, mono, base_url):
     destinations = [
         ("Language and library", "language", False),
         ("Algorithms", "algorithms", False),
-        ("Iteration and recursion", "toolkit-iteration-recursion", False),
+        (APPENDIX_TITLE, APPENDIX_ID, False),
     ]
-    category_bookmarks = {"Language and library": "language", "Contest algorithms": "algorithms"}
+    category_bookmarks = {"Language and library": "language", "Contest algorithms": "algorithms",
+                          APPENDIX_TITLE: APPENDIX_ID}
     topics = set()
     chapters = set()
 
     for number, page in enumerate(pages, 1):
-        if page.category not in chapters and page.category in category_bookmarks:
+        if page.category not in chapters:
             chapter = category_bookmarks[page.category]
             canvas.bookmarkPage(chapter)
-            canvas.addOutlineEntry(page.category, chapter, closed=True)
+            canvas.addOutlineEntry(page.category, chapter, closed=page.category != APPENDIX_TITLE)
             chapters.add(page.category)
         canvas.setFillColor(white)
         canvas.rect(0, 0, WIDTH, HEIGHT, fill=1, stroke=0)
@@ -443,16 +503,23 @@ def render_pdf(path, pages, label, mono, base_url):
             for section_id, items in groupby(cards, key=lambda card: card.section_id):
                 group = tuple(items)
                 heading = group[0].section_heading
-                if section_id not in topics:
-                    appendix = section_id == "toolkit-iteration-recursion"
-                    title = "Iteration and recursion" if appendix else " ".join(heading.lines)
+                if section_id != APPENDIX_ID and section_id not in topics:
                     canvas.bookmarkHorizontalAbsolute(section_id, y + 10, left=x)
-                    canvas.addOutlineEntry(title, section_id, level=0 if appendix else 1)
+                    canvas.addOutlineEntry(" ".join(heading.lines), section_id, level=1)
                     topics.add(section_id)
                 if len(page.section_ids) > 1:
                     y = draw_text(canvas, heading, x, y) - GROUP_GAP
                 for card in group:
                     y = draw_card(canvas, card, x, y, mono)
+        if page.pairs:
+            canvas.setFillColor(TEAL)
+            canvas.setFont("Sheet-Bold", 9.2)
+            for column, version in enumerate(VERSIONS):
+                x = MARGIN + column * (COL_WIDTH + GUTTER)
+                canvas.drawString(x, CONTENT_TOP - 9.2, version.upper())
+            y = APPENDIX_TOP
+            for card in page.pairs:
+                y = draw_card(canvas, card, MARGIN, y, mono)
         draw_footer(canvas, page, number, len(pages), destinations, base_url)
         canvas.showPage()
     canvas.save()
