@@ -390,5 +390,116 @@
         ]
       }
     ]
+  },
+  {
+    "id": "toolkit-array-grid",
+    "title": "Array and grid patterns",
+    "cards": [
+      {
+        "id": "toolkit-prefix-frequency",
+        "title": "Count subarrays with sum k",
+        "purpose": "Count earlier prefix sums equal to the current prefix minus k.",
+        "topic": "misc-sequences",
+        "time": "Expected O(n)",
+        "space": "O(n)",
+        "note": "Seed the empty prefix with frequency 1. Works with negative values. In C++ the prefix, difference, and result fit long long.",
+        "cpp": "#include <unordered_map>\n#include <vector>\n\nlong long count_sum(const std::vector<int>& a, long long k) {\n    std::unordered_map<long long, long long> count{{0, 1}};\n    long long prefix = 0, answer = 0;\n    for (int x : a) {\n        prefix += x;\n        auto it = count.find(prefix - k);\n        if (it != count.end()) answer += it->second;\n        ++count[prefix];\n    }\n    return answer;\n}\n",
+        "python": "def count_sum(a, k):\n    count = {0: 1}\n    prefix = answer = 0\n    for x in a:\n        prefix += x\n        answer += count.get(prefix - k, 0)\n        count[prefix] = count.get(prefix, 0) + 1\n    return answer\n"
+      },
+      {
+        "id": "toolkit-prefix-rectangle",
+        "title": "2D prefix sums",
+        "purpose": "Build once, then sum any half-open rectangle in constant time.",
+        "topic": "fenwick",
+        "time": "O(rows × cols) build, O(1) query",
+        "space": "O((rows + 1) × (cols + 1))",
+        "note": "Use a rectangular grid and half-open row and column limits. A running row sum combines with the prefix above. C++ sums and differences fit long long.",
+        "cpp": "#include <cstddef>\n#include <vector>\n\nusing Grid = std::vector<std::vector<long long>>;\nGrid prefix2d(const Grid& a) {\n    const auto m = a.empty() ? 0 : a.front().size();\n    Grid p(a.size() + 1, std::vector<long long>(m + 1));\n    for (std::size_t r = 0; r < a.size(); ++r) {\n        long long row = 0;\n        for (std::size_t c = 0; c < m; ++c) {\n            row += a[r][c];\n            p[r+1][c+1] = p[r][c+1] + row;\n        }\n    }\n    return p;\n}\nlong long rectangle(const Grid& p, int r0, int c0, int r1, int c1) {\n    return p[r1][c1] - p[r0][c1] - p[r1][c0] + p[r0][c0];\n}\n",
+        "python": "def prefix2d(a):\n    m = len(a[0]) if a else 0\n    p = [[0] * (m + 1) for _ in range(len(a) + 1)]\n    for r, values in enumerate(a):\n        row = 0\n        for c, x in enumerate(values):\n            row += x\n            p[r + 1][c + 1] = p[r][c + 1] + row\n    return p\n\ndef rectangle(p, r0, c0, r1, c1):\n    return p[r1][c1] - p[r0][c1] - p[r1][c0] + p[r0][c0]\n"
+      },
+      {
+        "id": "toolkit-rectangle-add",
+        "title": "2D difference array",
+        "purpose": "Mark batched rectangle increments at four corners, then recover cell values.",
+        "topic": "fenwick",
+        "time": "O(1) per update, O(rows × cols) to recover",
+        "space": "O(rows × cols)",
+        "note": "Allocate a zero matrix d of (rows + 1) by (cols + 1). Updates use [r0, r1) by [c0, c1). Recover once and read the top-left rows × cols cells. C++ intermediate sums fit long long.",
+        "cpp": "#include <vector>\n\nusing Matrix = std::vector<std::vector<long long>>;\nvoid add_rect(Matrix& d, int r0, int c0, int r1, int c1, long long v) {\n    d[r0][c0] += v;\n    d[r1][c0] -= v;\n    d[r0][c1] -= v;\n    d[r1][c1] += v;\n}\nvoid recover(Matrix& d, int rows, int cols) {\n    for (int r = 0; r < rows; ++r)\n        for (int c = 0; c < cols; ++c) {\n            if (r) d[r][c] += d[r-1][c];\n            if (c) d[r][c] += d[r][c-1];\n            if (r && c) d[r][c] -= d[r-1][c-1];\n        }\n}\n",
+        "python": "def add_rect(d, r0, c0, r1, c1, v):\n    d[r0][c0] += v\n    d[r1][c0] -= v\n    d[r0][c1] -= v\n    d[r1][c1] += v\n\ndef recover(d, rows, cols):\n    for r in range(rows):\n        for c in range(cols):\n            if r:\n                d[r][c] += d[r - 1][c]\n            if c:\n                d[r][c] += d[r][c - 1]\n            if r and c:\n                d[r][c] -= d[r - 1][c - 1]\n"
+      },
+      {
+        "id": "toolkit-mo-order",
+        "title": "Mo ordering for offline queries",
+        "purpose": "Order range queries so one maintained window answers them with few endpoint moves.",
+        "topic": "sqrt_blocks",
+        "time": "O(q log q) to order and O((n + q) √n) moves for n ≥ 1",
+        "space": "O(q) query IDs",
+        "note": "Use half-open queries on [0, n]. Visit the returned IDs and expand or shrink one window with add/remove operations. Count move cost separately. C++ query IDs fit int.",
+        "cpp": "#include <algorithm>\n#include <cmath>\n#include <numeric>\n#include <utility>\n#include <vector>\n\nauto mo_order(int n, const std::vector<std::pair<int,int>>& q) {\n    int block = std::max(1, static_cast<int>(std::sqrt(n)));\n    std::vector<int> ids(q.size());\n    std::iota(ids.begin(), ids.end(), 0);\n    std::sort(ids.begin(), ids.end(), [&](int i, int j) {\n        int a = q[i].first / block, b = q[j].first / block;\n        if (a != b) return a < b;\n        if (q[i].second == q[j].second) return i < j;\n        return a % 2 ? q[i].second > q[j].second\n                     : q[i].second < q[j].second;\n    });\n    return ids;\n}\n",
+        "python": "from math import isqrt\n\ndef mo_order(n, queries):\n    size = max(1, isqrt(n))\n\n    def key(i):\n        left, right = queries[i]\n        block = left // size\n        return block, -right if block % 2 else right\n\n    return sorted(range(len(queries)), key=key)\n"
+      }
+    ]
+  },
+  {
+    "id": "toolkit-iteration-recursion",
+    "title": "Iteration and recursion",
+    "cards": [
+      {
+        "id": "toolkit-factorial-pair",
+        "title": "Factorial by loop and recursion",
+        "purpose": "Multiply 1 through n, or defer one multiplication per recursive call.",
+        "topic": "combinatorial_counts",
+        "time": "O(n) multiplications",
+        "space": "O(1) loop, O(n) recursive frames",
+        "note": "Use n ≥ 0. In C++, n ≤ 20 keeps the result in uint64_t. In Python, remember the recursion depth and growing integer size.",
+        "cpp": "#include <cstdint>\n\nstd::uint64_t factorial_loop(unsigned n) {\n    std::uint64_t value = 1;\n    for (unsigned k = 2; k <= n; ++k) value *= k;\n    return value;\n}\n\nstd::uint64_t factorial_recursive(unsigned n) {\n    return n < 2 ? 1 : n * factorial_recursive(n - 1);\n}\n",
+        "python": "def factorial_loop(n):\n    value = 1\n    for k in range(2, n + 1):\n        value *= k\n    return value\n\ndef factorial_recursive(n):\n    return 1 if n < 2 else n * factorial_recursive(n - 1)\n"
+      },
+      {
+        "id": "toolkit-gcd-pair",
+        "title": "Euclid by loop and recursion",
+        "purpose": "Reduce (a, b) to (b, a mod b) until the second value is zero.",
+        "topic": "euclid",
+        "time": "Logarithmically many remainder steps",
+        "space": "O(1) loop, one frame per recursive step",
+        "note": "Use nonnegative values. Both versions return 0 for gcd(0, 0) and return a unchanged when b starts at 0.",
+        "cpp": "#include <cstdint>\n\nstd::uint64_t gcd_loop(std::uint64_t a, std::uint64_t b) {\n    while (b != 0) {\n        const auto r = a % b;\n        a = b;\n        b = r;\n    }\n    return a;\n}\n\nstd::uint64_t gcd_recursive(std::uint64_t a, std::uint64_t b) {\n    return b == 0 ? a : gcd_recursive(b, a % b);\n}\n",
+        "python": "def gcd_loop(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\ndef gcd_recursive(a, b):\n    return a if b == 0 else gcd_recursive(b, a % b)\n"
+      },
+      {
+        "id": "toolkit-inorder-pair",
+        "title": "Binary tree inorder traversal",
+        "purpose": "Visit the left subtree, node, then right subtree using a stack or recursive calls.",
+        "topic": "graph-dfs",
+        "time": "O(n)",
+        "space": "O(h) frames or stack entries, plus output",
+        "note": "Here h is tree height. Pass a root and an empty list/vector to the recursive form. Python nodes expose key, left and right. Use the loop for deep trees.",
+        "cpp": "#include <vector>\nstruct Node { int key; const Node* left; const Node* right; };\n\nstd::vector<int> inorder_loop(const Node* root) {\n    std::vector<const Node*> stack;\n    std::vector<int> order;\n    while (root || !stack.empty()) {\n        while (root) {\n            stack.push_back(root);\n            root = root->left;\n        }\n        root = stack.back();\n        stack.pop_back();\n        order.push_back(root->key);\n        root = root->right;\n    }\n    return order;\n}\nvoid inorder_recursive(const Node* root, std::vector<int>& out) {\n    if (!root) return;\n    inorder_recursive(root->left, out);\n    out.push_back(root->key);\n    inorder_recursive(root->right, out);\n}\n",
+        "python": "def inorder_loop(root):\n    stack, order = [], []\n    while root is not None or stack:\n        while root is not None:\n            stack.append(root)\n            root = root.left\n        root = stack.pop()\n        order.append(root.key)\n        root = root.right\n    return order\n\ndef inorder_recursive(root, out):\n    if root is None:\n        return\n    inorder_recursive(root.left, out)\n    out.append(root.key)\n    inorder_recursive(root.right, out)\n"
+      },
+      {
+        "id": "toolkit-minimum-coins-pair",
+        "title": "Minimum coins with unlimited supply",
+        "purpose": "Compute the cheapest way to reach a target using a table or memoized recursion.",
+        "topic": "knapsack",
+        "time": "O(target + 1) setup and up to O(target × number of coins) transitions",
+        "space": "O(target) table or cache, plus recursive stack",
+        "note": "Pass reusable positive denominations (list or tuple in Python) and a nonnegative target. C++ requires target < INT_MAX. Both return −1 if impossible. Prefer the table for deep states.",
+        "cpp": "#include <algorithm>\n#include <vector>\n\nint coins_loop(const std::vector<int>& coins, int target) {\n    const int inf = target + 1;\n    std::vector<int> dp(target + 1, inf);\n    dp[0] = 0;\n    for (int s = 1; s <= target; ++s)\n        for (int c : coins)\n            if (c <= s && dp[s - c] < inf)\n                dp[s] = std::min(dp[s], 1 + dp[s - c]);\n    return dp[target] == inf ? -1 : dp[target];\n}\nint coins_memo(const std::vector<int>& coins, int target) {\n    const int inf = target + 1;\n    std::vector<int> memo(target + 1, -1);\n    memo[0] = 0;\n    auto visit = [&](auto&& self, int s) -> int {\n        int& best = memo[s];\n        if (best != -1) return best;\n        best = inf;\n        for (int c : coins) {\n            if (c > s) continue;\n            const int prev = self(self, s - c);\n            if (prev < inf) best = std::min(best, 1 + prev);\n        }\n        return best;\n    };\n    int result = visit(visit, target);\n    return result == inf ? -1 : result;\n}\n",
+        "python": "from functools import lru_cache\n\ndef coins_loop(coins, target):\n    inf = target + 1\n    dp = [0] + [inf] * target\n    for s in range(1, target + 1):\n        for c in coins:\n            if c <= s:\n                dp[s] = min(dp[s], 1 + dp[s - c])\n    return -1 if dp[target] == inf else dp[target]\n\ndef coins_memo(coins, target):\n    inf = target + 1\n\n    @lru_cache(maxsize=None)\n    def visit(s):\n        if s == 0:\n            return 0\n        candidates = (1 + visit(s - c) for c in coins if c <= s)\n        return min(inf, min(candidates, default=inf))\n\n    result = visit(target)\n    return -1 if result == inf else result\n"
+      },
+      {
+        "id": "toolkit-subsets-pair",
+        "title": "Subset masks by loop and recursion",
+        "purpose": "Visit each subset mask once, including the empty subset.",
+        "topic": "subsets",
+        "time": "O(2^n) plus callback work",
+        "space": "O(1) loop, O(n) recursive frames",
+        "note": "Pass a callback that consumes each mask. Require 0 ≤ n < 64 in C++ and a practical small n in both languages. Both visit masks in increasing order.",
+        "cpp": "#include <cstdint>\n\ntemplate<class Visit>\nvoid subsets_loop(int n, Visit visit) {\n    auto end = std::uint64_t{1} << n;\n    for (std::uint64_t mask = 0; mask < end; ++mask)\n        visit(mask);\n}\ntemplate<class Visit>\nvoid subsets_recursive(int n, Visit visit) {\n    auto walk = [&](auto&& self, int bit, std::uint64_t mask) -> void {\n        if (bit < 0) {\n            visit(mask);\n            return;\n        }\n        self(self, bit - 1, mask);\n        self(self, bit - 1, mask | (std::uint64_t{1} << bit));\n    };\n    walk(walk, n - 1, 0);\n}\n",
+        "python": "def subsets_loop(n, visit):\n    for mask in range(1 << n):\n        visit(mask)\n\ndef subsets_recursive(n, visit):\n    def walk(bit, mask):\n        if bit < 0:\n            visit(mask)\n            return\n        walk(bit - 1, mask)\n        walk(bit - 1, mask | (1 << bit))\n    walk(n - 1, 0)\n"
+      }
+    ]
   }
 ]

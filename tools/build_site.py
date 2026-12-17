@@ -101,6 +101,7 @@ SHEET_PAGES = (
     ("cheatsheets/language", "Language cheat sheet"),
     ("cheatsheets/algorithms", "Algorithms cheat sheet"),
 )
+SHEET_PDFS = {"cheatsheets/cpp23.pdf", "cheatsheets/python.pdf"}
 
 
 @cache
@@ -710,6 +711,8 @@ def cheat_sheet_files(topics, articles):
     language_sections = read_json(ROOT / "sheets/language.json")
     algorithm_sections = (read_json(ROOT / "sheets/algorithms-structures.json")
                           + read_json(ROOT / "sheets/algorithms-toolkit.json"))
+    opening = {"toolkit-techniques": 0, "toolkit-array-grid": 1, "ds-range-connectivity": 2}
+    algorithm_sections.sort(key=lambda section: opening.get(section["id"], 3))
     validate_sheet(language_sections, lesson_links, "lesson")
     validate_sheet(algorithm_sections, algorithm_links, "topic")
     files = {}
@@ -735,8 +738,11 @@ def cheat_sheet_files(topics, articles):
                       for (key, _), name in zip(SHEET_PAGES, ("Language", "Algorithms"), strict=True))
         filters = search_box("Find a topic", placeholder)
         body = f"""<div class="sheet-hero">
-<nav aria-label="Cheat sheets"><ul>{nav}</ul></nav><h1>{title}</h1><p>{summary}</p>
-<div class="sheet-actions">{shortcut}<button type="button" data-print-sheet hidden>Print / Save as PDF</button></div>
+<p class="sheet-kicker">C++23 / PYTHON 3.10+</p><h1>{title}</h1><p>{summary}</p>
+<nav aria-label="Cheat sheets"><ul>{nav}</ul></nav>
+<div class="sheet-actions">{shortcut}<a href="cpp23.pdf" download>C++23 PDF</a>
+<a href="python.pdf" download>Python PDF</a>
+<button type="button" data-print-sheet hidden>Print page</button></div>
 </div>
 <div class="sheet-filter">{filters}</div>{intro}
 <section id="quick-reference"><h2>Quick reference</h2>{reference}</section>{index}
@@ -799,6 +805,8 @@ def main():
     if args.check:
         actual = {p.relative_to(docs).as_posix() for p in docs.rglob("*")
                   if p.is_file() and p.relative_to(docs).parts[0] != "reference"}
+        # The two A4 editions are built by the separate PDF generator.
+        actual.difference_update(SHEET_PDFS)
         changes = set(files) ^ actual
         changes.update(name for name in files.keys() & actual
                        if (docs / name).read_bytes() != files[name])
