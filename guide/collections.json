@@ -1,0 +1,123 @@
+[
+  {
+    "id": "library_sequences",
+    "title": "Sequence storage, views and invalidation",
+    "summary": "Choose among Python sequences and C++ contiguous, segmented and linked containers.",
+    "notes": [
+      "Use an index or reacquire an iterator after a mutation changes storage or positions.",
+      "A Python slice of a list makes a shallow copy. A C++ span aliases its original elements.",
+      "Reserve vector capacity when a useful upper bound is known. Reserve changes capacity, while resize changes the element count."
+    ],
+    "output": "snapshot=2\nowner=9\nafter_append=3\n"
+  },
+  {
+    "id": "library_maps",
+    "title": "Hash maps and ordered maps",
+    "summary": "Choose a mapping by lookup cost, iteration order, range queries and insertion behavior.",
+    "notes": [
+      "Python dict preserves insertion order. C++ map iterates in comparator order and unordered_map has unspecified iteration order.",
+      "Probe with dict.get, dict membership or C++ find and contains before deciding whether to insert.",
+      "Sort keys before printing output that must be portable across containers and languages."
+    ],
+    "output": "found=5\nmissing=-1\nsize=3\nkeys=alpha,beta,gamma\n"
+  },
+  {
+    "id": "library_sets",
+    "title": "Sets, multisets and membership",
+    "summary": "Separate membership, duplicate counts, sorted keys and set algebra.",
+    "notes": [
+      "Use a set for membership, a multiset or frequency table for duplicate counts, and sorted output when order matters.",
+      "A C++ multiset erase by key removes all equivalent entries. Erasing one iterator removes one entry.",
+      "Python set order is unspecified. Use frozenset when the set itself needs to be a hashable key."
+    ],
+    "output": "shared=2,4\ntwo_count=2\nafter_remove=1\nsmallest_at_least_3=4\n"
+  },
+  {
+    "id": "library_queues_heaps",
+    "title": "Stacks, queues and priority heaps",
+    "summary": "Match LIFO, FIFO and priority access to the corresponding container invariant.",
+    "notes": [
+      "C++ adaptors require checking empty before entry access or pop. Python deque and heapq raise IndexError for empty pops.",
+      "Python heapq defaults to a min heap. C++ priority_queue defaults to a max heap.",
+      "Use a unique serial as a secondary key when equal priorities should follow arrival order."
+    ],
+    "output": "last_in=9\nfirst_in=4\npriority_order=mall,shop,station\n"
+  },
+  {
+    "id": "collections_counter",
+    "title": "Counter and signed frequencies",
+    "summary": "Count occurrences, preserve signed balances and compute positive multiset operations.",
+    "notes": [
+      "Reading a missing Counter key returns zero without inserting it.",
+      "Assigning zero keeps a key. Delete it explicitly, or use unary plus to obtain a new Counter containing positive counts.",
+      "Counter subtraction with an operator drops zero and negative results. subtract preserves them."
+    ],
+    "output": "missing=0\nsigned_total=0\npositive=aa\nzero_present=yes\nintersection_a=2\n"
+  },
+  {
+    "id": "collections_defaultdict",
+    "title": "defaultdict and lazy grouping",
+    "summary": "Build buckets on their first subscript access while keeping read-only probes nonmutating.",
+    "notes": [
+      "The factory is called with no arguments for missing subscripts.",
+      "dict.get never invokes the defaultdict factory. A missing subscript does invoke it and inserts the result.",
+      "Common factories are list for groups, set for distinct members and int for counts."
+    ],
+    "output": "before=absent\neast=5,7\nwest=3\ncreated=0\nkeys=3\n"
+  },
+  {
+    "id": "collections_deque",
+    "title": "Deque operations and bounded windows",
+    "summary": "Use both ends efficiently and predict how bounds, extension and rotation change order.",
+    "notes": [
+      "A full bounded deque discards entries from the opposite end when appending.",
+      "extendleft reverses the order it reads from an iterable because each incoming item becomes the new leftmost item.",
+      "Use a list for frequent Python indexing in the middle, and a deque for fast double-ended updates."
+    ],
+    "output": "bounded=2,3,4\nleft_batch=8,7,2\nrotated=7,2,8\npop_left=7\nremaining=2,8\n"
+  },
+  {
+    "id": "collections_namedtuple",
+    "title": "Named tuples and compact records",
+    "summary": "Give tuple fields names while retaining unpacking, indexing and immutable record semantics.",
+    "notes": [
+      "namedtuple builds a tuple subclass. Its fields are readable by name and positional unpacking still works.",
+      "Defaults apply to the rightmost fields. _replace creates a new instance.",
+      "Named tuples inherit tuple equality and hashing behavior. Their field names do not participate in equality."
+    ],
+    "output": "original=oak,8\ndefault=0\nreplaced=oak,11\nfields=name,score\n"
+  },
+  {
+    "id": "collections_ordereddict",
+    "title": "OrderedDict and active reordering",
+    "summary": "Maintain an order that changes independently of mapped values using move and endpoint removal.",
+    "notes": [
+      "Assignment to an existing key does not move it. A delete followed by reinsertion does.",
+      "move_to_end(key, last=False) places an existing key first. popitem(last=False) removes the first item.",
+      "Two OrderedDict instances compare order as well as contents. Comparison with a regular mapping is order-insensitive."
+    ],
+    "output": "removed=alpha:1\nremaining=gamma,beta\nsame_order=no\nsame_mapping=yes\n"
+  },
+  {
+    "id": "collections_chainmap",
+    "title": "ChainMap and layered lookup",
+    "summary": "Read settings from ordered live layers and control which layer receives edits.",
+    "notes": [
+      "The first mapping containing a key wins. Indexing and probes do not flatten the underlying mappings.",
+      "Assignment, deletion, clear and pop act on the first layer by default.",
+      "Use new_child to create a higher-precedence scope, parents to skip the first layer, or dict(chain) for a shallow materialized snapshot."
+    ],
+    "output": "inherited=light\noverridden=dark\nscoped=night\nparent=dark\nfallback=light\n"
+  },
+  {
+    "id": "collections_user_wrappers",
+    "title": "UserDict, UserList and UserString",
+    "summary": "Wrap built-in collections so a class can expose familiar operations and add a policy.",
+    "notes": [
+      "UserDict.data, UserList.data and UserString.data expose the wrapped built-in object.",
+      "Override the public operations that enforce your invariant. Direct changes to data can bypass those checks.",
+      "In C++, a wrapper that owns a standard container often provides a similarly narrow policy-driven interface."
+    ],
+    "output": "score=6\nrejected=yes\noriginal_count=2\nwrapped_count=3\nlabel=OAK\n"
+  }
+]

@@ -3,13 +3,14 @@
 import argparse
 from collections import defaultdict
 from functools import cache
-from html import escape
+from html import escape, unescape
 import json
 from pathlib import Path
 import re
 import sys
 from urllib.parse import quote
 
+import markdown
 from pygments import format as format_tokens
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import CppLexer, PythonLexer
@@ -86,8 +87,14 @@ def group_id(group):
 
 
 GUIDE_GROUPS = (
+    ("core_language", "Language foundations"),
     ("fundamentals", "Contest fundamentals"),
+    ("collections", "Collections and containers"),
+    ("functional", "Iteration and standard algorithms"),
     ("oop", "Object-oriented programming"),
+    ("abstraction", "Generics and abstraction"),
+    ("systems", "Projects, data, and systems"),
+    ("advanced", "Advanced language and runtime"),
     ("practice", "Practice and debugging"),
 )
 
@@ -183,6 +190,10 @@ def sidebar(prefix, active_page, active_article, headings, title, implementation
 def site_page(title, content, prefix="", *, reference=False, active_page="",
               active_article=None, headings=(), implementation=None):
     math = ""
+    layout_class = " guide-layout" if active_page.startswith("guide/") else ""
+    guide_search = active_page == "guide" or bool(layout_class)
+    search_target = "guide.html" if guide_search else "catalog.html"
+    search_label = "Search the language guide" if guide_search else "Search topics"
     policy = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'"
     if reference:
         policy += "; img-src 'self' https:"
@@ -208,15 +219,15 @@ def site_page(title, content, prefix="", *, reference=False, active_page="",
 <span>Algorithms for Competitive Programming</span></a>
 <button class="theme-toggle" type="button" data-theme-toggle aria-label="Dark theme" aria-pressed="false">
 <span aria-hidden="true">☾</span></button>
-<form class="global-search" action="{prefix}catalog.html" method="get" data-global-search role="search">
-<label class="visually-hidden" for="global-search">Search topics</label>
+<form class="global-search" action="{prefix}{search_target}" method="get" data-global-search role="search">
+<label class="visually-hidden" for="global-search">{search_label}</label>
 <span class="search-symbol" aria-hidden="true"></span>
 <input id="global-search" name="q" type="search" autocomplete="off" placeholder="Search">
 </form>
 <a class="repository" href="{REPO}">uday-sai-kumar/cp-algorithms</a>
 </div></header>
 <button class="sidebar-backdrop" data-sidebar-close type="button" aria-label="Close navigation" tabindex="-1"></button>
-<div class="shell doc-layout">
+<div class="shell doc-layout{layout_class}">
 {sidebar(prefix, active_page, active_article, headings, title, implementation)}
 <main class="site-main" id="content">{content}</main>
 </div>
@@ -249,7 +260,7 @@ and {len(topics)} paired C++23 and Python implementations available within the a
 <ul class="plain-list">
 <li><a href="{prefix}catalog.html">Navigation</a> <span>Browse topics in the CP-Algorithms order.</span></li>
 <li><a href="{prefix}implementations.html">Implementations</a> <span>Read the code, input contracts, and complexity.</span></li>
-<li><a href="{prefix}guide.html">Language guide</a> <span>Run the C++23 and Python examples for contest fundamentals and object-oriented programming.</span></li>
+<li><a href="{prefix}guide.html">Language guide</a> <span>Learn C++23 and Python from the first program through advanced topics.</span></li>
 </ul>
 </div>"""
     return site_page("Main page", content, prefix, active_page="home")
@@ -362,7 +373,31 @@ def code_panel(path, language, label, panel_id, heading_level, *, example=None):
 <pre class="highlight" tabindex="0" aria-label="{label} source"><code id="{panel_id}-code">{source}</code></pre></section>"""
 
 
-def code_tabs(topic, *, anchor="", heading_level=2, article=None):
+def language_examples(path, language, name, panel_id, heading_level, variants):
+    full_source = code_panel(path, language, name, panel_id, heading_level)
+    if not variants:
+        return full_source
+    groups = []
+    for variant in variants:
+        key = variant["id"]
+        title = escape(variant["title"])
+        note = f'<p>{escape(variant["note"])}</p>' if variant.get("note") else ""
+        panels = []
+        for version, version_label in VERSIONS:
+            example = f"{key}-{version}"
+            panels.append(code_panel(path, language, version_label, f"{panel_id}-{example}",
+                                     heading_level + 1, example=example))
+        groups.append(f'<section class="code-versions"><h{heading_level}>{title}</h{heading_level}>'
+                      f'{note}{"".join(panels)}</section>')
+    return ("".join(groups) + '<details class="code-source"><summary>Complete source</summary>'
+            + full_source + "</details>")
+
+
+def code_tab_button(panel_id, name):
+    return f'<button type="button" role="tab" id="{panel_id}-tab" aria-controls="{panel_id}">{name}</button>'
+
+
+def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False):
     variants = topic.get("variants", ())
     if article is not None:
         variants = [item for item in variants if "upstream" not in item or article in item["upstream"]]
@@ -371,27 +406,24 @@ def code_tabs(topic, *, anchor="", heading_level=2, article=None):
     panes = []
     for language, name in LANGUAGES:
         panel_id = f"{anchor}-{language}" if anchor else language
-        tab_id = panel_id + "-tab"
-        tabs.append(f'<button type="button" role="tab" id="{tab_id}" aria-controls="{panel_id}">{name}</button>')
-        path = topic[language]
-        full_source = code_panel(path, language, name, panel_id, heading_level)
-        if variants:
-            groups = []
-            for variant in variants:
-                key = variant["id"]
-                title = escape(variant["title"])
-                note = f'<p>{escape(variant["note"])}</p>' if variant.get("note") else ""
-                panels = []
-                for version, version_label in VERSIONS:
-                    example = f"{key}-{version}"
-                    panels.append(code_panel(path, language, version_label, f"{panel_id}-{example}",
-                                             heading_level + 1, example=example))
-                groups.append(f'<section class="code-versions"><h{heading_level}>{title}</h{heading_level}>'
-                              f'{note}{"".join(panels)}</section>')
-            full_source = ("".join(groups) + '<details class="code-source"><summary>Complete source</summary>'
-                           + full_source + "</details>")
-        panes.append(f'<div class="code-language" id="{panel_id}">{full_source}</div>')
-    return (f'<div class="code-tabs" data-code-tabs><div class="code-tab-list" role="tablist" '
+        tabs.append(code_tab_button(panel_id, name))
+        source = language_examples(topic[language], language, name, panel_id, heading_level, variants)
+        panes.append(f'<div class="code-language" id="{panel_id}">{source}</div>')
+    compare_attr = ""
+    if compare:
+        compare_attr = " data-code-compare"
+        panel_id = f"{anchor}-compare" if anchor else "compare"
+        tabs.append(code_tab_button(panel_id, "Compare"))
+        columns = []
+        example_level = heading_level + 1 if variants else heading_level
+        for language, name in LANGUAGES:
+            heading = f"<h{heading_level}>{name}</h{heading_level}>" if variants else ""
+            source = language_examples(topic[language], language, name, f"{panel_id}-{language}",
+                                       example_level, variants)
+            columns.append(f'<div class="compare-column">{heading}{source}</div>')
+        panes.append(f'<div class="code-language" id="{panel_id}" hidden>'
+                     f'<div class="code-comparison">{"".join(columns)}</div></div>')
+    return (f'<div class="code-tabs" data-code-tabs{compare_attr}><div class="code-tab-list" role="tablist" '
             f'aria-label="{label} languages" hidden>{"".join(tabs)}</div>{"".join(panes)}</div>')
 
 
@@ -417,10 +449,64 @@ def implementation_page(topic, articles):
                                ("reading", "Related reading", 2)])
 
 
+def lesson_outline(tokens):
+    for token in tokens:
+        yield token["id"], unescape(token["name"]), token["level"]
+        yield from lesson_outline(token["children"])
+
+
+def guide_sources(lesson):
+    slug = lesson["id"]
+    return {"cpp": lesson.get("cpp", f"guide/cpp/{slug}.cpp"),
+            "python": lesson.get("python", f"guide/python/{slug}.py")}
+
+
+def guide_example(lesson):
+    sources = dict(lesson, **guide_sources(lesson))
+    sample = []
+    if "input" in lesson:
+        sample.append(f'<h3 id="sample-input">Sample input</h3><pre><code>{escape(lesson["input"])}</code></pre>')
+    sample.append(f'<h3 id="output">Expected output</h3><pre><code>{escape(lesson["output"])}</code></pre>')
+    return (f'<div class="guide-example">{code_tabs(sources, heading_level=3, compare=True)}'
+            f'<p role="status" id="copy-status"></p><div class="prose">{"".join(sample)}</div></div>')
+
+
+def guide_lesson(lesson):
+    source = ROOT / "guide/lessons" / f'{lesson["id"]}.md'
+    text = source.read_text(encoding="utf-8").strip()
+    marker = "<!-- example -->"
+    if text.splitlines().count(marker) > 1:
+        raise ValueError(f"Duplicate example marker in {source}")
+    if marker not in text.splitlines():
+        text += f"\n\n{marker}"
+    text = text.replace(marker, f"## Runnable example {{#example}}\n\n{marker}", 1)
+    engine = markdown.Markdown(extensions=["markdown.extensions.tables", "markdown.extensions.toc",
+                                           "markdown.extensions.attr_list", "pymdownx.superfences",
+                                           "pymdownx.highlight"])
+    body = engine.convert(text)
+    if marker not in body:
+        raise ValueError(f"Place the example marker on its own line outside a code block in {source}")
+    headings = list(lesson_outline(engine.toc_tokens))
+    return body.replace(marker, guide_example(lesson), 1), headings
+
+
+def guide_navigation(ordered, index):
+    links = []
+    for offset, relation, label in ((-1, "prev", "Previous chapter"), (1, "next", "Next chapter")):
+        neighbor = index + offset
+        if 0 <= neighbor < len(ordered):
+            lesson = ordered[neighbor]
+            links.append(f'<a rel="{relation}" href="{lesson["id"]}.html"><span>{label}</span>'
+                         f'{escape(lesson["title"])}</a>')
+    return f'<nav class="guide-nav" aria-label="Chapter navigation">{"".join(links)}</nav>'
+
+
 def guide_files():
     files = {}
     sections = []
+    ordered = [lesson for _, lessons in guide_sections() for lesson in lessons]
     for group, lessons in guide_sections():
+        section_id = group_id(group)
         entries = []
         for lesson in lessons:
             slug = lesson["id"]
@@ -431,27 +517,27 @@ def guide_files():
                 raise ValueError(f"Duplicate guide id: {slug}")
             title = escape(lesson["title"])
             summary = escape(lesson["summary"])
-            entries.append(f'<li><a href="{key}">{title}</a> <span>{summary}</span></li>')
-            notes = "".join(f"<li>{escape(note)}</li>" for note in lesson["notes"])
-            sample = ('<h2 id="sample-input">Sample input</h2><pre><code>' + escape(lesson["input"]) + "</code></pre>"
-                      if lesson.get("input") else "")
-            sample += f'<h2 id="output">Expected output in both languages</h2><pre><code>{escape(lesson["output"])}</code></pre>'
-            sources = dict(lesson, cpp=f"guide/cpp/{slug}.cpp", python=f"guide/python/{slug}.py")
-            content = f"""<div class="intro detail"><p class="eyebrow"><a href="../guide.html">Language guide</a></p>
+            body, headings = guide_lesson(lesson)
+            keywords = escape(" ".join([group, *lesson.get("keywords", ()), *(h[1] for h in headings)]))
+            entries.append(f'<li data-search-item data-keywords="{keywords}"><a href="{key}">{title}</a> '
+                           f'<span>{summary}</span></li>')
+            notes = "".join(f"<li>{escape(note)}</li>" for note in lesson.get("notes", ()))
+            if notes:
+                body += f'<h2 id="notes">What to remember</h2><ul>{notes}</ul>'
+                headings.append(("notes", "What to remember", 2))
+            content = f"""<div class="intro detail"><p class="eyebrow"><a href="../guide.html#{section_id}">{escape(group)}</a></p>
 <h1>{title}</h1><p>{summary}</p></div>
-{code_tabs(sources)}<p role="status" id="copy-status"></p>
-<section class="prose">{sample}<h2 id="notes">What to know</h2><ul>{notes}</ul></section>"""
-            headings = [("cpp", "C++23", 2), ("python", "Python", 2)]
-            if lesson.get("input"):
-                headings.append(("sample-input", "Sample input", 2))
-            headings.extend([("output", "Expected output", 2), ("notes", "What to know", 2)])
+<article class="lesson-body">{body}</article>
+{guide_navigation(ordered, len(files))}"""
             files[key] = site_page(lesson["title"], content, "../", active_page=key.removesuffix(".html"),
                                    headings=headings)
-        sections.append(f'<section id="{group_id(group)}"><h2>{escape(group)}</h2>'
+        sections.append(f'<section id="{section_id}" data-search-group><h2>{escape(group)}</h2>'
                         f'<ul class="plain-list">{"".join(entries)}</ul></section>')
-    intro = """<div class="intro"><h1>Competitive programming language guide</h1>
-<p>Run each example in C++23 and Python and compare the results.</p></div>"""
-    files["guide.html"] = site_page("Language guide", intro + "".join(sections),
+    intro = f"""<div class="intro"><h1>C++23 and Python language guide</h1>
+<p>Study both languages from your first program through generic programming, standard libraries, and concurrency.</p>
+<p><a href="guide/{ordered[0]['id']}.html">Start with {escape(ordered[0]['title'])}</a> or find a chapter below.
+Use Compare for both examples or choose one language to read it at full width.</p></div>"""
+    files["guide.html"] = site_page("Language guide", intro + search_box("Find a chapter") + "".join(sections),
                                    active_page="guide",
                                    headings=group_outline(group for group, _ in guide_sections()))
     return files

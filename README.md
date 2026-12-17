@@ -7,7 +7,7 @@ article collection, paired implementations, and a combined language guide.
 | --- | --- |
 | [Algorithm implementations](docs/implementations.html) | C++23 and Python source, input contracts, and complexity |
 | [Topic catalog](docs/catalog.html) | The upstream topic order and full articles with embedded code |
-| [Language guide](docs/guide.html) | Runnable C++23 and Python examples for contest fundamentals, OOP, and debugging |
+| [Language guide](docs/guide.html) | C++23 and Python from setup through standard libraries, generic programming, systems, and testing |
 | [C++23 headers](cpp/) and [Python modules](python/) | The reusable source behind the paired pages |
 
 Every reference article includes C++23 and Python tabs below the explanation.
@@ -15,6 +15,11 @@ Where both approaches are useful, the selected tab stacks the iterative and
 recursive versions and links to **Complete source** for shared helpers.
 Some examples focus on one technique inside a broader article or use a simpler
 variant with documented complexity.
+
+Guide chapters explain concepts and tradeoffs in place, then show a runnable
+program in both languages with expected output and solved exercises. Select
+**Compare** to see the programs together or use a language tab for a full-width
+view. The guide remembers the selected view in the browser.
 
 ## Use the code
 

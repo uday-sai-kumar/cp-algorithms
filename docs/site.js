@@ -137,11 +137,17 @@ if (filter) {
 }
 
 const codeLanguageKey = "cp-algorithms-code-language";
+const guideViewKey = "cp-algorithms-guide-view";
 const codeTabGroups = new Map();
 
-function savedCodeLanguage() {
+function savedCodePreference() {
   try {
-    return window.localStorage.getItem(codeLanguageKey) === "python" ? "python" : "cpp";
+    const language = window.localStorage.getItem(codeLanguageKey);
+    const guideView = window.localStorage.getItem(guideViewKey);
+    return {
+      language: language === "python" ? "python" : "cpp",
+      compare: guideView === "compare" || (guideView === null && language === null),
+    };
   } catch {
     return null;
   }
@@ -151,20 +157,25 @@ function panelLanguage(panel) {
   return panel.id.split("-").at(-1);
 }
 
-function setCodeLanguage(language) {
-  for (const select of codeTabGroups.values()) select(language);
+function preferredCodeView(group, preference) {
+  return preference.compare && group.hasAttribute("data-code-compare") ? "compare" : preference.language;
 }
 
-function chooseCodeLanguage(language) {
-  setCodeLanguage(language);
+function chooseCodeView(group, view) {
+  for (const [target, select] of codeTabGroups) {
+    if (view !== "compare" || target.hasAttribute("data-code-compare")) select(view);
+  }
   try {
-    window.localStorage.setItem(codeLanguageKey, language);
+    if (view !== "compare") window.localStorage.setItem(codeLanguageKey, view);
+    if (group.hasAttribute("data-code-compare")) {
+      window.localStorage.setItem(guideViewKey, view === "compare" ? "compare" : "language");
+    }
   } catch {
     // Language tabs also work when storage is unavailable.
   }
 }
 
-const initialCodeLanguage = savedCodeLanguage() ?? "cpp";
+const initialCodePreference = savedCodePreference() ?? { language: "cpp", compare: true };
 
 for (const group of document.querySelectorAll("[data-code-tabs]")) {
   const tabList = group.querySelector('[role="tablist"]');
@@ -188,9 +199,9 @@ for (const group of document.querySelectorAll("[data-code-tabs]")) {
     panel.setAttribute("aria-labelledby", tab.id);
     panel.tabIndex = 0;
     tab.addEventListener("focus", () => {
-      if (tab.getAttribute("aria-selected") === "false") chooseCodeLanguage(language);
+      if (tab.getAttribute("aria-selected") === "false") chooseCodeView(group, language);
     });
-    tab.addEventListener("click", () => chooseCodeLanguage(language));
+    tab.addEventListener("click", () => chooseCodeView(group, language));
     tab.addEventListener("keydown", event => {
       let next;
       switch (event.key) {
@@ -205,7 +216,7 @@ for (const group of document.querySelectorAll("[data-code-tabs]")) {
     });
   });
   codeTabGroups.set(group, select);
-  select(initialCodeLanguage);
+  select(preferredCodeView(group, initialCodePreference));
   tabList.hidden = false;
 }
 
@@ -230,9 +241,9 @@ if (codeTabGroups.size) {
   window.addEventListener("hashchange", () => revealCodeTarget());
   window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
-    const language = savedCodeLanguage();
-    if (language === null) return;
-    setCodeLanguage(language);
+    const preference = savedCodePreference();
+    if (preference === null) return;
+    for (const [group, select] of codeTabGroups) select(preferredCodeView(group, preference));
     revealCodeTarget(false);
   });
   document.addEventListener("click", event => {

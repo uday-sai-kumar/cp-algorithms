@@ -2,7 +2,6 @@
 
 import ast
 from html.parser import HTMLParser
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -10,7 +9,7 @@ import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
-from build_site import ROOT, implementations, upstream_catalog
+from build_site import ROOT, guide_sections, guide_sources, implementations, upstream_catalog
 
 
 class Links(HTMLParser):
@@ -67,14 +66,15 @@ def check_native_and_guide(temp):
         subprocess.run([*flags, str(path), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True, timeout=30)
     count = 0
-    for path in sorted(ROOT.glob("guide/*.json")):
-        for entry in json.loads(path.read_text(encoding="utf-8")):
+    for _, lessons in guide_sections():
+        for entry in lessons:
             key = entry["id"]
             binary = temp / key
-            subprocess.run([*flags, str(ROOT / "guide/cpp" / f"{key}.cpp"), "-o", str(binary)], check=True)
+            sources = guide_sources(entry)
+            subprocess.run([*flags, "-pthread", str(ROOT / sources["cpp"]), "-o", str(binary)], check=True)
             expected = entry["output"]
             demo = entry.get("input", "")
-            for command in ([str(binary)], [sys.executable, str(ROOT / "guide/python" / f"{key}.py")]):
+            for command in ([str(binary)], [sys.executable, str(ROOT / sources["python"])]):
                 result = subprocess.run(command, input=demo, text=True, capture_output=True, check=True, timeout=10)
                 if result.stdout != expected:
                     raise AssertionError(f"{key}: expected {expected!r}, got {result.stdout!r}")
