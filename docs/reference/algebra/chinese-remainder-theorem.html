@@ -106,25 +106,26 @@ a &amp; \equiv &amp; \sum_{j=1}^k a_j M_j N_j &amp; \pmod{m_i} \\
   &amp; \equiv &amp; a_i                      &amp; \pmod{m_i}
 \end{array}\]</div>
 <h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
-<pre class="highlight"><code class="language-cpp">struct Congruence {
-    long long a, m;
-};
+<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">Congruence</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">};</span>
 
-long long chinese_remainder_theorem(vector&lt;Congruence&gt; const&amp; congruences) {
-    long long M = 1;
-    for (auto const&amp; congruence : congruences) {
-        M *= congruence.m;
-    }
+<span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">chinese_remainder_theorem</span><span class="p">(</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Congruence</span><span class="o">&gt;</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">congruences</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">M</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">congruence</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">congruences</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">M</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="n">congruence</span><span class="p">.</span><span class="n">m</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    long long solution = 0;
-    for (auto const&amp; congruence : congruences) {
-        long long a_i = congruence.a;
-        long long M_i = M / congruence.m;
-        long long N_i = mod_inv(M_i, congruence.m);
-        solution = (solution + a_i * M_i % M * N_i) % M;
-    }
-    return solution;
-}</code></pre>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">solution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">congruence</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">congruences</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a_i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">congruence</span><span class="p">.</span><span class="n">a</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">M_i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">M</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">congruence</span><span class="p">.</span><span class="n">m</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">N_i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mod_inv</span><span class="p">(</span><span class="n">M_i</span><span class="p">,</span><span class="w"> </span><span class="n">congruence</span><span class="p">.</span><span class="n">m</span><span class="p">);</span>
+<span class="w">        </span><span class="n">solution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">solution</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a_i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">M_i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">M</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N_i</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">M</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">solution</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <h2 id="solution-for-not-coprime-moduli">Solution for not coprime moduli<a class="headerlink" href="#solution-for-not-coprime-moduli" title="Permanent link">&para;</a></h2>
 <p>As mentioned, the algorithm above only works for coprime moduli <span class="arithmatex">\(m_1, m_2, \dots m_k\)</span>.</p>
 <p>In the not coprime case, a system of congruences has exactly one solution modulo <span class="arithmatex">\(\text{lcm}(m_1, m_2, \dots, m_k)\)</span>, or has no solution at all.</p>
@@ -188,116 +189,116 @@ And with those coefficients you can restore the full number.</p>
 <div class="code-pair"><section class="code-panel" id="paired-congruences-cpp">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/congruences.hpp">View source</a>
 <button type="button" data-copy="paired-congruences-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-congruences-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-congruences-cpp-code"><span class="cp">#pragma once</span>
 
-#include "euclid.hpp"
-#include "modular_power.hpp"
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"euclid.hpp"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"modular_power.hpp"</span>
 
-#include &lt;cstdint&gt;
-#include &lt;limits&gt;
-#include &lt;optional&gt;
-#include &lt;stdexcept&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;optional&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
 
-namespace cp {
-// Work with the Bezout coefficient modulo modulus to avoid signed overflow.
-inline std::optional&lt;std::uint64_t&gt; mod_inverse(std::uint64_t value,
-                                                 std::uint64_t modulus) {
-    if (modulus == 0) throw std::invalid_argument("zero modulus");
-    auto r = modulus;
-    auto next_r = value % modulus;
-    std::uint64_t coef = 0, next_coef = 1 % modulus;
-    while (next_r != 0) {
-        const auto quotient = r / next_r;
-        const auto remainder = r % next_r;
-        const auto product = mul_mod(quotient, next_coef, modulus);
-        const auto updated = math_detail::subtract_reduced(coef, product, modulus);
-        r = next_r;
-        next_r = remainder;
-        coef = next_coef;
-        next_coef = updated;
-    }
-    return r == 1 ? std::optional{coef} : std::nullopt;
-}
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
+<span class="c1">// Work with the Bezout coefficient modulo modulus to avoid signed overflow.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">mod_inverse</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">value</span><span class="p">,</span>
+<span class="w">                                                 </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">next_r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">coef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">next_coef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">next_r</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">quotient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">next_r</span><span class="p">;</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">remainder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">next_r</span><span class="p">;</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul_mod</span><span class="p">(</span><span class="n">quotient</span><span class="p">,</span><span class="w"> </span><span class="n">next_coef</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">subtract_reduced</span><span class="p">(</span><span class="n">coef</span><span class="p">,</span><span class="w"> </span><span class="n">product</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">        </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next_r</span><span class="p">;</span>
+<span class="w">        </span><span class="n">next_r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span>
+<span class="w">        </span><span class="n">coef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next_coef</span><span class="p">;</span>
+<span class="w">        </span><span class="n">next_coef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">updated</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="p">{</span><span class="n">coef</span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="p">}</span>
 
-struct Congruence {
-    std::uint64_t residue;
-    std::uint64_t modulus;
-    bool operator==(const Congruence&amp;) const = default;
-};
+<span class="k">struct</span><span class="w"> </span><span class="nc">Congruence</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">residue</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="k">operator</span><span class="o">==</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Congruence</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">default</span><span class="p">;</span>
+<span class="p">};</span>
 
-// The result represents every solution as residue + k*modulus.
-inline std::optional&lt;Congruence&gt; linear_congruence(std::uint64_t a,
-                                                   std::uint64_t b,
-                                                   std::uint64_t modulus) {
-    if (modulus == 0) throw std::invalid_argument("zero modulus");
-    const auto gcd = gcd_euclid(a, modulus);
-    if (b % gcd != 0) return std::nullopt;
-    const auto reduced = modulus / gcd;
-    const auto inverse = *mod_inverse(a / gcd, reduced);
-    return Congruence{mul_mod(b / gcd, inverse, reduced), reduced};
-}
+<span class="c1">// The result represents every solution as residue + k*modulus.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">Congruence</span><span class="o">&gt;</span><span class="w"> </span><span class="n">linear_congruence</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">a</span><span class="p">,</span>
+<span class="w">                                                   </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">b</span><span class="p">,</span>
+<span class="w">                                                   </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">gcd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gcd_euclid</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">gcd</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reduced</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">modulus</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">gcd</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">inverse</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">mod_inverse</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">gcd</span><span class="p">,</span><span class="w"> </span><span class="n">reduced</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Congruence</span><span class="p">{</span><span class="n">mul_mod</span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">gcd</span><span class="p">,</span><span class="w"> </span><span class="n">inverse</span><span class="p">,</span><span class="w"> </span><span class="n">reduced</span><span class="p">),</span><span class="w"> </span><span class="n">reduced</span><span class="p">};</span>
+<span class="p">}</span>
 
-// Generalized CRT, including intersecting noncoprime moduli.
-inline std::optional&lt;Congruence&gt; crt_pair(Congruence a, Congruence b) {
-    if (a.modulus == 0 || b.modulus == 0) {
-        throw std::invalid_argument("zero modulus");
-    }
-    a.residue %= a.modulus;
-    b.residue %= b.modulus;
-    const auto gcd = gcd_euclid(a.modulus, b.modulus);
-    const auto delta = math_detail::subtract_reduced(
-        b.residue, a.residue % b.modulus, b.modulus);
-    if (delta % gcd != 0) return std::nullopt;
-    const auto reduced = b.modulus / gcd;
-    if (a.modulus &gt; std::numeric_limits&lt;std::uint64_t&gt;::max() / reduced) {
-        throw std::overflow_error("CRT modulus does not fit uint64_t");
-    }
-    const auto inverse = *mod_inverse(a.modulus / gcd, reduced);
-    const auto step = mul_mod(delta / gcd, inverse, reduced);
-    return Congruence{a.residue + a.modulus * step, a.modulus * reduced};
-}
-}  // namespace cp
+<span class="c1">// Generalized CRT, including intersecting noncoprime moduli.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">Congruence</span><span class="o">&gt;</span><span class="w"> </span><span class="n">crt_pair</span><span class="p">(</span><span class="n">Congruence</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">Congruence</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="n">residue</span><span class="w"> </span><span class="o">%=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="n">b</span><span class="p">.</span><span class="n">residue</span><span class="w"> </span><span class="o">%=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">gcd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gcd_euclid</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">modulus</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">delta</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">subtract_reduced</span><span class="p">(</span>
+<span class="w">        </span><span class="n">b</span><span class="p">.</span><span class="n">residue</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">residue</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">modulus</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">delta</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">gcd</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reduced</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">modulus</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">gcd</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">modulus</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">numeric_limits</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;::</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">reduced</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">overflow_error</span><span class="p">(</span><span class="s">"CRT modulus does not fit uint64_t"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">inverse</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">mod_inverse</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">modulus</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">gcd</span><span class="p">,</span><span class="w"> </span><span class="n">reduced</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul_mod</span><span class="p">(</span><span class="n">delta</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">gcd</span><span class="p">,</span><span class="w"> </span><span class="n">inverse</span><span class="p">,</span><span class="w"> </span><span class="n">reduced</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Congruence</span><span class="p">{</span><span class="n">a</span><span class="p">.</span><span class="n">residue</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">modulus</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">step</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">modulus</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">reduced</span><span class="p">};</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-congruences-python">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/congruences.py">View source</a>
 <button type="button" data-copy="paired-congruences-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-congruences-python-code">"""Modular inversion, linear congruences, and generalized CRT."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-congruences-python-code"><span class="sd">"""Modular inversion, linear congruences, and generalized CRT."""</span>
 
-from .euclid import extended_gcd, gcd_euclid
-
-
-def mod_inverse(value: int, modulus: int) -&gt; int | None:
-    if modulus &lt;= 0:
-        raise ValueError("modulus must be positive")
-    gcd, coefficient, _ = extended_gcd(value, modulus)
-    return coefficient % modulus if gcd == 1 else None
+<span class="kn">from</span><span class="w"> </span><span class="nn">.euclid</span><span class="w"> </span><span class="kn">import</span> <span class="n">extended_gcd</span><span class="p">,</span> <span class="n">gcd_euclid</span>
 
 
-def linear_congruence(a: int, b: int, modulus: int) -&gt; tuple[int, int] | None:
-    """Solve a*x = b (mod modulus); return residue and period."""
-    if modulus &lt;= 0:
-        raise ValueError("modulus must be positive")
-    gcd = gcd_euclid(a, modulus)
-    if b % gcd:
-        return None
-    reduced = modulus // gcd
-    _, inverse, _ = extended_gcd(a // gcd, reduced)
-    return (b // gcd * inverse) % reduced, reduced
+<span class="k">def</span><span class="w"> </span><span class="nf">mod_inverse</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">modulus</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"modulus must be positive"</span><span class="p">)</span>
+    <span class="n">gcd</span><span class="p">,</span> <span class="n">coefficient</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">extended_gcd</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">modulus</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">coefficient</span> <span class="o">%</span> <span class="n">modulus</span> <span class="k">if</span> <span class="n">gcd</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
 
 
-def crt_pair(a: tuple[int, int], b: tuple[int, int]) -&gt; tuple[int, int] | None:
-    """Combine two (residue, modulus) pairs, or return None."""
-    a_residue, a_modulus = a
-    b_residue, b_modulus = b
-    if min(a_modulus, b_modulus) &lt;= 0:
-        raise ValueError("moduli must be positive")
-    a_residue %= a_modulus
-    gcd, coefficient, _ = extended_gcd(a_modulus, b_modulus)
-    delta = b_residue - a_residue
-    if delta % gcd:
-        return None
-    reduced = b_modulus // gcd
-    step = (delta // gcd * coefficient) % reduced
-    return a_residue + a_modulus * step, a_modulus * reduced
+<span class="k">def</span><span class="w"> </span><span class="nf">linear_congruence</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Solve a*x = b (mod modulus); return residue and period."""</span>
+    <span class="k">if</span> <span class="n">modulus</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"modulus must be positive"</span><span class="p">)</span>
+    <span class="n">gcd</span> <span class="o">=</span> <span class="n">gcd_euclid</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">modulus</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">b</span> <span class="o">%</span> <span class="n">gcd</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">reduced</span> <span class="o">=</span> <span class="n">modulus</span> <span class="o">//</span> <span class="n">gcd</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">inverse</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">extended_gcd</span><span class="p">(</span><span class="n">a</span> <span class="o">//</span> <span class="n">gcd</span><span class="p">,</span> <span class="n">reduced</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">b</span> <span class="o">//</span> <span class="n">gcd</span> <span class="o">*</span> <span class="n">inverse</span><span class="p">)</span> <span class="o">%</span> <span class="n">reduced</span><span class="p">,</span> <span class="n">reduced</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">crt_pair</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">b</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Combine two (residue, modulus) pairs, or return None."""</span>
+    <span class="n">a_residue</span><span class="p">,</span> <span class="n">a_modulus</span> <span class="o">=</span> <span class="n">a</span>
+    <span class="n">b_residue</span><span class="p">,</span> <span class="n">b_modulus</span> <span class="o">=</span> <span class="n">b</span>
+    <span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="n">a_modulus</span><span class="p">,</span> <span class="n">b_modulus</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"moduli must be positive"</span><span class="p">)</span>
+    <span class="n">a_residue</span> <span class="o">%=</span> <span class="n">a_modulus</span>
+    <span class="n">gcd</span><span class="p">,</span> <span class="n">coefficient</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">extended_gcd</span><span class="p">(</span><span class="n">a_modulus</span><span class="p">,</span> <span class="n">b_modulus</span><span class="p">)</span>
+    <span class="n">delta</span> <span class="o">=</span> <span class="n">b_residue</span> <span class="o">-</span> <span class="n">a_residue</span>
+    <span class="k">if</span> <span class="n">delta</span> <span class="o">%</span> <span class="n">gcd</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">reduced</span> <span class="o">=</span> <span class="n">b_modulus</span> <span class="o">//</span> <span class="n">gcd</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="p">(</span><span class="n">delta</span> <span class="o">//</span> <span class="n">gcd</span> <span class="o">*</span> <span class="n">coefficient</span><span class="p">)</span> <span class="o">%</span> <span class="n">reduced</span>
+    <span class="k">return</span> <span class="n">a_residue</span> <span class="o">+</span> <span class="n">a_modulus</span> <span class="o">*</span> <span class="n">step</span><span class="p">,</span> <span class="n">a_modulus</span> <span class="o">*</span> <span class="n">reduced</span>
 </code></pre></section></div>
 </section><p role="status" id="copy-status"></p></section><h2 id="practice-problems">Practice Problems:<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
 <ul>

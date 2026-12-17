@@ -47,13 +47,8 @@ The repository contains the generated site. Start a local preview and open
 python3 -m http.server --bind 127.0.0.1 --directory docs 8000
 ~~~
 
-Run `python3 tools/check.py` to verify the compiled site, run both test suites,
-compile the headers independently, and compare the example output across
-languages. Set `CXX` to select the C++ compiler.
-
-Regenerate the paired pages and guide with `python3 tools/build_site.py`.
-To rebuild the upstream reference after changes, install the pinned Markdown
-renderer in a virtual environment and run `python3 tools/build_reference.py`.
+Install the pinned Markdown renderer and syntax highlighter in a virtual
+environment to regenerate the paired pages, guide, and reference articles.
 
 ~~~sh
 python3 -m venv .venv
@@ -61,8 +56,12 @@ python3 -m venv .venv
 python -m pip install -r tools/requirements-docs.txt
 python tools/build_site.py
 python tools/build_reference.py
-python tools/build_reference.py --check
 ~~~
+
+Run `python tools/build_reference.py --check` and `python tools/check.py` in
+that environment to verify the generated site, run both test suites, compile
+the headers independently, and compare the example output across languages.
+Set `CXX` to select the C++ compiler.
 
 ## Enable GitHub Pages
 

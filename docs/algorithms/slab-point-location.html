@@ -39,148 +39,148 @@
 <div class="code-pair"><section class="code-panel" id="cpp">
 <div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/point_location.hpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#pragma once</span>
 
-#include "segment_sweep.hpp"
-#include &lt;algorithm&gt;
-#include &lt;map&gt;
-#include &lt;optional&gt;
-#include &lt;span&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"segment_sweep.hpp"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;map&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;optional&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;span&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-struct LocatedEdge { std::size_t id; bool on_edge; };
+<span class="k">struct</span><span class="w"> </span><span class="nc">LocatedEdge</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">id</span><span class="p">;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">on_edge</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
 
-// Isolate vertex x-coordinates, then keep the fixed vertical order in each slab.
-class SlabPointLocator {
-public:
-    explicit SlabPointLocator(std::span&lt;const SweepSegment&gt; edges)
-        : edges_(segment_sweep_detail::normalized(edges)) {
-        using namespace segment_sweep_detail;
-        for (std::size_t id = 0; id &lt; edges_.size(); ++id) {
-            auto [a, b] = edges_[id];
-            xs_.push_back(a.x);
-            xs_.push_back(b.x);
-            if (a.x == b.x) vertical_[a.x].push_back(id);
-        }
-        std::ranges::sort(xs_);
-        xs_.erase(std::ranges::unique(xs_).begin(), xs_.end());
-        for (auto&amp; entry : vertical_) {
-            std::ranges::sort(entry.second, [&amp;](auto a, auto b) { return edges_[a].a.y &lt; edges_[b].a.y; });
-        }
-        for (std::size_t i = 1; i &lt; xs_.size(); ++i) {
-            auto&amp; slab = slabs_.emplace_back();
-            for (std::size_t id = 0; id &lt; edges_.size(); ++id) {
-                if (edges_[id].a.x &lt;= xs_[i - 1] &amp;&amp; xs_[i] &lt;= edges_[id].b.x) slab.push_back(id);
-            }
-            auto mid_twice = xs_[i - 1] + xs_[i];
-            std::ranges::sort(slab, [&amp;](auto a, auto b) {
-                return less(at_x(edges_[a], mid_twice, 2), at_x(edges_[b], mid_twice, 2));
-            });
-        }
-    }
+<span class="c1">// Isolate vertex x-coordinates, then keep the fixed vertical order in each slab.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SlabPointLocator</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="n">SlabPointLocator</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">span</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">SweepSegment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">edges</span><span class="p">)</span>
+<span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="n">edges_</span><span class="p">(</span><span class="n">segment_sweep_detail</span><span class="o">::</span><span class="n">normalized</span><span class="p">(</span><span class="n">edges</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">segment_sweep_detail</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">edges_</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">edges_</span><span class="p">[</span><span class="n">id</span><span class="p">];</span>
+<span class="w">            </span><span class="n">xs_</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="p">);</span>
+<span class="w">            </span><span class="n">xs_</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="n">vertical_</span><span class="p">[</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">sort</span><span class="p">(</span><span class="n">xs_</span><span class="p">);</span>
+<span class="w">        </span><span class="n">xs_</span><span class="p">.</span><span class="n">erase</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">unique</span><span class="p">(</span><span class="n">xs_</span><span class="p">).</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">xs_</span><span class="p">.</span><span class="n">end</span><span class="p">());</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">vertical_</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">sort</span><span class="p">(</span><span class="n">entry</span><span class="p">.</span><span class="n">second</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">auto</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">edges_</span><span class="p">[</span><span class="n">a</span><span class="p">].</span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">edges_</span><span class="p">[</span><span class="n">b</span><span class="p">].</span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">xs_</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">slab</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">slabs_</span><span class="p">.</span><span class="n">emplace_back</span><span class="p">();</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">edges_</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">edges_</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">xs_</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">xs_</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">edges_</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="n">slab</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">mid_twice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">xs_</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">xs_</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">sort</span><span class="p">(</span><span class="n">slab</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">auto</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">less</span><span class="p">(</span><span class="n">at_x</span><span class="p">(</span><span class="n">edges_</span><span class="p">[</span><span class="n">a</span><span class="p">],</span><span class="w"> </span><span class="n">mid_twice</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="n">at_x</span><span class="p">(</span><span class="n">edges_</span><span class="p">[</span><span class="n">b</span><span class="p">],</span><span class="w"> </span><span class="n">mid_twice</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+<span class="w">            </span><span class="p">});</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 
-    // Return an edge on the query or the highest nonvertical edge below it.
-    std::optional&lt;LocatedEdge&gt; query(Point p) const {
-        using namespace segment_sweep_detail;
-        check_coordinate(p);
-        if (xs_.empty() || p.x &lt; xs_.front() || p.x &gt; xs_.back()) return std::nullopt;
-        auto column = vertical_.find(p.x);
-        if (column != vertical_.end()) {
-            const auto&amp; ids = column-&gt;second;
-            auto at = std::ranges::upper_bound(ids, p.y, {}, [&amp;](auto id) { return edges_[id].a.y; });
-            if (at != ids.begin() &amp;&amp; p.y &lt;= edges_[*std::prev(at)].b.y) return LocatedEdge{*std::prev(at), true};
-        }
-        auto it = std::ranges::lower_bound(xs_, p.x);
-        auto index = static_cast&lt;std::size_t&gt;(it - xs_.begin());
-        std::optional&lt;LocatedEdge&gt; answer;
-        auto inspect = [&amp;](const std::vector&lt;std::size_t&gt;&amp; slab) {
-            const auto height = [&amp;](auto id) { return at_x(edges_[id], p.x); };
-            Height target{p.y, 1};
-            auto at = std::ranges::lower_bound(slab, target, less, height);
-            if (at != slab.end() &amp;&amp; !less(target, height(*at))) {
-                answer = LocatedEdge{*at, true};
-            } else if (at != slab.begin() &amp;&amp; (!answer || (!answer-&gt;on_edge &amp;&amp; less(height(answer-&gt;id), height(*std::prev(at)))))) {
-                answer = LocatedEdge{*std::prev(at), false};
-            }
-        };
-        if (index &gt; 0) inspect(slabs_[index - 1]);
-        if (*it == p.x &amp;&amp; index &lt; slabs_.size()) inspect(slabs_[index]);
-        return answer;
-    }
+<span class="w">    </span><span class="c1">// Return an edge on the query or the highest nonvertical edge below it.</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">LocatedEdge</span><span class="o">&gt;</span><span class="w"> </span><span class="n">query</span><span class="p">(</span><span class="n">Point</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">segment_sweep_detail</span><span class="p">;</span>
+<span class="w">        </span><span class="n">check_coordinate</span><span class="p">(</span><span class="n">p</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">xs_</span><span class="p">.</span><span class="n">empty</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">xs_</span><span class="p">.</span><span class="n">front</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">xs_</span><span class="p">.</span><span class="n">back</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">column</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vertical_</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">column</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">vertical_</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">column</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">upper_bound</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">auto</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">edges_</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">at</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">ids</span><span class="p">.</span><span class="n">begin</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">edges_</span><span class="p">[</span><span class="o">*</span><span class="n">std</span><span class="o">::</span><span class="n">prev</span><span class="p">(</span><span class="n">at</span><span class="p">)].</span><span class="n">b</span><span class="p">.</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">LocatedEdge</span><span class="p">{</span><span class="o">*</span><span class="n">std</span><span class="o">::</span><span class="n">prev</span><span class="p">(</span><span class="n">at</span><span class="p">),</span><span class="w"> </span><span class="nb">true</span><span class="p">};</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">xs_</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="p">);</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">it</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">xs_</span><span class="p">.</span><span class="n">begin</span><span class="p">());</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">LocatedEdge</span><span class="o">&gt;</span><span class="w"> </span><span class="n">answer</span><span class="p">;</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">inspect</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">slab</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">height</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">auto</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">at_x</span><span class="p">(</span><span class="n">edges_</span><span class="p">[</span><span class="n">id</span><span class="p">],</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="p">);</span><span class="w"> </span><span class="p">};</span>
+<span class="w">            </span><span class="n">Height</span><span class="w"> </span><span class="n">target</span><span class="p">{</span><span class="n">p</span><span class="p">.</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">};</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">slab</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">,</span><span class="w"> </span><span class="n">less</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">at</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">slab</span><span class="p">.</span><span class="n">end</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">less</span><span class="p">(</span><span class="n">target</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">(</span><span class="o">*</span><span class="n">at</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocatedEdge</span><span class="p">{</span><span class="o">*</span><span class="n">at</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">};</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">at</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">slab</span><span class="p">.</span><span class="n">begin</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">answer</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">answer</span><span class="o">-&gt;</span><span class="n">on_edge</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">less</span><span class="p">(</span><span class="n">height</span><span class="p">(</span><span class="n">answer</span><span class="o">-&gt;</span><span class="n">id</span><span class="p">),</span><span class="w"> </span><span class="n">height</span><span class="p">(</span><span class="o">*</span><span class="n">std</span><span class="o">::</span><span class="n">prev</span><span class="p">(</span><span class="n">at</span><span class="p">))))))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocatedEdge</span><span class="p">{</span><span class="o">*</span><span class="n">std</span><span class="o">::</span><span class="n">prev</span><span class="p">(</span><span class="n">at</span><span class="p">),</span><span class="w"> </span><span class="nb">false</span><span class="p">};</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">index</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">inspect</span><span class="p">(</span><span class="n">slabs_</span><span class="p">[</span><span class="n">index</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">it</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">slabs_</span><span class="p">.</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="n">inspect</span><span class="p">(</span><span class="n">slabs_</span><span class="p">[</span><span class="n">index</span><span class="p">]);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">answer</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-private:
-    std::vector&lt;SweepSegment&gt; edges_;
-    std::vector&lt;std::int64_t&gt; xs_;
-    std::vector&lt;std::vector&lt;std::size_t&gt;&gt; slabs_;
-    std::map&lt;std::int64_t, std::vector&lt;std::size_t&gt;&gt; vertical_;
-};
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">SweepSegment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">edges_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">xs_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">slabs_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">map</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">vertical_</span><span class="p">;</span>
+<span class="p">};</span>
 
-}  // namespace cp
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="python">
 <div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/point_location.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Vertical-slab index for an embedded planar edge subdivision."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="sd">"""Vertical-slab index for an embedded planar edge subdivision."""</span>
 
-from bisect import bisect_left, bisect_right
-from collections.abc import Sequence
-from fractions import Fraction
-from typing import NamedTuple
+<span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_left</span><span class="p">,</span> <span class="n">bisect_right</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fractions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Fraction</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
 
-from .points import Point
-from .segment_sweep import Segment, _height, _normalized
-
-
-class LocatedEdge(NamedTuple):
-    id: int
-    on_edge: bool
+<span class="kn">from</span><span class="w"> </span><span class="nn">.points</span><span class="w"> </span><span class="kn">import</span> <span class="n">Point</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.segment_sweep</span><span class="w"> </span><span class="kn">import</span> <span class="n">Segment</span><span class="p">,</span> <span class="n">_height</span><span class="p">,</span> <span class="n">_normalized</span>
 
 
-class SlabPointLocator:
-    def __init__(self, edges: Sequence[Segment]):
-        self._edges = _normalized(edges)
-        self._xs = sorted({p.x for segment in self._edges for p in segment})
-        self._vertical: dict[int, list[int]] = {}
-        for i, (a, b) in enumerate(self._edges):
-            if a.x == b.x:
-                self._vertical.setdefault(a.x, []).append(i)
-        for ids in self._vertical.values():
-            ids.sort(key=lambda i: self._edges[i][0].y)
-        self._slabs = []
-        for left, right in zip(self._xs, self._xs[1:]):
-            middle = Fraction(left + right, 2)
-            ids = [i for i, (a, b) in enumerate(self._edges) if a.x &lt;= left and right &lt;= b.x]
-            ids.sort(key=lambda i: _height(self._edges[i], middle))
-            self._slabs.append(ids)
+<span class="k">class</span><span class="w"> </span><span class="nc">LocatedEdge</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">on_edge</span><span class="p">:</span> <span class="nb">bool</span>
 
-    def query(self, p: Point) -&gt; LocatedEdge | None:
-        if max(abs(p.x), abs(p.y)) &gt; 500_000:
-            raise ValueError("query exceeds the exact sweep bound")
-        if not self._xs or not self._xs[0] &lt;= p.x &lt;= self._xs[-1]:
-            return None
-        vertical = self._vertical.get(p.x, [])
-        position = bisect_right(vertical, p.y, key=lambda i: self._edges[i][0].y)
-        if position &gt; 0 and p.y &lt;= self._edges[vertical[position - 1]][1].y:
-            return LocatedEdge(vertical[position - 1], True)
-        right = bisect_left(self._xs, p.x)
-        candidates = []
-        if right &gt; 0:
-            candidates.append(self._slabs[right - 1])
-        if self._xs[right] == p.x and right &lt; len(self._slabs):
-            candidates.append(self._slabs[right])
 
-        def height(index: int) -&gt; Fraction:
-            return _height(self._edges[index], p.x)
+<span class="k">class</span><span class="w"> </span><span class="nc">SlabPointLocator</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">edges</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Segment</span><span class="p">]):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_edges</span> <span class="o">=</span> <span class="n">_normalized</span><span class="p">(</span><span class="n">edges</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_xs</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">p</span><span class="o">.</span><span class="n">x</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edges</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">segment</span><span class="p">})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_vertical</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edges</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">x</span> <span class="o">==</span> <span class="n">b</span><span class="o">.</span><span class="n">x</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_vertical</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">ids</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vertical</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">ids</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edges</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_slabs</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_xs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_xs</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+            <span class="n">middle</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="n">left</span> <span class="o">+</span> <span class="n">right</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+            <span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edges</span><span class="p">)</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">x</span> <span class="o">&lt;=</span> <span class="n">left</span> <span class="ow">and</span> <span class="n">right</span> <span class="o">&lt;=</span> <span class="n">b</span><span class="o">.</span><span class="n">x</span><span class="p">]</span>
+            <span class="n">ids</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">_height</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edges</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">middle</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_slabs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span>
 
-        best = None
-        for slab in candidates:
-            position = bisect_left(slab, p.y, key=height)
-            if position &lt; len(slab) and height(slab[position]) == p.y:
-                return LocatedEdge(slab[position], True)
-            if position &gt; 0 and (best is None or height(slab[position - 1]) &gt; height(best)):
-                best = slab[position - 1]
-        return None if best is None else LocatedEdge(best, False)
+    <span class="k">def</span><span class="w"> </span><span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="n">Point</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LocatedEdge</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">500_000</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"query exceeds the exact sweep bound"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_xs</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_xs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">p</span><span class="o">.</span><span class="n">x</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_xs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">vertical</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vertical</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="n">position</span> <span class="o">=</span> <span class="n">bisect_right</span><span class="p">(</span><span class="n">vertical</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edges</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">position</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">y</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edges</span><span class="p">[</span><span class="n">vertical</span><span class="p">[</span><span class="n">position</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">y</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">LocatedEdge</span><span class="p">(</span><span class="n">vertical</span><span class="p">[</span><span class="n">position</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="n">right</span> <span class="o">=</span> <span class="n">bisect_left</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_xs</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">right</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_slabs</span><span class="p">[</span><span class="n">right</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_xs</span><span class="p">[</span><span class="n">right</span><span class="p">]</span> <span class="o">==</span> <span class="n">p</span><span class="o">.</span><span class="n">x</span> <span class="ow">and</span> <span class="n">right</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_slabs</span><span class="p">):</span>
+            <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_slabs</span><span class="p">[</span><span class="n">right</span><span class="p">])</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">height</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Fraction</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_height</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edges</span><span class="p">[</span><span class="n">index</span><span class="p">],</span> <span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
+
+        <span class="n">best</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">slab</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+            <span class="n">position</span> <span class="o">=</span> <span class="n">bisect_left</span><span class="p">(</span><span class="n">slab</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">height</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">position</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">slab</span><span class="p">)</span> <span class="ow">and</span> <span class="n">height</span><span class="p">(</span><span class="n">slab</span><span class="p">[</span><span class="n">position</span><span class="p">])</span> <span class="o">==</span> <span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">LocatedEdge</span><span class="p">(</span><span class="n">slab</span><span class="p">[</span><span class="n">position</span><span class="p">],</span> <span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">position</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">best</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">height</span><span class="p">(</span><span class="n">slab</span><span class="p">[</span><span class="n">position</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">height</span><span class="p">(</span><span class="n">best</span><span class="p">)):</span>
+                <span class="n">best</span> <span class="o">=</span> <span class="n">slab</span><span class="p">[</span><span class="n">position</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">best</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">LocatedEdge</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 </code></pre></section></div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/point-location.html">Point location in O(log N)</a></li></ul></section></main>

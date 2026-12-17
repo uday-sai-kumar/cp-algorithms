@@ -69,105 +69,105 @@ Luckily this is very easy, since an element in the sequence is just the square o
 <div class="code-pair"><section class="code-panel" id="paired-modular_power-cpp">
 <div class="code-header"><h4>C++23</h4><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/modular_power.hpp">View source</a>
 <button type="button" data-copy="paired-modular_power-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-modular_power-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-modular_power-cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;cstdint&gt;
-#include &lt;limits&gt;
-#include &lt;stdexcept&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
 
-namespace cp {
-namespace math_detail {
-inline std::uint64_t add_reduced(std::uint64_t a, std::uint64_t b,
-                                  std::uint64_t modulus) {
-    return a &gt;= modulus - b ? a - (modulus - b) : a + b;
-}
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
+<span class="k">namespace</span><span class="w"> </span><span class="nn">math_detail</span><span class="w"> </span><span class="p">{</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">add_reduced</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">b</span><span class="p">,</span>
+<span class="w">                                  </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">modulus</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="p">}</span>
 
-inline std::uint64_t subtract_reduced(std::uint64_t a, std::uint64_t b,
-                                       std::uint64_t modulus) {
-    return a &gt;= b ? a - b : modulus - (b - a);
-}
-}  // namespace math_detail
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">subtract_reduced</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">b</span><span class="p">,</span>
+<span class="w">                                       </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">modulus</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace math_detail</span>
 
-// Computes a*b mod modulus across the full unsigned 64-bit range.
-inline std::uint64_t mul_mod(std::uint64_t a, std::uint64_t b,
-                              std::uint64_t modulus) {
-    if (modulus == 0) throw std::invalid_argument("zero modulus");
-    a %= modulus;
-    b %= modulus;
-    if (b != 0 &amp;&amp; a &lt;= std::numeric_limits&lt;std::uint64_t&gt;::max() / b) {
-        return a * b % modulus;
-    }
-    std::uint64_t result = 0;
-    while (b != 0) {
-        if (b &amp; 1) result = math_detail::add_reduced(result, a, modulus);
-        a = math_detail::add_reduced(a, a, modulus);
-        b &gt;&gt;= 1;
-    }
-    return result;
-}
+<span class="c1">// Computes a*b mod modulus across the full unsigned 64-bit range.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">mul_mod</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">b</span><span class="p">,</span>
+<span class="w">                              </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">a</span><span class="w"> </span><span class="o">%=</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="n">b</span><span class="w"> </span><span class="o">%=</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">numeric_limits</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;::</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">add_reduced</span><span class="p">(</span><span class="n">result</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">        </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">add_reduced</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">        </span><span class="n">b</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="p">}</span>
 
-inline std::uint64_t pow_mod(std::uint64_t base, std::uint64_t exponent,
-                              std::uint64_t modulus) {
-    if (modulus == 0) throw std::invalid_argument("zero modulus");
-    std::uint64_t answer = 1 % modulus;
-    while (exponent != 0) {
-        if (exponent &amp; 1) answer = mul_mod(answer, base, modulus);
-        exponent &gt;&gt;= 1;
-        if (exponent != 0) base = mul_mod(base, base, modulus);
-    }
-    return answer;
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">pow_mod</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">exponent</span><span class="p">,</span>
+<span class="w">                              </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul_mod</span><span class="p">(</span><span class="n">answer</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">        </span><span class="n">exponent</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul_mod</span><span class="p">(</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">answer</span><span class="p">;</span>
+<span class="p">}</span>
 
-inline std::uint64_t pow_mod_recursive(std::uint64_t base,
-                                        std::uint64_t exponent,
-                                        std::uint64_t modulus) {
-    if (modulus == 0) throw std::invalid_argument("zero modulus");
-    if (exponent == 0) return 1 % modulus;
-    const auto half = pow_mod_recursive(base, exponent / 2, modulus);
-    const auto square = mul_mod(half, half, modulus);
-    return exponent &amp; 1 ? mul_mod(square, base, modulus) : square;
-}
-}  // namespace cp
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">pow_mod_recursive</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">base</span><span class="p">,</span>
+<span class="w">                                        </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">exponent</span><span class="p">,</span>
+<span class="w">                                        </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">half</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pow_mod_recursive</span><span class="p">(</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">exponent</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">square</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul_mod</span><span class="p">(</span><span class="n">half</span><span class="p">,</span><span class="w"> </span><span class="n">half</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">exponent</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">mul_mod</span><span class="p">(</span><span class="n">square</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">square</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-modular_power-python">
 <div class="code-header"><h4>Python</h4><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/modular_power.py">View source</a>
 <button type="button" data-copy="paired-modular_power-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-modular_power-python-code">"""Modular products and iterative or recursive binary exponentiation."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-modular_power-python-code"><span class="sd">"""Modular products and iterative or recursive binary exponentiation."""</span>
 
 
-def mul_mod(a: int, b: int, modulus: int) -&gt; int:
-    if modulus &lt;= 0:
-        raise ValueError("modulus must be positive")
-    return a * b % modulus
+<span class="k">def</span><span class="w"> </span><span class="nf">mul_mod</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">modulus</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"modulus must be positive"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span> <span class="o">%</span> <span class="n">modulus</span>
 
 
-def pow_mod(base: int, exponent: int, modulus: int) -&gt; int:
-    if modulus &lt;= 0 or exponent &lt; 0:
-        raise ValueError("need positive modulus and nonnegative exponent")
-    result = 1 % modulus
-    base %= modulus
-    while exponent:
-        if exponent &amp; 1:
-            result = result * base % modulus
-        exponent &gt;&gt;= 1
-        if exponent:
-            base = base * base % modulus
-    return result
+<span class="k">def</span><span class="w"> </span><span class="nf">pow_mod</span><span class="p">(</span><span class="n">base</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">exponent</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">modulus</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">exponent</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"need positive modulus and nonnegative exponent"</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">%</span> <span class="n">modulus</span>
+    <span class="n">base</span> <span class="o">%=</span> <span class="n">modulus</span>
+    <span class="k">while</span> <span class="n">exponent</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">exponent</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">result</span> <span class="o">*</span> <span class="n">base</span> <span class="o">%</span> <span class="n">modulus</span>
+        <span class="n">exponent</span> <span class="o">&gt;&gt;=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">exponent</span><span class="p">:</span>
+            <span class="n">base</span> <span class="o">=</span> <span class="n">base</span> <span class="o">*</span> <span class="n">base</span> <span class="o">%</span> <span class="n">modulus</span>
+    <span class="k">return</span> <span class="n">result</span>
 
 
-def pow_mod_recursive(base: int, exponent: int, modulus: int) -&gt; int:
-    """Recursive variant for exponents small enough for Python's stack."""
-    if modulus &lt;= 0 or exponent &lt; 0:
-        raise ValueError("need positive modulus and nonnegative exponent")
+<span class="k">def</span><span class="w"> </span><span class="nf">pow_mod_recursive</span><span class="p">(</span><span class="n">base</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">exponent</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Recursive variant for exponents small enough for Python's stack."""</span>
+    <span class="k">if</span> <span class="n">modulus</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">exponent</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"need positive modulus and nonnegative exponent"</span><span class="p">)</span>
 
-    def power(n: int) -&gt; int:
-        if n == 0:
-            return 1 % modulus
-        half = power(n // 2)
-        square = half * half % modulus
-        return square * base % modulus if n &amp; 1 else square
+    <span class="k">def</span><span class="w"> </span><span class="nf">power</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mi">1</span> <span class="o">%</span> <span class="n">modulus</span>
+        <span class="n">half</span> <span class="o">=</span> <span class="n">power</span><span class="p">(</span><span class="n">n</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">square</span> <span class="o">=</span> <span class="n">half</span> <span class="o">*</span> <span class="n">half</span> <span class="o">%</span> <span class="n">modulus</span>
+        <span class="k">return</span> <span class="n">square</span> <span class="o">*</span> <span class="n">base</span> <span class="o">%</span> <span class="n">modulus</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&amp;</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">square</span>
 
-    base %= modulus
-    return power(exponent)
+    <span class="n">base</span> <span class="o">%=</span> <span class="n">modulus</span>
+    <span class="k">return</span> <span class="n">power</span><span class="p">(</span><span class="n">exponent</span><span class="p">)</span>
 </code></pre></section></div>
 </section><section class="detail" id="paired-modular_matrices"><h3>Modular matrix products and powers</h3>
 <p>Multiply rectangular matrices and raise a square matrix by binary exponentiation.</p>
@@ -176,137 +176,139 @@ def pow_mod_recursive(base: int, exponent: int, modulus: int) -&gt; int:
 <div class="code-pair"><section class="code-panel" id="paired-modular_matrices-cpp">
 <div class="code-header"><h4>C++23</h4><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/modular_matrices.hpp">View source</a>
 <button type="button" data-copy="paired-modular_matrices-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-modular_matrices-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-modular_matrices-cpp-code"><span class="cp">#pragma once</span>
 
-#include "modular_power.hpp"
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"modular_power.hpp"</span>
 
-#include &lt;algorithm&gt;
-#include &lt;cstddef&gt;
-#include &lt;cstdint&gt;
-#include &lt;stdexcept&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
-using ModMatrix = std::vector&lt;std::vector&lt;std::uint64_t&gt;&gt;;
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
+<span class="k">using</span><span class="w"> </span><span class="n">ModMatrix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;&gt;</span><span class="p">;</span>
 
-namespace math_detail {
-inline std::size_t columns(const ModMatrix&amp; matrix) {
-    if (matrix.empty() || matrix.front().empty()) {
-        throw std::invalid_argument("matrix must have positive dimensions");
-    }
-    const auto width = matrix.front().size();
-    if (std::ranges::any_of(matrix, [width](const auto&amp; row) { return row.size() != width; })) {
-        throw std::invalid_argument("ragged matrix");
-    }
-    return width;
-}
-}  // namespace math_detail
+<span class="k">namespace</span><span class="w"> </span><span class="nn">math_detail</span><span class="w"> </span><span class="p">{</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="nf">columns</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">ModMatrix</span><span class="o">&amp;</span><span class="w"> </span><span class="n">matrix</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">matrix</span><span class="p">.</span><span class="n">empty</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">matrix</span><span class="p">.</span><span class="n">front</span><span class="p">().</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"matrix must have positive dimensions"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">matrix</span><span class="p">.</span><span class="n">front</span><span class="p">().</span><span class="n">size</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">any_of</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="n">width</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">row</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">row</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">width</span><span class="p">;</span><span class="w"> </span><span class="p">}))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"ragged matrix"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">width</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace math_detail</span>
 
-inline ModMatrix matrix_multiply_mod(const ModMatrix&amp; left, const ModMatrix&amp; right,
-                                      std::uint64_t modulus) {
-    if (modulus == 0) throw std::invalid_argument("zero modulus");
-    const auto width = math_detail::columns(right);
-    if (math_detail::columns(left) != right.size()) {
-        throw std::invalid_argument("incompatible dimensions");
-    }
-    ModMatrix result(left.size(), std::vector&lt;std::uint64_t&gt;(width));
-    for (std::size_t row = 0; row &lt; left.size(); ++row) {
-        for (std::size_t inner = 0; inner &lt; right.size(); ++inner) {
-            if (left[row][inner] == 0) continue;
-            for (std::size_t col = 0; col &lt; width; ++col) {
-                const auto product = mul_mod(left[row][inner], right[inner][col], modulus);
-                auto&amp; entry = result[row][col];
-                entry = math_detail::add_reduced(entry, product, modulus);
-            }
-        }
-    }
-    return result;
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">ModMatrix</span><span class="w"> </span><span class="nf">matrix_multiply_mod</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">ModMatrix</span><span class="o">&amp;</span><span class="w"> </span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">ModMatrix</span><span class="o">&amp;</span><span class="w"> </span><span class="n">right</span><span class="p">,</span>
+<span class="w">                                      </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">columns</span><span class="p">(</span><span class="n">right</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">math_detail</span><span class="o">::</span><span class="n">columns</span><span class="p">(</span><span class="n">left</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">right</span><span class="p">.</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"incompatible dimensions"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">ModMatrix</span><span class="w"> </span><span class="n">result</span><span class="p">(</span><span class="n">left</span><span class="p">.</span><span class="n">size</span><span class="p">(),</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">width</span><span class="p">));</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">left</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">row</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">inner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">inner</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">right</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">inner</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">left</span><span class="p">[</span><span class="n">row</span><span class="p">][</span><span class="n">inner</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">width</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">col</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul_mod</span><span class="p">(</span><span class="n">left</span><span class="p">[</span><span class="n">row</span><span class="p">][</span><span class="n">inner</span><span class="p">],</span><span class="w"> </span><span class="n">right</span><span class="p">[</span><span class="n">inner</span><span class="p">][</span><span class="n">col</span><span class="p">],</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">                </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="p">[</span><span class="n">row</span><span class="p">][</span><span class="n">col</span><span class="p">];</span>
+<span class="w">                </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">add_reduced</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span><span class="w"> </span><span class="n">product</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="p">}</span>
 
-inline ModMatrix matrix_power_mod(ModMatrix base, std::uint64_t exponent,
-                                   std::uint64_t modulus) {
-    if (modulus == 0 || math_detail::columns(base) != base.size()) {
-        throw std::invalid_argument("need positive modulus and square matrix");
-    }
-    ModMatrix result(base.size(), std::vector&lt;std::uint64_t&gt;(base.size()));
-    for (std::size_t i = 0; i &lt; base.size(); ++i) result[i][i] = 1 % modulus;
-    while (exponent != 0) {
-        if (exponent &amp; 1) result = matrix_multiply_mod(result, base, modulus);
-        exponent &gt;&gt;= 1;
-        if (exponent != 0) base = matrix_multiply_mod(base, base, modulus);
-    }
-    return result;
-}
-}  // namespace cp
+<span class="kr">inline</span><span class="w"> </span><span class="n">ModMatrix</span><span class="w"> </span><span class="nf">matrix_power_mod</span><span class="p">(</span><span class="n">ModMatrix</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">exponent</span><span class="p">,</span>
+<span class="w">                                   </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">columns</span><span class="p">(</span><span class="n">base</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"need positive modulus and square matrix"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">ModMatrix</span><span class="w"> </span><span class="n">result</span><span class="p">(</span><span class="n">base</span><span class="p">.</span><span class="n">size</span><span class="p">(),</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">base</span><span class="p">.</span><span class="n">size</span><span class="p">()));</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="n">result</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">matrix_multiply_mod</span><span class="p">(</span><span class="n">result</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">        </span><span class="n">exponent</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">matrix_multiply_mod</span><span class="p">(</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">modulus</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-modular_matrices-python">
 <div class="code-header"><h4>Python</h4><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/modular_matrices.py">View source</a>
 <button type="button" data-copy="paired-modular_matrices-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-modular_matrices-python-code">"""Rectangular modular matrix multiplication and square matrix powers."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-modular_matrices-python-code"><span class="sd">"""Rectangular modular matrix multiplication and square matrix powers."""</span>
 
 
-def _columns(matrix: list[list[int]]) -&gt; int:
-    if not matrix or not matrix[0]:
-        raise ValueError("matrix must have positive dimensions")
-    width = len(matrix[0])
-    if any(len(row) != width for row in matrix):
-        raise ValueError("ragged matrix")
-    return width
+<span class="k">def</span><span class="w"> </span><span class="nf">_columns</span><span class="p">(</span><span class="n">matrix</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">matrix</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">matrix</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"matrix must have positive dimensions"</span><span class="p">)</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">matrix</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="o">!=</span> <span class="n">width</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">matrix</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ragged matrix"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">width</span>
 
 
-def matrix_multiply_mod(
-    left: list[list[int]], right: list[list[int]], modulus: int
-) -&gt; list[list[int]]:
-    width = _columns(right)
-    if modulus &lt;= 0 or _columns(left) != len(right):
-        raise ValueError("need positive modulus and compatible dimensions")
-    result = [[0] * width for _ in left]
-    for out_row, left_row in zip(result, left):
-        for value, right_row in zip(left_row, right):
-            if value:
-                for col, entry in enumerate(right_row):
-                    out_row[col] = (out_row[col] + value * entry) % modulus
-    return result
+<span class="k">def</span><span class="w"> </span><span class="nf">matrix_multiply_mod</span><span class="p">(</span>
+    <span class="n">left</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">right</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="n">_columns</span><span class="p">(</span><span class="n">right</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">modulus</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">_columns</span><span class="p">(</span><span class="n">left</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">right</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"need positive modulus and compatible dimensions"</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">[[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">width</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">left</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">out_row</span><span class="p">,</span> <span class="n">left_row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">left</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">value</span><span class="p">,</span> <span class="n">right_row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">left_row</span><span class="p">,</span> <span class="n">right</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">right_row</span><span class="p">):</span>
+                    <span class="n">out_row</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">out_row</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">+</span> <span class="n">value</span> <span class="o">*</span> <span class="n">entry</span><span class="p">)</span> <span class="o">%</span> <span class="n">modulus</span>
+    <span class="k">return</span> <span class="n">result</span>
 
 
-def matrix_power_mod(
-    base: list[list[int]], exponent: int, modulus: int
-) -&gt; list[list[int]]:
-    if modulus &lt;= 0 or exponent &lt; 0 or _columns(base) != len(base):
-        raise ValueError("need positive modulus, nonnegative exponent and square matrix")
-    size = len(base)
-    result = [[int(i == j) % modulus for j in range(size)] for i in range(size)]
-    while exponent:
-        if exponent &amp; 1:
-            result = matrix_multiply_mod(result, base, modulus)
-        exponent &gt;&gt;= 1
-        if exponent:
-            base = matrix_multiply_mod(base, base, modulus)
-    return result
+<span class="k">def</span><span class="w"> </span><span class="nf">matrix_power_mod</span><span class="p">(</span>
+    <span class="n">base</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">exponent</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
+    <span class="k">if</span> <span class="n">modulus</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">exponent</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">_columns</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"need positive modulus, nonnegative exponent and square matrix"</span><span class="p">)</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">[[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="n">j</span><span class="p">)</span> <span class="o">%</span> <span class="n">modulus</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">size</span><span class="p">)]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">size</span><span class="p">)]</span>
+    <span class="k">while</span> <span class="n">exponent</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">exponent</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">matrix_multiply_mod</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">modulus</span><span class="p">)</span>
+        <span class="n">exponent</span> <span class="o">&gt;&gt;=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">exponent</span><span class="p">:</span>
+            <span class="n">base</span> <span class="o">=</span> <span class="n">matrix_multiply_mod</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">modulus</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
 </code></pre></section></div>
 </section><p role="status" id="copy-status"></p></section><h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
 <p>First the recursive approach, which is a direct translation of the recursive formula:</p>
-<pre class="highlight"><code class="language-cpp">long long binpow(long long a, long long b) {
-    if (b == 0)
-        return 1;
-    long long res = binpow(a, b / 2);
-    if (b % 2)
-        return res * res * a;
-    else
-        return res * res;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">binpow</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">binpow</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">res</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>The second approach accomplishes the same task without recursion.
 It computes all the powers in a loop, and multiplies the ones with the corresponding set bit in <span class="arithmatex">\(n\)</span>.
 Although the complexity of both approaches is identical, this approach will be faster in practice since we don't have the overhead of the recursive calls.</p>
-<pre class="highlight"><code class="language-cpp">long long binpow(long long a, long long b) {
-    long long res = 1;
-    while (b &gt; 0) {
-        if (b &amp; 1)
-            res = res * a;
-        a = a * a;
-        b &gt;&gt;= 1;
-    }
-    return res;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">binpow</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+<span class="w">        </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+<span class="w">        </span><span class="n">b</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">res</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <h2 id="applications">Applications<a class="headerlink" href="#applications" title="Permanent link">&para;</a></h2>
 <h3 id="effective-computation-of-large-exponents-modulo-a-number">Effective computation of large exponents modulo a number<a class="headerlink" href="#effective-computation-of-large-exponents-modulo-a-number" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong>
@@ -314,17 +316,18 @@ Compute <span class="arithmatex">\(x^n \bmod m\)</span>.
 This is a very common operation. For instance it is used in computing the <a href="module-inverse.html">modular multiplicative inverse</a>.</p>
 <p><strong>Solution:</strong>
 Since we know that the modulo operator doesn't interfere with multiplications (<span class="arithmatex">\(a \cdot b \equiv (a \bmod m) \cdot (b \bmod m) \pmod m\)</span>), we can directly use the same code, and just replace every multiplication with a modular multiplication:</p>
-<pre class="highlight"><code class="language-cpp">long long binpow(long long a, long long b, long long m) {
-    a %= m;
-    long long res = 1;
-    while (b &gt; 0) {
-        if (b &amp; 1)
-            res = res * a % m;
-        a = a * a % m;
-        b &gt;&gt;= 1;
-    }
-    return res;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">binpow</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">a</span><span class="w"> </span><span class="o">%=</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="w">        </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="w">        </span><span class="n">b</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">res</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <p><strong>Note:</strong>
 It's possible to speed this algorithm for large <span class="arithmatex">\(b &gt;&gt; m\)</span>.
 If <span class="arithmatex">\(m\)</span> is a positive number and <span class="arithmatex">\(\gcd(x, m) = 1\)</span>, then  <span class="arithmatex">\(x^n \equiv x^{n \bmod (m-1)} \pmod{m}\)</span> for prime <span class="arithmatex">\(m\)</span>, and <span class="arithmatex">\(x^n \equiv x^{n \bmod{\phi(m)}} \pmod{m}\)</span> for composite <span class="arithmatex">\(m\)</span>.
@@ -341,24 +344,25 @@ Therefore, we can raise this transformation matrix to the <span class="arithmate
 <h3 id="applying-a-permutation-k-times">Applying a permutation <span class="arithmatex">\(k\)</span> times<a class="headerlink" href="#applying-a-permutation-k-times" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> You are given a sequence of length <span class="arithmatex">\(n\)</span>. Apply to it a given permutation <span class="arithmatex">\(k\)</span> times.</p>
 <p><strong>Solution:</strong> Simply raise the permutation to <span class="arithmatex">\(k\)</span>-th power using binary exponentiation, and then apply it to the sequence. This will give you a time complexity of <span class="arithmatex">\(O(n \log k)\)</span>.</p>
-<pre class="highlight"><code class="language-cpp">vector&lt;int&gt; applyPermutation(vector&lt;int&gt; sequence, vector&lt;int&gt; permutation) {
-    vector&lt;int&gt; newSequence(sequence.size());
-    for(int i = 0; i &lt; sequence.size(); i++) {
-        newSequence[i] = sequence[permutation[i]];
-    }
-    return newSequence;
-}
+<div class="highlight"><pre><span></span><code><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">applyPermutation</span><span class="p">(</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sequence</span><span class="p">,</span><span class="w"> </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">permutation</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">newSequence</span><span class="p">(</span><span class="n">sequence</span><span class="p">.</span><span class="n">size</span><span class="p">());</span>
+<span class="w">    </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sequence</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">newSequence</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sequence</span><span class="p">[</span><span class="n">permutation</span><span class="p">[</span><span class="n">i</span><span class="p">]];</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">newSequence</span><span class="p">;</span>
+<span class="p">}</span>
 
-vector&lt;int&gt; permute(vector&lt;int&gt; sequence, vector&lt;int&gt; permutation, long long k) {
-    while (k &gt; 0) {
-        if (k &amp; 1) {
-            sequence = applyPermutation(sequence, permutation);
-        }
-        permutation = applyPermutation(permutation, permutation);
-        k &gt;&gt;= 1;
-    }
-    return sequence;
-}</code></pre>
+<span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">permute</span><span class="p">(</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sequence</span><span class="p">,</span><span class="w"> </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">permutation</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">sequence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">applyPermutation</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span><span class="w"> </span><span class="n">permutation</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">permutation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">applyPermutation</span><span class="p">(</span><span class="n">permutation</span><span class="p">,</span><span class="w"> </span><span class="n">permutation</span><span class="p">);</span>
+<span class="w">        </span><span class="n">k</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">sequence</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <p><strong>Note:</strong> This task can be solved more efficiently in linear time by building the permutation graph and considering each cycle independently. You could then compute <span class="arithmatex">\(k\)</span> modulo the size of the cycle and find the final position for each number which is part of this cycle.</p>
 <h3 id="fast-application-of-a-set-of-geometric-operations-to-a-set-of-points">Fast application of a set of geometric operations to a set of points<a class="headerlink" href="#fast-application-of-a-set-of-geometric-operations-to-a-set-of-points" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> Given <span class="arithmatex">\(n\)</span> points <span class="arithmatex">\(p_i\)</span>, apply <span class="arithmatex">\(m\)</span> transformations to each of these points. Each transformation can be a shift, a scaling or a rotation around a given axis by a given angle. There is also a "loop" operation which applies a given list of transformations <span class="arithmatex">\(k\)</span> times ("loop" operations can be nested). You should apply all transformations faster than <span class="arithmatex">\(O(n \cdot length)\)</span>, where <span class="arithmatex">\(length\)</span> is the total number of transformations to be applied (after unrolling "loop" operations).</p>

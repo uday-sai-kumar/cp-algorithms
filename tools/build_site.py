@@ -1,4 +1,4 @@
-"""Build the dependency-free reference site from the implementation catalog."""
+"""Build the static reference site from the implementation catalog."""
 
 import argparse
 from collections import defaultdict
@@ -9,6 +9,10 @@ from pathlib import Path
 import re
 import sys
 from urllib.parse import quote
+
+from pygments import format as format_tokens
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import CppLexer, PythonLexer
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -289,16 +293,24 @@ def topic_catalog(topics, articles):
                      headings=group_outline(by_group))
 
 
+def highlight_source(source, language):
+    lexer = CppLexer() if language == "cpp" else PythonLexer()
+    # Skip lexer preprocessing so the Copy code button keeps the original whitespace.
+    tokens = ((kind, value) for _, kind, value in lexer.get_tokens_unprocessed(source))
+    html = format_tokens(tokens, HtmlFormatter(nowrap=True))
+    return html if source.endswith("\n") else html.removesuffix("\n")
+
+
 def code_panel(topic, language, label, *, panel_id=None, heading_level=2):
     path = topic[language]
-    source = escape((ROOT / path).read_text(encoding="utf-8"), quote=False)
+    source = highlight_source((ROOT / path).read_text(encoding="utf-8"), language)
     panel_id = escape(panel_id or language)
     label = escape(label)
     heading = f"h{heading_level}"
     return f"""<section class="code-panel" id="{panel_id}">
 <div class="code-header"><{heading}>{label}</{heading}><a href="{REPO}/blob/main/{path}">View source</a>
 <button type="button" data-copy="{panel_id}-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="{label} source"><code id="{panel_id}-code">{source}</code></pre></section>"""
+<pre class="highlight" tabindex="0" aria-label="{label} source"><code id="{panel_id}-code">{source}</code></pre></section>"""
 
 
 def implementation_page(topic, articles):

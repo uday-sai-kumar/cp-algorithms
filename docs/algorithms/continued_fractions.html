@@ -39,76 +39,76 @@
 <div class="code-pair"><section class="code-panel" id="cpp">
 <div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/continued_fractions.hpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#pragma once</span>
 
-#include "divisors.hpp"
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"divisors.hpp"</span>
 
-#include &lt;cstddef&gt;
-#include &lt;cstdint&gt;
-#include &lt;stdexcept&gt;
-#include &lt;utility&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;utility&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
-inline std::vector&lt;std::uint64_t&gt; continued_fraction(std::uint64_t numerator,
-                                                       std::uint64_t denominator) {
-    if (denominator == 0) throw std::invalid_argument("zero denominator");
-    std::vector&lt;std::uint64_t&gt; terms;
-    while (denominator != 0) {
-        terms.push_back(numerator / denominator);
-        const auto remainder = numerator % denominator;
-        numerator = denominator;
-        denominator = remainder;
-    }
-    return terms;
-}
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">continued_fraction</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">numerator</span><span class="p">,</span>
+<span class="w">                                                       </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">denominator</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">denominator</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"zero denominator"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">terms</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">denominator</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">terms</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">numerator</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">denominator</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">remainder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">numerator</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">denominator</span><span class="p">;</span>
+<span class="w">        </span><span class="n">numerator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">denominator</span><span class="p">;</span>
+<span class="w">        </span><span class="n">denominator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">terms</span><span class="p">;</span>
+<span class="p">}</span>
 
-inline std::vector&lt;std::pair&lt;std::uint64_t, std::uint64_t&gt;&gt; convergents(
-    const std::vector&lt;std::uint64_t&gt;&amp; terms) {
-    if (terms.empty()) throw std::invalid_argument("empty continued fraction");
-    std::vector&lt;std::pair&lt;std::uint64_t, std::uint64_t&gt;&gt; result;
-    std::uint64_t p2 = 0, p1 = 1, q2 = 1, q1 = 0;
-    for (std::size_t i = 0; i &lt; terms.size(); ++i) {
-        const auto term = terms[i];
-        if (i != 0 &amp;&amp; term == 0) throw std::invalid_argument("noninitial terms must be positive");
-        const auto p = math_detail::checked_sum(math_detail::checked_product(term, p1), p2);
-        const auto q = math_detail::checked_sum(math_detail::checked_product(term, q1), q2);
-        result.emplace_back(p, q);
-        p2 = p1;
-        p1 = p;
-        q2 = q1;
-        q1 = q;
-    }
-    return result;
-}
-}  // namespace cp
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">convergents</span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">terms</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">terms</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"empty continued fraction"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">p2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">p1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">q2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">q1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">terms</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">term</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terms</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">term</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"noninitial terms must be positive"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">checked_sum</span><span class="p">(</span><span class="n">math_detail</span><span class="o">::</span><span class="n">checked_product</span><span class="p">(</span><span class="n">term</span><span class="p">,</span><span class="w"> </span><span class="n">p1</span><span class="p">),</span><span class="w"> </span><span class="n">p2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">math_detail</span><span class="o">::</span><span class="n">checked_sum</span><span class="p">(</span><span class="n">math_detail</span><span class="o">::</span><span class="n">checked_product</span><span class="p">(</span><span class="n">term</span><span class="p">,</span><span class="w"> </span><span class="n">q1</span><span class="p">),</span><span class="w"> </span><span class="n">q2</span><span class="p">);</span>
+<span class="w">        </span><span class="n">result</span><span class="p">.</span><span class="n">emplace_back</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">);</span>
+<span class="w">        </span><span class="n">p2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p1</span><span class="p">;</span>
+<span class="w">        </span><span class="n">p1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<span class="w">        </span><span class="n">q2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q1</span><span class="p">;</span>
+<span class="w">        </span><span class="n">q1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="python">
 <div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/continued_fractions.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Simple continued fractions of nonnegative rationals and their convergents."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="sd">"""Simple continued fractions of nonnegative rationals and their convergents."""</span>
 
 
-def continued_fraction(numerator: int, denominator: int) -&gt; list[int]:
-    if numerator &lt; 0 or denominator &lt;= 0:
-        raise ValueError("need nonnegative numerator and positive denominator")
-    terms = []
-    while denominator:
-        term, remainder = divmod(numerator, denominator)
-        terms.append(term)
-        numerator, denominator = denominator, remainder
-    return terms
+<span class="k">def</span><span class="w"> </span><span class="nf">continued_fraction</span><span class="p">(</span><span class="n">numerator</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">denominator</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="n">numerator</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">denominator</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"need nonnegative numerator and positive denominator"</span><span class="p">)</span>
+    <span class="n">terms</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">while</span> <span class="n">denominator</span><span class="p">:</span>
+        <span class="n">term</span><span class="p">,</span> <span class="n">remainder</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">numerator</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
+        <span class="n">terms</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">term</span><span class="p">)</span>
+        <span class="n">numerator</span><span class="p">,</span> <span class="n">denominator</span> <span class="o">=</span> <span class="n">denominator</span><span class="p">,</span> <span class="n">remainder</span>
+    <span class="k">return</span> <span class="n">terms</span>
 
 
-def convergents(terms: list[int]) -&gt; list[tuple[int, int]]:
-    if not terms or terms[0] &lt; 0 or any(term &lt;= 0 for term in terms[1:]):
-        raise ValueError("expected a nonnegative first term and positive later terms")
-    result = []
-    p2, p1, q2, q1 = 0, 1, 1, 0
-    for term in terms:
-        p, q = term * p1 + p2, term * q1 + q2
-        result.append((p, q))
-        p2, p1, q2, q1 = p1, p, q1, q
-    return result
+<span class="k">def</span><span class="w"> </span><span class="nf">convergents</span><span class="p">(</span><span class="n">terms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">terms</span> <span class="ow">or</span> <span class="n">terms</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">term</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">term</span> <span class="ow">in</span> <span class="n">terms</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected a nonnegative first term and positive later terms"</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">p2</span><span class="p">,</span> <span class="n">p1</span><span class="p">,</span> <span class="n">q2</span><span class="p">,</span> <span class="n">q1</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">term</span> <span class="ow">in</span> <span class="n">terms</span><span class="p">:</span>
+        <span class="n">p</span><span class="p">,</span> <span class="n">q</span> <span class="o">=</span> <span class="n">term</span> <span class="o">*</span> <span class="n">p1</span> <span class="o">+</span> <span class="n">p2</span><span class="p">,</span> <span class="n">term</span> <span class="o">*</span> <span class="n">q1</span> <span class="o">+</span> <span class="n">q2</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">))</span>
+        <span class="n">p2</span><span class="p">,</span> <span class="n">p1</span><span class="p">,</span> <span class="n">q2</span><span class="p">,</span> <span class="n">q1</span> <span class="o">=</span> <span class="n">p1</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q1</span><span class="p">,</span> <span class="n">q</span>
+    <span class="k">return</span> <span class="n">result</span>
 </code></pre></section></div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/algebra/continued-fractions.html">Continued fractions</a></li></ul></section></main>

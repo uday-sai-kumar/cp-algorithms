@@ -39,225 +39,225 @@
 <div class="code-pair"><section class="code-panel" id="cpp">
 <div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/online_bridges.hpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;cstddef&gt;
-#include &lt;numeric&gt;
-#include &lt;stdexcept&gt;
-#include &lt;utility&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;numeric&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;utility&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-class OnlineBridges {
-public:
-    explicit OnlineBridges(int vertices) {
-        if (vertices &lt; 0) throw std::invalid_argument("negative vertex count");
-        block_.resize(vertices);
-        component_.resize(vertices);
-        component_size_.assign(vertices, 1);
-        parent_.assign(vertices, -1);
-        visited_.resize(vertices);
-        std::iota(block_.begin(), block_.end(), 0);
-        std::iota(component_.begin(), component_.end(), 0);
-    }
+<span class="k">class</span><span class="w"> </span><span class="nc">OnlineBridges</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="n">OnlineBridges</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">vertices</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vertices</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"negative vertex count"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">block_</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">vertices</span><span class="p">);</span>
+<span class="w">        </span><span class="n">component_</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">vertices</span><span class="p">);</span>
+<span class="w">        </span><span class="n">component_size_</span><span class="p">.</span><span class="n">assign</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">parent_</span><span class="p">.</span><span class="n">assign</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">visited_</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">vertices</span><span class="p">);</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">iota</span><span class="p">(</span><span class="n">block_</span><span class="p">.</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">block_</span><span class="p">.</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">iota</span><span class="p">(</span><span class="n">component_</span><span class="p">.</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">component_</span><span class="p">.</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    int bridge_count() const { return bridges_; }
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">bridge_count</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">bridges_</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 
-    int add_edge(int a, int b) {
-        check(a);
-        check(b);
-        a = block(a);
-        b = block(b);
-        if (a == b) return bridges_;
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">add_edge</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+<span class="w">        </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="w">        </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">bridges_</span><span class="p">;</span>
 
-        int ac = component(a), bc = component(b);
-        if (ac == bc) {
-            close_cycle(a, b);
-        } else {
-            if (component_size_[ac] &gt; component_size_[bc]) {
-                std::swap(a, b);
-                std::swap(ac, bc);
-            }
-            reroot(a);
-            parent_[a] = b;
-            component_[a] = b;
-            component_size_[bc] += component_size_[a];
-            ++bridges_;
-        }
-        return bridges_;
-    }
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">ac</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="n">bc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ac</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">bc</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">close_cycle</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">component_size_</span><span class="p">[</span><span class="n">ac</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">component_size_</span><span class="p">[</span><span class="n">bc</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">std</span><span class="o">::</span><span class="n">swap</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+<span class="w">                </span><span class="n">std</span><span class="o">::</span><span class="n">swap</span><span class="p">(</span><span class="n">ac</span><span class="p">,</span><span class="w"> </span><span class="n">bc</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">reroot</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="w">            </span><span class="n">parent_</span><span class="p">[</span><span class="n">a</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="w">            </span><span class="n">component_</span><span class="p">[</span><span class="n">a</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="w">            </span><span class="n">component_size_</span><span class="p">[</span><span class="n">bc</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">component_size_</span><span class="p">[</span><span class="n">a</span><span class="p">];</span>
+<span class="w">            </span><span class="o">++</span><span class="n">bridges_</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">bridges_</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-private:
-    std::vector&lt;int&gt; block_, component_, component_size_, parent_, visited_;
-    int stamp_ = 0, bridges_ = 0;
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">block_</span><span class="p">,</span><span class="w"> </span><span class="n">component_</span><span class="p">,</span><span class="w"> </span><span class="n">component_size_</span><span class="p">,</span><span class="w"> </span><span class="n">parent_</span><span class="p">,</span><span class="w"> </span><span class="n">visited_</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">stamp_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">bridges_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 
-    void check(int vertex) const {
-        if (vertex &lt; 0 || static_cast&lt;std::size_t&gt;(vertex) &gt;= block_.size()) {
-            throw std::out_of_range("invalid edge endpoint");
-        }
-    }
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">vertex</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">block_</span><span class="p">.</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">out_of_range</span><span class="p">(</span><span class="s">"invalid edge endpoint"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 
-    int block(int vertex) {
-        if (vertex == -1) return -1;
-        int root = vertex;
-        while (block_[root] != root) root = block_[root];
-        while (vertex != root) {
-            int next = block_[vertex];
-            block_[vertex] = root;
-            vertex = next;
-        }
-        return root;
-    }
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">block</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vertex</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">block_</span><span class="p">[</span><span class="n">root</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block_</span><span class="p">[</span><span class="n">root</span><span class="p">];</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block_</span><span class="p">[</span><span class="n">vertex</span><span class="p">];</span>
+<span class="w">            </span><span class="n">block_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">;</span>
+<span class="w">            </span><span class="n">vertex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">root</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    int component(int vertex) {
-        vertex = block(vertex);
-        int root = vertex;
-        while (block(component_[root]) != root) root = block(component_[root]);
-        while (vertex != root) {
-            int next = block(component_[vertex]);
-            component_[vertex] = root;
-            vertex = next;
-        }
-        return root;
-    }
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">component</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">vertex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="n">vertex</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vertex</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">block</span><span class="p">(</span><span class="n">component_</span><span class="p">[</span><span class="n">root</span><span class="p">])</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="n">component_</span><span class="p">[</span><span class="n">root</span><span class="p">]);</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="n">component_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]);</span>
+<span class="w">            </span><span class="n">component_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">;</span>
+<span class="w">            </span><span class="n">vertex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">root</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    void reroot(int vertex) {
-        int new_root = vertex, child = -1;
-        while (vertex != -1) {
-            int next = block(parent_[vertex]);
-            parent_[vertex] = child;
-            component_[vertex] = new_root;
-            child = vertex;
-            vertex = next;
-        }
-        component_size_[new_root] = component_size_[child];
-    }
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">reroot</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">new_root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vertex</span><span class="p">,</span><span class="w"> </span><span class="n">child</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="n">parent_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]);</span>
+<span class="w">            </span><span class="n">parent_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">child</span><span class="p">;</span>
+<span class="w">            </span><span class="n">component_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_root</span><span class="p">;</span>
+<span class="w">            </span><span class="n">child</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vertex</span><span class="p">;</span>
+<span class="w">            </span><span class="n">vertex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">component_size_</span><span class="p">[</span><span class="n">new_root</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component_size_</span><span class="p">[</span><span class="n">child</span><span class="p">];</span>
+<span class="w">    </span><span class="p">}</span>
 
-    void close_cycle(int a, int b) {
-        ++stamp_;
-        std::vector&lt;int&gt; path[2];
-        int endpoints[2]{a, b};
-        int common = -1;
-        for (int side = 0; common == -1; side ^= 1) {
-            int vertex = block(endpoints[side]);
-            if (vertex == -1) continue;
-            path[side].push_back(vertex);
-            if (visited_[vertex] == stamp_) {
-                common = vertex;
-            } else {
-                visited_[vertex] = stamp_;
-                endpoints[side] = parent_[vertex];
-            }
-        }
-        for (const auto&amp; side : path) {
-            for (int vertex : side) {
-                if (vertex == common) break;
-                block_[vertex] = common;
-                --bridges_;
-            }
-        }
-    }
-};
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">close_cycle</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="o">++</span><span class="n">stamp_</span><span class="p">;</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">path</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">endpoints</span><span class="p">[</span><span class="mi">2</span><span class="p">]{</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">};</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">common</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">side</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">common</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w"> </span><span class="n">side</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="n">endpoints</span><span class="p">[</span><span class="n">side</span><span class="p">]);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="n">path</span><span class="p">[</span><span class="n">side</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">vertex</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">visited_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">stamp_</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">common</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vertex</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">visited_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stamp_</span><span class="p">;</span>
+<span class="w">                </span><span class="n">endpoints</span><span class="p">[</span><span class="n">side</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">parent_</span><span class="p">[</span><span class="n">vertex</span><span class="p">];</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">side</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">side</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">common</span><span class="p">)</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">                </span><span class="n">block_</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">common</span><span class="p">;</span>
+<span class="w">                </span><span class="o">--</span><span class="n">bridges_</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
 
-}  // namespace cp
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="python">
 <div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/online_bridges.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Bridge counts under insertions into an undirected multigraph."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="sd">"""Bridge counts under insertions into an undirected multigraph."""</span>
 
 
-class OnlineBridges:
-    def __init__(self, vertices: int) -&gt; None:
-        if vertices &lt; 0:
-            raise ValueError("negative vertex count")
-        self._block = list(range(vertices))
-        self._component = list(range(vertices))
-        self._component_size = [1] * vertices
-        self._parent = [-1] * vertices
-        self._visited = [0] * vertices
-        self._stamp = 0
-        self._bridges = 0
+<span class="k">class</span><span class="w"> </span><span class="nc">OnlineBridges</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vertices</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">vertices</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"negative vertex count"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_block</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">vertices</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_component</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">vertices</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_component_size</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">vertices</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_parent</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">vertices</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_visited</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">vertices</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stamp</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_bridges</span> <span class="o">=</span> <span class="mi">0</span>
 
-    def bridge_count(self) -&gt; int:
-        return self._bridges
+    <span class="k">def</span><span class="w"> </span><span class="nf">bridge_count</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bridges</span>
 
-    def _find_block(self, vertex: int) -&gt; int:
-        if vertex == -1:
-            return -1
-        root = vertex
-        while self._block[root] != root:
-            root = self._block[root]
-        while vertex != root:
-            self._block[vertex], vertex = root, self._block[vertex]
-        return root
+    <span class="k">def</span><span class="w"> </span><span class="nf">_find_block</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vertex</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">vertex</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="n">root</span> <span class="o">=</span> <span class="n">vertex</span>
+        <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="p">[</span><span class="n">root</span><span class="p">]</span> <span class="o">!=</span> <span class="n">root</span><span class="p">:</span>
+            <span class="n">root</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="p">[</span><span class="n">root</span><span class="p">]</span>
+        <span class="k">while</span> <span class="n">vertex</span> <span class="o">!=</span> <span class="n">root</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="p">[</span><span class="n">vertex</span><span class="p">],</span> <span class="n">vertex</span> <span class="o">=</span> <span class="n">root</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">root</span>
 
-    def _find_component(self, vertex: int) -&gt; int:
-        vertex = self._find_block(vertex)
-        root = vertex
-        while True:
-            neighbor = self._find_block(self._component[root])
-            if neighbor == root:
-                break
-            root = neighbor
-        while vertex != root:
-            neighbor = self._find_block(self._component[vertex])
-            self._component[vertex] = root
-            vertex = neighbor
-        return root
+    <span class="k">def</span><span class="w"> </span><span class="nf">_find_component</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vertex</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">vertex</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_block</span><span class="p">(</span><span class="n">vertex</span><span class="p">)</span>
+        <span class="n">root</span> <span class="o">=</span> <span class="n">vertex</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">neighbor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_component</span><span class="p">[</span><span class="n">root</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">neighbor</span> <span class="o">==</span> <span class="n">root</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">root</span> <span class="o">=</span> <span class="n">neighbor</span>
+        <span class="k">while</span> <span class="n">vertex</span> <span class="o">!=</span> <span class="n">root</span><span class="p">:</span>
+            <span class="n">neighbor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_component</span><span class="p">[</span><span class="n">vertex</span><span class="p">])</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_component</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">=</span> <span class="n">root</span>
+            <span class="n">vertex</span> <span class="o">=</span> <span class="n">neighbor</span>
+        <span class="k">return</span> <span class="n">root</span>
 
-    def _reroot(self, vertex: int) -&gt; None:
-        root, child = vertex, -1
-        while vertex != -1:
-            neighbor = self._find_block(self._parent[vertex])
-            self._parent[vertex] = child
-            self._component[vertex] = root
-            child, vertex = vertex, neighbor
-        self._component_size[root] = self._component_size[child]
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reroot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vertex</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">root</span><span class="p">,</span> <span class="n">child</span> <span class="o">=</span> <span class="n">vertex</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="k">while</span> <span class="n">vertex</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+            <span class="n">neighbor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_parent</span><span class="p">[</span><span class="n">vertex</span><span class="p">])</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_parent</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">=</span> <span class="n">child</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_component</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">=</span> <span class="n">root</span>
+            <span class="n">child</span><span class="p">,</span> <span class="n">vertex</span> <span class="o">=</span> <span class="n">vertex</span><span class="p">,</span> <span class="n">neighbor</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_component_size</span><span class="p">[</span><span class="n">root</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_component_size</span><span class="p">[</span><span class="n">child</span><span class="p">]</span>
 
-    def _close_cycle(self, a: int, b: int) -&gt; None:
-        self._stamp += 1
-        paths = [[], []]
-        endpoints = [a, b]
-        side = 0
-        while True:
-            vertex = self._find_block(endpoints[side])
-            if vertex != -1:
-                paths[side].append(vertex)
-                if self._visited[vertex] == self._stamp:
-                    break
-                self._visited[vertex] = self._stamp
-                endpoints[side] = self._parent[vertex]
-            side ^= 1
-        common = vertex
-        for path in paths:
-            for vertex in path:
-                if vertex == common:
-                    break
-                self._block[vertex] = common
-                self._bridges -= 1
+    <span class="k">def</span><span class="w"> </span><span class="nf">_close_cycle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stamp</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">paths</span> <span class="o">=</span> <span class="p">[[],</span> <span class="p">[]]</span>
+        <span class="n">endpoints</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">]</span>
+        <span class="n">side</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">vertex</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_block</span><span class="p">(</span><span class="n">endpoints</span><span class="p">[</span><span class="n">side</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">vertex</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+                <span class="n">paths</span><span class="p">[</span><span class="n">side</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vertex</span><span class="p">)</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_visited</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stamp</span><span class="p">:</span>
+                    <span class="k">break</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_visited</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stamp</span>
+                <span class="n">endpoints</span><span class="p">[</span><span class="n">side</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span>
+            <span class="n">side</span> <span class="o">^=</span> <span class="mi">1</span>
+        <span class="n">common</span> <span class="o">=</span> <span class="n">vertex</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">vertex</span> <span class="o">==</span> <span class="n">common</span><span class="p">:</span>
+                    <span class="k">break</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">=</span> <span class="n">common</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_bridges</span> <span class="o">-=</span> <span class="mi">1</span>
 
-    def add_edge(self, a: int, b: int) -&gt; int:
-        """Insert an edge and return the new bridge count."""
-        n = len(self._block)
-        if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n):
-            raise IndexError("invalid edge endpoint")
-        a, b = self._find_block(a), self._find_block(b)
-        if a == b:
-            return self._bridges
-        ac, bc = self._find_component(a), self._find_component(b)
-        if ac == bc:
-            self._close_cycle(a, b)
-        else:
-            if self._component_size[ac] &gt; self._component_size[bc]:
-                a, b = b, a
-                ac, bc = bc, ac
-            self._reroot(a)
-            self._parent[a] = b
-            self._component[a] = b
-            self._component_size[bc] += self._component_size[a]
-            self._bridges += 1
-        return self._bridges
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_edge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Insert an edge and return the new bridge count."""</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">a</span> <span class="o">&lt;</span> <span class="n">n</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">b</span> <span class="o">&lt;</span> <span class="n">n</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span><span class="s2">"invalid edge endpoint"</span><span class="p">)</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_block</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_block</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bridges</span>
+        <span class="n">ac</span><span class="p">,</span> <span class="n">bc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_component</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_component</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ac</span> <span class="o">==</span> <span class="n">bc</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_close_cycle</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_component_size</span><span class="p">[</span><span class="n">ac</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_component_size</span><span class="p">[</span><span class="n">bc</span><span class="p">]:</span>
+                <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">b</span><span class="p">,</span> <span class="n">a</span>
+                <span class="n">ac</span><span class="p">,</span> <span class="n">bc</span> <span class="o">=</span> <span class="n">bc</span><span class="p">,</span> <span class="n">ac</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_reroot</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_parent</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_component</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_component_size</span><span class="p">[</span><span class="n">bc</span><span class="p">]</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_component_size</span><span class="p">[</span><span class="n">a</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_bridges</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bridges</span>
 </code></pre></section></div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/bridge-searching-online.html">Finding Bridges Online</a></li></ul></section></main>

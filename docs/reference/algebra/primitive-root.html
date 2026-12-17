@@ -74,116 +74,117 @@
 <div class="code-pair"><section class="code-panel" id="paired-prime_field_roots-cpp">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/prime_field_roots.hpp">View source</a>
 <button type="button" data-copy="paired-prime_field_roots-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-prime_field_roots-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-prime_field_roots-cpp-code"><span class="cp">#pragma once</span>
 
-#include "discrete_log.hpp"
-#include "divisors.hpp"
-#include "primality.hpp"
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"discrete_log.hpp"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"divisors.hpp"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"primality.hpp"</span>
 
-#include &lt;cstdint&gt;
-#include &lt;optional&gt;
-#include &lt;stdexcept&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;optional&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
 
-namespace cp {
-inline std::uint64_t primitive_root_prime(std::uint64_t prime) {
-    if (!is_prime_u64(prime)) throw std::invalid_argument("modulus must be prime");
-    if (prime == 2) return 1;
-    const auto factors = factor_trial(prime - 1);
-    for (std::uint64_t candidate = 2; candidate &lt; prime; ++candidate) {
-        bool generates = true;
-        for (const auto&amp; [factor, exponent] : factors) {
-            if (pow_mod(candidate, (prime - 1) / factor, prime) == 1) {
-                generates = false;
-                break;
-            }
-        }
-        if (generates) return candidate;
-    }
-    throw std::logic_error("prime field must have a generator");
-}
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">primitive_root_prime</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">prime</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">is_prime_u64</span><span class="p">(</span><span class="n">prime</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"modulus must be prime"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">prime</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">factors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">factor_trial</span><span class="p">(</span><span class="n">prime</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">candidate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">candidate</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">prime</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">candidate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">bool</span><span class="w"> </span><span class="n">generates</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="p">[</span><span class="n">factor</span><span class="p">,</span><span class="w"> </span><span class="n">exponent</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">factors</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pow_mod</span><span class="p">(</span><span class="n">candidate</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">prime</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">factor</span><span class="p">,</span><span class="w"> </span><span class="n">prime</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">generates</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">                </span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">generates</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">candidate</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">logic_error</span><span class="p">(</span><span class="s">"prime field must have a generator"</span><span class="p">);</span>
+<span class="p">}</span>
 
-// Return one root of x^exponent = value modulo prime, if one exists.
-inline std::optional&lt;std::uint64_t&gt; discrete_root_prime(
-    std::uint64_t exponent, std::uint64_t value, std::uint64_t prime) {
-    if (exponent == 0 || !is_prime_u64(prime)) {
-        throw std::invalid_argument("need positive exponent and prime modulus");
-    }
-    if (value % prime == 0) return 0;
-    const auto generator = primitive_root_prime(prime);
-    const auto logarithm = discrete_log_coprime(generator, value, prime);
-    if (!logarithm) return std::nullopt;
-    const auto solution = linear_congruence(exponent, *logarithm, prime - 1);
-    if (!solution) return std::nullopt;
-    return pow_mod(generator, solution-&gt;residue, prime);
-}
-}  // namespace cp
+<span class="c1">// Return one root of x^exponent = value modulo prime, if one exists.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">discrete_root_prime</span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">exponent</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">prime</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exponent</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">is_prime_u64</span><span class="p">(</span><span class="n">prime</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"need positive exponent and prime modulus"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">prime</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">generator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">primitive_root_prime</span><span class="p">(</span><span class="n">prime</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">logarithm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">discrete_log_coprime</span><span class="p">(</span><span class="n">generator</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">prime</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">logarithm</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">solution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">linear_congruence</span><span class="p">(</span><span class="n">exponent</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">logarithm</span><span class="p">,</span><span class="w"> </span><span class="n">prime</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">solution</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">pow_mod</span><span class="p">(</span><span class="n">generator</span><span class="p">,</span><span class="w"> </span><span class="n">solution</span><span class="o">-&gt;</span><span class="n">residue</span><span class="p">,</span><span class="w"> </span><span class="n">prime</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-prime_field_roots-python">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/prime_field_roots.py">View source</a>
 <button type="button" data-copy="paired-prime_field_roots-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-prime_field_roots-python-code">"""Primitive roots and one discrete root over a prime field."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-prime_field_roots-python-code"><span class="sd">"""Primitive roots and one discrete root over a prime field."""</span>
 
-from .congruences import linear_congruence
-from .discrete_log import discrete_log_coprime
-from .divisors import factor_trial
-from .primality import is_prime_u64
-
-
-def primitive_root_prime(prime: int) -&gt; int:
-    if not is_prime_u64(prime):
-        raise ValueError("modulus must be prime")
-    if prime == 2:
-        return 1
-    factors = factor_trial(prime - 1)
-    for candidate in range(2, prime):
-        if all(pow(candidate, (prime - 1) // p, prime) != 1 for p, _ in factors):
-            return candidate
-    raise RuntimeError("prime field must have a generator")
+<span class="kn">from</span><span class="w"> </span><span class="nn">.congruences</span><span class="w"> </span><span class="kn">import</span> <span class="n">linear_congruence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.discrete_log</span><span class="w"> </span><span class="kn">import</span> <span class="n">discrete_log_coprime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.divisors</span><span class="w"> </span><span class="kn">import</span> <span class="n">factor_trial</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.primality</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_prime_u64</span>
 
 
-def discrete_root_prime(exponent: int, value: int, prime: int) -&gt; int | None:
-    if exponent &lt;= 0 or not is_prime_u64(prime):
-        raise ValueError("need positive exponent and prime modulus")
-    if value % prime == 0:
-        return 0
-    generator = primitive_root_prime(prime)
-    logarithm = discrete_log_coprime(generator, value, prime)
-    if logarithm is None:
-        return None
-    answer = linear_congruence(exponent, logarithm, prime - 1)
-    return None if answer is None else pow(generator, answer[0], prime)
+<span class="k">def</span><span class="w"> </span><span class="nf">primitive_root_prime</span><span class="p">(</span><span class="n">prime</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_prime_u64</span><span class="p">(</span><span class="n">prime</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"modulus must be prime"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">prime</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="n">factors</span> <span class="o">=</span> <span class="n">factor_trial</span><span class="p">(</span><span class="n">prime</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">prime</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="nb">pow</span><span class="p">(</span><span class="n">candidate</span><span class="p">,</span> <span class="p">(</span><span class="n">prime</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">p</span><span class="p">,</span> <span class="n">prime</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">factors</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">candidate</span>
+    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"prime field must have a generator"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">discrete_root_prime</span><span class="p">(</span><span class="n">exponent</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">prime</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">exponent</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">is_prime_u64</span><span class="p">(</span><span class="n">prime</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"need positive exponent and prime modulus"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="o">%</span> <span class="n">prime</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="n">generator</span> <span class="o">=</span> <span class="n">primitive_root_prime</span><span class="p">(</span><span class="n">prime</span><span class="p">)</span>
+    <span class="n">logarithm</span> <span class="o">=</span> <span class="n">discrete_log_coprime</span><span class="p">(</span><span class="n">generator</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">prime</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">logarithm</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">answer</span> <span class="o">=</span> <span class="n">linear_congruence</span><span class="p">(</span><span class="n">exponent</span><span class="p">,</span> <span class="n">logarithm</span><span class="p">,</span> <span class="n">prime</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">answer</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">pow</span><span class="p">(</span><span class="n">generator</span><span class="p">,</span> <span class="n">answer</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">prime</span><span class="p">)</span>
 </code></pre></section></div>
 </section><p role="status" id="copy-status"></p></section><h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
 <p>The following code assumes that the modulo <code>p</code> is a prime number. To make it works for any value of <code>p</code>, we must add calculation of <span class="arithmatex">\(\phi (p)\)</span>. </p>
-<pre class="highlight"><code class="language-cpp">int powmod (int a, int b, int p) {
-    int res = 1;
-    while (b)
-        if (b &amp; 1)
-            res = int (res * 1ll * a % p),  --b;
-        else
-            a = int (a * 1ll * a % p),  b &gt;&gt;= 1;
-    return res;
-}
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">powmod</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">(</span><span class="n">res</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1l</span><span class="n">l</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">p</span><span class="p">),</span><span class="w">  </span><span class="o">--</span><span class="n">b</span><span class="p">;</span>
+<span class="w">        </span><span class="k">else</span>
+<span class="w">            </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1l</span><span class="n">l</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">p</span><span class="p">),</span><span class="w">  </span><span class="n">b</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">res</span><span class="p">;</span>
+<span class="p">}</span>
 
-int generator (int p) {
-    vector&lt;int&gt; fact;
-    int phi = p-1,  n = phi;
-    for (int i=2; i*i&lt;=n; ++i)
-        if (n % i == 0) {
-            fact.push_back (i);
-            while (n % i == 0)
-                n /= i;
-        }
-    if (n &gt; 1)
-        fact.push_back (n);
+<span class="kt">int</span><span class="w"> </span><span class="nf">generator</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">fact</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">phi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="mi">-1</span><span class="p">,</span><span class="w">  </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">phi</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="o">=</span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">*</span><span class="n">i</span><span class="o">&lt;=</span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">fact</span><span class="p">.</span><span class="n">push_back</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">                </span><span class="n">n</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">        </span><span class="n">fact</span><span class="p">.</span><span class="n">push_back</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
 
-    for (int res=2; res&lt;=p; ++res) {
-        bool ok = true;
-        for (size_t i=0; i&lt;fact.size() &amp;&amp; ok; ++i)
-            ok &amp;= powmod (res, phi / fact[i], p) != 1;
-        if (ok)  return res;
-    }
-    return -1;
-}</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">res</span><span class="o">=</span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">res</span><span class="o">&lt;=</span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">res</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">bool</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">&lt;</span><span class="n">fact</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">ok</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span>
+<span class="w">            </span><span class="n">ok</span><span class="w"> </span><span class="o">&amp;=</span><span class="w"> </span><span class="n">powmod</span><span class="w"> </span><span class="p">(</span><span class="n">res</span><span class="p">,</span><span class="w"> </span><span class="n">phi</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fact</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ok</span><span class="p">)</span><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">res</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div><p class="subcategory">Article by CP-Algorithms contributors.
 <a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/primitive-root.md">Source at 00b7b3fa52cb</a> ·
 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
 </div>

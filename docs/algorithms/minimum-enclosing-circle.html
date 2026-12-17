@@ -39,329 +39,329 @@
 <div class="code-pair"><section class="code-panel" id="cpp">
 <div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/circles.hpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;algorithm&gt;
-#include &lt;cmath&gt;
-#include &lt;cstddef&gt;
-#include &lt;cstdint&gt;
-#include &lt;numeric&gt;
-#include &lt;optional&gt;
-#include &lt;random&gt;
-#include &lt;stdexcept&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cmath&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;numeric&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;optional&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;random&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-struct CirclePoint {
-    long double x;
-    long double y;
-};
+<span class="k">struct</span><span class="w"> </span><span class="nc">CirclePoint</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="p">};</span>
 
-struct Circle {
-    CirclePoint center;
-    long double radius;
-};
+<span class="k">struct</span><span class="w"> </span><span class="nc">Circle</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">center</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">radius</span><span class="p">;</span>
+<span class="p">};</span>
 
-namespace circle_detail {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">circle_detail</span><span class="w"> </span><span class="p">{</span>
 
-inline void check(CirclePoint point) {
-    if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
-        throw std::invalid_argument("circle geometry requires finite coordinates");
-    }
-}
+<span class="kr">inline</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">point</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">std</span><span class="o">::</span><span class="n">isfinite</span><span class="p">(</span><span class="n">point</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">std</span><span class="o">::</span><span class="n">isfinite</span><span class="p">(</span><span class="n">point</span><span class="p">.</span><span class="n">y</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"circle geometry requires finite coordinates"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
 
-inline void check(Circle circle, long double tolerance) {
-    check(circle.center);
-    if (!std::isfinite(circle.radius) || circle.radius &lt; 0
-            || !(tolerance &gt;= 0 &amp;&amp; tolerance &lt; 1)) {
-        throw std::invalid_argument("invalid radius or relative tolerance");
-    }
-}
+<span class="kr">inline</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">Circle</span><span class="w"> </span><span class="n">circle</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">tolerance</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="n">circle</span><span class="p">.</span><span class="n">center</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">std</span><span class="o">::</span><span class="n">isfinite</span><span class="p">(</span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">            </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="p">(</span><span class="n">tolerance</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">tolerance</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"invalid radius or relative tolerance"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
 
-inline long double distance(CirclePoint a, CirclePoint b) {
-    return std::hypot(a.x - b.x, a.y - b.y);
-}
+<span class="kr">inline</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">distance</span><span class="p">(</span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">hypot</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">y</span><span class="p">);</span>
+<span class="p">}</span>
 
-inline bool close(long double a, long double b, long double epsilon) {
-    return std::abs(a - b) &lt;= epsilon * std::max(a, b);
-}
+<span class="kr">inline</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">epsilon</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">epsilon</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+<span class="p">}</span>
 
-inline Circle diameter(CirclePoint a, CirclePoint b) {
-    CirclePoint center{std::midpoint(a.x, b.x), std::midpoint(a.y, b.y)};
-    return {center, std::max(distance(center, a), distance(center, b))};
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="nf">diameter</span><span class="p">(</span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">center</span><span class="p">{</span><span class="n">std</span><span class="o">::</span><span class="n">midpoint</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">midpoint</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">y</span><span class="p">)};</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="n">distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">))};</span>
+<span class="p">}</span>
 
-inline Circle circumcircle(CirclePoint a, CirclePoint b, CirclePoint c) {
-    long double ux = b.x - a.x, uy = b.y - a.y;
-    long double vx = c.x - a.x, vy = c.y - a.y;
-    long double scale = std::max({std::abs(ux), std::abs(uy), std::abs(vx), std::abs(vy)});
-    if (scale == 0) return {a, 0};
-    ux /= scale;
-    uy /= scale;
-    vx /= scale;
-    vy /= scale;
-    long double determinant = 2 * (ux * vy - uy * vx);
-    if (determinant == 0) {
-        Circle answer = diameter(a, b);
-        for (Circle candidate : {diameter(a, c), diameter(b, c)}) {
-            if (candidate.radius &gt; answer.radius) answer = candidate;
-        }
-        return answer;
-    }
-    long double u2 = ux * ux + uy * uy, v2 = vx * vx + vy * vy;
-    CirclePoint center{a.x + scale * ((vy * u2 - uy * v2) / determinant),
-                       a.y + scale * ((ux * v2 - vx * u2) / determinant)};
-    return {center, std::max({distance(center, a), distance(center, b), distance(center, c)})};
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="nf">circumcircle</span><span class="p">(</span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">vx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">vy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">({</span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">ux</span><span class="p">),</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">uy</span><span class="p">),</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">vx</span><span class="p">),</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">vy</span><span class="p">)});</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">scale</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+<span class="w">    </span><span class="n">ux</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span>
+<span class="w">    </span><span class="n">uy</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vx</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vy</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">determinant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">vy</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">vx</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">determinant</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Circle</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">diameter</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Circle</span><span class="w"> </span><span class="n">candidate</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="n">diameter</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="n">diameter</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">)})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">candidate</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">answer</span><span class="p">.</span><span class="n">radius</span><span class="p">)</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">candidate</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">answer</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">u2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">uy</span><span class="p">,</span><span class="w"> </span><span class="n">v2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">vx</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">vy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">vy</span><span class="p">;</span>
+<span class="w">    </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">center</span><span class="p">{</span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">((</span><span class="n">vy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">v2</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">determinant</span><span class="p">),</span>
+<span class="w">                       </span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">((</span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">v2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">vx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u2</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">determinant</span><span class="p">)};</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">({</span><span class="n">distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="n">distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="n">distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">)})};</span>
+<span class="p">}</span>
 
-inline bool contains(Circle circle, CirclePoint point, long double epsilon) {
-    long double gap = distance(circle.center, point);
-    return gap &lt;= circle.radius || close(gap, circle.radius, epsilon);
-}
+<span class="kr">inline</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="n">Circle</span><span class="w"> </span><span class="n">circle</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">point</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">epsilon</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">gap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">distance</span><span class="p">(</span><span class="n">circle</span><span class="p">.</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">point</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">gap</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">close</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="p">}</span>
 
-}  // namespace circle_detail
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace circle_detail</span>
 
-// Intersect with the infinite line through a and b.
-inline std::vector&lt;CirclePoint&gt; circle_line_intersection(
-        Circle circle, CirclePoint a, CirclePoint b, long double epsilon = 1e-12L) {
-    circle_detail::check(circle, epsilon);
-    circle_detail::check(a);
-    circle_detail::check(b);
-    long double length = circle_detail::distance(a, b);
-    if (length == 0 || !std::isfinite(length)) throw std::invalid_argument("invalid line");
-    long double ux = (b.x - a.x) / length, uy = (b.y - a.y) / length;
-    long double signed_gap = (circle.center.y - a.y) * ux - (circle.center.x - a.x) * uy;
-    long double gap = std::abs(signed_gap);
-    bool tangent = circle_detail::close(gap, circle.radius, epsilon);
-    if (gap &gt; circle.radius &amp;&amp; !tangent) return {};
-    CirclePoint foot{circle.center.x + signed_gap * uy, circle.center.y - signed_gap * ux};
-    if (tangent) return {foot};
-    long double ratio = gap / circle.radius;
-    long double half_chord = circle.radius * std::sqrt((1 - ratio) * (1 + ratio));
-    return {{foot.x - ux * half_chord, foot.y - uy * half_chord},
-            {foot.x + ux * half_chord, foot.y + uy * half_chord}};
-}
+<span class="c1">// Intersect with the infinite line through a and b.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CirclePoint</span><span class="o">&gt;</span><span class="w"> </span><span class="n">circle_line_intersection</span><span class="p">(</span>
+<span class="w">        </span><span class="n">Circle</span><span class="w"> </span><span class="n">circle</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">epsilon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e-12L</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">check</span><span class="p">(</span><span class="n">circle</span><span class="p">,</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="w">    </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">check</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="w">    </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">check</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">distance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">std</span><span class="o">::</span><span class="n">isfinite</span><span class="p">(</span><span class="n">length</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"invalid line"</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">length</span><span class="p">,</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">length</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">signed_gap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">circle</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">circle</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">uy</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">gap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">signed_gap</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">tangent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">close</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">gap</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">tangent</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">    </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">foot</span><span class="p">{</span><span class="n">circle</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">signed_gap</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">uy</span><span class="p">,</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">signed_gap</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ux</span><span class="p">};</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tangent</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">foot</span><span class="p">};</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">ratio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gap</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">half_chord</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">sqrt</span><span class="p">((</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ratio</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ratio</span><span class="p">));</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">{{</span><span class="n">foot</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">half_chord</span><span class="p">,</span><span class="w"> </span><span class="n">foot</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">half_chord</span><span class="p">},</span>
+<span class="w">            </span><span class="p">{</span><span class="n">foot</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">half_chord</span><span class="p">,</span><span class="w"> </span><span class="n">foot</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">half_chord</span><span class="p">}};</span>
+<span class="p">}</span>
 
-// nullopt denotes coincident positive-radius circles; an empty vector means disjoint.
-inline std::optional&lt;std::vector&lt;CirclePoint&gt;&gt; circle_circle_intersection(
-        Circle a, Circle b, long double epsilon = 1e-12L) {
-    circle_detail::check(a, epsilon);
-    circle_detail::check(b, epsilon);
-    long double distance = circle_detail::distance(a.center, b.center);
-    if (!std::isfinite(distance)) throw std::overflow_error("center distance overflow");
-    if (distance == 0) {
-        if (a.radius != b.radius) return std::vector&lt;CirclePoint&gt;{};
-        if (a.radius == 0) return std::vector{a.center};
-        return std::nullopt;
-    }
+<span class="c1">// nullopt denotes coincident positive-radius circles; an empty vector means disjoint.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CirclePoint</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">circle_circle_intersection</span><span class="p">(</span>
+<span class="w">        </span><span class="n">Circle</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">epsilon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e-12L</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">check</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="w">    </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">check</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">distance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">distance</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">center</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">std</span><span class="o">::</span><span class="n">isfinite</span><span class="p">(</span><span class="n">distance</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">overflow_error</span><span class="p">(</span><span class="s">"center distance overflow"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">distance</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">radius</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CirclePoint</span><span class="o">&gt;</span><span class="p">{};</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="p">{</span><span class="n">a</span><span class="p">.</span><span class="n">center</span><span class="p">};</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    long double scale = std::max({distance, a.radius, b.radius});
-    long double d = distance / scale, r = a.radius / scale, s = b.radius / scale;
-    long double outer = r + s, difference = (a.radius - b.radius) / scale;
-    long double inner = std::abs(difference);
-    bool outer_touch = circle_detail::close(d, outer, epsilon);
-    bool inner_touch = circle_detail::close(d, inner, epsilon);
-    if ((d &gt; outer &amp;&amp; !outer_touch) || (d &lt; inner &amp;&amp; !inner_touch)) {
-        return std::vector&lt;CirclePoint&gt;{};
-    }
-    if (a.radius == 0) return std::vector{a.center};
-    if (b.radius == 0) return std::vector{b.center};
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">({</span><span class="n">distance</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">radius</span><span class="p">});</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">distance</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">scale</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">scale</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">outer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">difference</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">radius</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">inner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">difference</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">outer_touch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">close</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">outer</span><span class="p">,</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">inner_touch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">close</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">inner</span><span class="p">,</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">d</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">outer</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">outer_touch</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">inner</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">inner_touch</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CirclePoint</span><span class="o">&gt;</span><span class="p">{};</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="p">{</span><span class="n">a</span><span class="p">.</span><span class="n">center</span><span class="p">};</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="p">{</span><span class="n">b</span><span class="p">.</span><span class="n">center</span><span class="p">};</span>
 
-    long double ux = (b.center.x - a.center.x) / distance;
-    long double uy = (b.center.y - a.center.y) / distance;
-    long double along = (d + difference * outer / d) / 2;
-    CirclePoint base{a.center.x + ux * (along * scale), a.center.y + uy * (along * scale)};
-    if (outer_touch || inner_touch) return std::vector{base};
-    long double height = scale * std::sqrt(std::max(0.0L, (r - along) * (r + along)));
-    return std::vector&lt;CirclePoint&gt;{{base.x - uy * height, base.y + ux * height},
-                                    {base.x + uy * height, base.y - ux * height}};
-}
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">distance</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">distance</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">along</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">difference</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">outer</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">    </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">base</span><span class="p">{</span><span class="n">a</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">along</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">scale</span><span class="p">),</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">center</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">along</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">scale</span><span class="p">)};</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">outer_touch</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">inner_touch</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="p">{</span><span class="n">base</span><span class="p">};</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">height</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">sqrt</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="mf">0.0L</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">along</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">along</span><span class="p">)));</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CirclePoint</span><span class="o">&gt;</span><span class="p">{{</span><span class="n">base</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">height</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">height</span><span class="p">},</span>
+<span class="w">                                    </span><span class="p">{</span><span class="n">base</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">uy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">height</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ux</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">height</span><span class="p">}};</span>
+<span class="p">}</span>
 
-inline std::optional&lt;Circle&gt; minimum_enclosing_circle(
-        std::vector&lt;CirclePoint&gt; points, std::uint64_t seed = 0,
-        long double epsilon = 1e-12L) {
-    circle_detail::check(Circle{{0, 0}, 0}, epsilon);
-    for (CirclePoint point : points) circle_detail::check(point);
-    if (points.empty()) return std::nullopt;
-    std::mt19937_64 generator(seed);
-    std::shuffle(points.begin(), points.end(), generator);
-    Circle best{points.front(), 0};
-    for (std::size_t i = 1; i &lt; points.size(); ++i) {
-        if (circle_detail::contains(best, points[i], epsilon)) continue;
-        best = {points[i], 0};
-        for (std::size_t j = 0; j &lt; i; ++j) {
-            if (circle_detail::contains(best, points[j], epsilon)) continue;
-            best = circle_detail::diameter(points[i], points[j]);
-            for (std::size_t k = 0; k &lt; j; ++k) {
-                if (!circle_detail::contains(best, points[k], epsilon)) {
-                    best = circle_detail::circumcircle(points[i], points[j], points[k]);
-                }
-            }
-        }
-    }
-    for (CirclePoint point : points) {
-        best.radius = std::max(best.radius, circle_detail::distance(best.center, point));
-    }
-    return best;
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w"> </span><span class="n">minimum_enclosing_circle</span><span class="p">(</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CirclePoint</span><span class="o">&gt;</span><span class="w"> </span><span class="n">points</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">epsilon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e-12L</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">check</span><span class="p">(</span><span class="n">Circle</span><span class="p">{{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">epsilon</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">point</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">points</span><span class="p">)</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">check</span><span class="p">(</span><span class="n">point</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">points</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">mt19937_64</span><span class="w"> </span><span class="nf">generator</span><span class="p">(</span><span class="n">seed</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">shuffle</span><span class="p">(</span><span class="n">points</span><span class="p">.</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">points</span><span class="p">.</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="n">generator</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Circle</span><span class="w"> </span><span class="n">best</span><span class="p">{</span><span class="n">points</span><span class="p">.</span><span class="n">front</span><span class="p">(),</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">points</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">circle_detail</span><span class="o">::</span><span class="n">contains</span><span class="p">(</span><span class="n">best</span><span class="p">,</span><span class="w"> </span><span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">epsilon</span><span class="p">))</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">        </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">circle_detail</span><span class="o">::</span><span class="n">contains</span><span class="p">(</span><span class="n">best</span><span class="p">,</span><span class="w"> </span><span class="n">points</span><span class="p">[</span><span class="n">j</span><span class="p">],</span><span class="w"> </span><span class="n">epsilon</span><span class="p">))</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">diameter</span><span class="p">(</span><span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">points</span><span class="p">[</span><span class="n">j</span><span class="p">]);</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">j</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">circle_detail</span><span class="o">::</span><span class="n">contains</span><span class="p">(</span><span class="n">best</span><span class="p">,</span><span class="w"> </span><span class="n">points</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">epsilon</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">circumcircle</span><span class="p">(</span><span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">points</span><span class="p">[</span><span class="n">j</span><span class="p">],</span><span class="w"> </span><span class="n">points</span><span class="p">[</span><span class="n">k</span><span class="p">]);</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">point</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">points</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">best</span><span class="p">.</span><span class="n">radius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">best</span><span class="p">.</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">distance</span><span class="p">(</span><span class="n">best</span><span class="p">.</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">point</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">best</span><span class="p">;</span>
+<span class="p">}</span>
 
-}  // namespace cp
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="python">
 <div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/circles.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Floating-point circle intersections and enclosing circles."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="sd">"""Floating-point circle intersections and enclosing circles."""</span>
 
-from collections.abc import Iterable
-from math import hypot, isfinite, sqrt
-from random import Random
-from typing import NamedTuple
-
-
-class CirclePoint(NamedTuple):
-    x: float
-    y: float
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">hypot</span><span class="p">,</span> <span class="n">isfinite</span><span class="p">,</span> <span class="n">sqrt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">random</span><span class="w"> </span><span class="kn">import</span> <span class="n">Random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
 
 
-class Circle(NamedTuple):
-    center: CirclePoint
-    radius: float
+<span class="k">class</span><span class="w"> </span><span class="nc">CirclePoint</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+    <span class="n">x</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">y</span><span class="p">:</span> <span class="nb">float</span>
 
 
-def _check_point(point: CirclePoint) -&gt; None:
-    if not isfinite(point.x) or not isfinite(point.y):
-        raise ValueError("circle geometry requires finite coordinates")
+<span class="k">class</span><span class="w"> </span><span class="nc">Circle</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+    <span class="n">center</span><span class="p">:</span> <span class="n">CirclePoint</span>
+    <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span>
 
 
-def _check_circle(circle: Circle, epsilon: float) -&gt; None:
-    _check_point(circle.center)
-    if not isfinite(circle.radius) or circle.radius &lt; 0 or not 0 &lt;= epsilon &lt; 1:
-        raise ValueError("invalid radius or relative tolerance")
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_point</span><span class="p">(</span><span class="n">point</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">isfinite</span><span class="p">(</span><span class="n">point</span><span class="o">.</span><span class="n">x</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">isfinite</span><span class="p">(</span><span class="n">point</span><span class="o">.</span><span class="n">y</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"circle geometry requires finite coordinates"</span><span class="p">)</span>
 
 
-def _distance(a: CirclePoint, b: CirclePoint) -&gt; float:
-    return hypot(a.x - b.x, a.y - b.y)
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_circle</span><span class="p">(</span><span class="n">circle</span><span class="p">:</span> <span class="n">Circle</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">_check_point</span><span class="p">(</span><span class="n">circle</span><span class="o">.</span><span class="n">center</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">isfinite</span><span class="p">(</span><span class="n">circle</span><span class="o">.</span><span class="n">radius</span><span class="p">)</span> <span class="ow">or</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">epsilon</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"invalid radius or relative tolerance"</span><span class="p">)</span>
 
 
-def _close(a: float, b: float, epsilon: float) -&gt; bool:
-    return abs(a - b) &lt;= epsilon * max(a, b)
+<span class="k">def</span><span class="w"> </span><span class="nf">_distance</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">hypot</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">b</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">b</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
 
 
-def circle_line_intersection(circle: Circle, a: CirclePoint, b: CirclePoint,
-                             epsilon: float = 1e-12) -&gt; list[CirclePoint]:
-    """Intersect the boundary with the infinite line through distinct a and b."""
-    _check_circle(circle, epsilon)
-    _check_point(a)
-    _check_point(b)
-    length = _distance(a, b)
-    if not 0 &lt; length &lt; float("inf"):
-        raise ValueError("invalid line")
-    ux, uy = (b.x - a.x) / length, (b.y - a.y) / length
-    cx, cy = circle.center
-    signed_gap = (cy - a.y) * ux - (cx - a.x) * uy
-    gap = abs(signed_gap)
-    tangent = _close(gap, circle.radius, epsilon)
-    if gap &gt; circle.radius and not tangent:
-        return []
-    foot = CirclePoint(cx + signed_gap * uy, cy - signed_gap * ux)
-    if tangent:
-        return [foot]
-    ratio = gap / circle.radius
-    half_chord = circle.radius * sqrt((1 - ratio) * (1 + ratio))
-    return [
-        CirclePoint(foot.x - ux * half_chord, foot.y - uy * half_chord),
-        CirclePoint(foot.x + ux * half_chord, foot.y + uy * half_chord),
-    ]
+<span class="k">def</span><span class="w"> </span><span class="nf">_close</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">abs</span><span class="p">(</span><span class="n">a</span> <span class="o">-</span> <span class="n">b</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">epsilon</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
 
 
-def circle_circle_intersection(a: Circle, b: Circle,
-                               epsilon: float = 1e-12) -&gt; list[CirclePoint] | None:
-    """Return intersection points, or None for coincident positive-radius circles."""
-    _check_circle(a, epsilon)
-    _check_circle(b, epsilon)
-    distance = _distance(a.center, b.center)
-    if not isfinite(distance):
-        raise OverflowError("center distance overflow")
-    if distance == 0:
-        if a.radius != b.radius:
-            return []
-        return [a.center] if a.radius == 0 else None
-
-    scale = max(distance, a.radius, b.radius)
-    d, r, s = distance / scale, a.radius / scale, b.radius / scale
-    outer, difference = r + s, (a.radius - b.radius) / scale
-    inner = abs(difference)
-    outer_touch, inner_touch = _close(d, outer, epsilon), _close(d, inner, epsilon)
-    if (d &gt; outer and not outer_touch) or (d &lt; inner and not inner_touch):
-        return []
-    if a.radius == 0:
-        return [a.center]
-    if b.radius == 0:
-        return [b.center]
-
-    ux = (b.center.x - a.center.x) / distance
-    uy = (b.center.y - a.center.y) / distance
-    along = (d + difference * outer / d) / 2
-    base = CirclePoint(a.center.x + ux * (along * scale), a.center.y + uy * (along * scale))
-    if outer_touch or inner_touch:
-        return [base]
-    height = scale * sqrt(max(0.0, (r - along) * (r + along)))
-    return [CirclePoint(base.x - uy * height, base.y + ux * height),
-            CirclePoint(base.x + uy * height, base.y - ux * height)]
+<span class="k">def</span><span class="w"> </span><span class="nf">circle_line_intersection</span><span class="p">(</span><span class="n">circle</span><span class="p">:</span> <span class="n">Circle</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">,</span>
+                             <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-12</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">CirclePoint</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Intersect the boundary with the infinite line through distinct a and b."""</span>
+    <span class="n">_check_circle</span><span class="p">(</span><span class="n">circle</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span>
+    <span class="n">_check_point</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+    <span class="n">_check_point</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">_distance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">length</span> <span class="o">&lt;</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"invalid line"</span><span class="p">)</span>
+    <span class="n">ux</span><span class="p">,</span> <span class="n">uy</span> <span class="o">=</span> <span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="n">length</span><span class="p">,</span> <span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">y</span><span class="p">)</span> <span class="o">/</span> <span class="n">length</span>
+    <span class="n">cx</span><span class="p">,</span> <span class="n">cy</span> <span class="o">=</span> <span class="n">circle</span><span class="o">.</span><span class="n">center</span>
+    <span class="n">signed_gap</span> <span class="o">=</span> <span class="p">(</span><span class="n">cy</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">y</span><span class="p">)</span> <span class="o">*</span> <span class="n">ux</span> <span class="o">-</span> <span class="p">(</span><span class="n">cx</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">x</span><span class="p">)</span> <span class="o">*</span> <span class="n">uy</span>
+    <span class="n">gap</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">signed_gap</span><span class="p">)</span>
+    <span class="n">tangent</span> <span class="o">=</span> <span class="n">_close</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">gap</span> <span class="o">&gt;</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">tangent</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">foot</span> <span class="o">=</span> <span class="n">CirclePoint</span><span class="p">(</span><span class="n">cx</span> <span class="o">+</span> <span class="n">signed_gap</span> <span class="o">*</span> <span class="n">uy</span><span class="p">,</span> <span class="n">cy</span> <span class="o">-</span> <span class="n">signed_gap</span> <span class="o">*</span> <span class="n">ux</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tangent</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">foot</span><span class="p">]</span>
+    <span class="n">ratio</span> <span class="o">=</span> <span class="n">gap</span> <span class="o">/</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span>
+    <span class="n">half_chord</span> <span class="o">=</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span> <span class="o">*</span> <span class="n">sqrt</span><span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ratio</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">ratio</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">CirclePoint</span><span class="p">(</span><span class="n">foot</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">ux</span> <span class="o">*</span> <span class="n">half_chord</span><span class="p">,</span> <span class="n">foot</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">uy</span> <span class="o">*</span> <span class="n">half_chord</span><span class="p">),</span>
+        <span class="n">CirclePoint</span><span class="p">(</span><span class="n">foot</span><span class="o">.</span><span class="n">x</span> <span class="o">+</span> <span class="n">ux</span> <span class="o">*</span> <span class="n">half_chord</span><span class="p">,</span> <span class="n">foot</span><span class="o">.</span><span class="n">y</span> <span class="o">+</span> <span class="n">uy</span> <span class="o">*</span> <span class="n">half_chord</span><span class="p">),</span>
+    <span class="p">]</span>
 
 
-def _diameter(a: CirclePoint, b: CirclePoint) -&gt; Circle:
-    center = CirclePoint(a.x + (b.x - a.x) / 2, a.y + (b.y - a.y) / 2)
-    return Circle(center, max(_distance(center, a), _distance(center, b)))
+<span class="k">def</span><span class="w"> </span><span class="nf">circle_circle_intersection</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">Circle</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">Circle</span><span class="p">,</span>
+                               <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-12</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">CirclePoint</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return intersection points, or None for coincident positive-radius circles."""</span>
+    <span class="n">_check_circle</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span>
+    <span class="n">_check_circle</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span>
+    <span class="n">distance</span> <span class="o">=</span> <span class="n">_distance</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">center</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">center</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">isfinite</span><span class="p">(</span><span class="n">distance</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">OverflowError</span><span class="p">(</span><span class="s2">"center distance overflow"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">distance</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">radius</span> <span class="o">!=</span> <span class="n">b</span><span class="o">.</span><span class="n">radius</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">center</span><span class="p">]</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">radius</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="n">scale</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">radius</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">radius</span><span class="p">)</span>
+    <span class="n">d</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">scale</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">radius</span> <span class="o">/</span> <span class="n">scale</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">radius</span> <span class="o">/</span> <span class="n">scale</span>
+    <span class="n">outer</span><span class="p">,</span> <span class="n">difference</span> <span class="o">=</span> <span class="n">r</span> <span class="o">+</span> <span class="n">s</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">radius</span> <span class="o">-</span> <span class="n">b</span><span class="o">.</span><span class="n">radius</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span>
+    <span class="n">inner</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">difference</span><span class="p">)</span>
+    <span class="n">outer_touch</span><span class="p">,</span> <span class="n">inner_touch</span> <span class="o">=</span> <span class="n">_close</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">outer</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">),</span> <span class="n">_close</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">inner</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">d</span> <span class="o">&gt;</span> <span class="n">outer</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">outer_touch</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">d</span> <span class="o">&lt;</span> <span class="n">inner</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">inner_touch</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">radius</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">center</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">b</span><span class="o">.</span><span class="n">radius</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">center</span><span class="p">]</span>
+
+    <span class="n">ux</span> <span class="o">=</span> <span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">center</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">center</span><span class="o">.</span><span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="n">distance</span>
+    <span class="n">uy</span> <span class="o">=</span> <span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">center</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">center</span><span class="o">.</span><span class="n">y</span><span class="p">)</span> <span class="o">/</span> <span class="n">distance</span>
+    <span class="n">along</span> <span class="o">=</span> <span class="p">(</span><span class="n">d</span> <span class="o">+</span> <span class="n">difference</span> <span class="o">*</span> <span class="n">outer</span> <span class="o">/</span> <span class="n">d</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="n">CirclePoint</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">center</span><span class="o">.</span><span class="n">x</span> <span class="o">+</span> <span class="n">ux</span> <span class="o">*</span> <span class="p">(</span><span class="n">along</span> <span class="o">*</span> <span class="n">scale</span><span class="p">),</span> <span class="n">a</span><span class="o">.</span><span class="n">center</span><span class="o">.</span><span class="n">y</span> <span class="o">+</span> <span class="n">uy</span> <span class="o">*</span> <span class="p">(</span><span class="n">along</span> <span class="o">*</span> <span class="n">scale</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">outer_touch</span> <span class="ow">or</span> <span class="n">inner_touch</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">base</span><span class="p">]</span>
+    <span class="n">height</span> <span class="o">=</span> <span class="n">scale</span> <span class="o">*</span> <span class="n">sqrt</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="p">(</span><span class="n">r</span> <span class="o">-</span> <span class="n">along</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">r</span> <span class="o">+</span> <span class="n">along</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">CirclePoint</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">uy</span> <span class="o">*</span> <span class="n">height</span><span class="p">,</span> <span class="n">base</span><span class="o">.</span><span class="n">y</span> <span class="o">+</span> <span class="n">ux</span> <span class="o">*</span> <span class="n">height</span><span class="p">),</span>
+            <span class="n">CirclePoint</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">x</span> <span class="o">+</span> <span class="n">uy</span> <span class="o">*</span> <span class="n">height</span><span class="p">,</span> <span class="n">base</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">ux</span> <span class="o">*</span> <span class="n">height</span><span class="p">)]</span>
 
 
-def _circumcircle(a: CirclePoint, b: CirclePoint, c: CirclePoint) -&gt; Circle:
-    ux, uy = b.x - a.x, b.y - a.y
-    vx, vy = c.x - a.x, c.y - a.y
-    scale = max(abs(ux), abs(uy), abs(vx), abs(vy))
-    if scale == 0:
-        return Circle(a, 0)
-    ux, uy, vx, vy = ux / scale, uy / scale, vx / scale, vy / scale
-    determinant = 2 * (ux * vy - uy * vx)
-    if determinant == 0:
-        return max((_diameter(a, b), _diameter(a, c), _diameter(b, c)),
-                   key=lambda circle: circle.radius)
-    u2, v2 = ux * ux + uy * uy, vx * vx + vy * vy
-    center = CirclePoint(a.x + scale * ((vy * u2 - uy * v2) / determinant),
-                         a.y + scale * ((ux * v2 - vx * u2) / determinant))
-    return Circle(center, max(_distance(center, point) for point in (a, b, c)))
+<span class="k">def</span><span class="w"> </span><span class="nf">_diameter</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Circle</span><span class="p">:</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="n">CirclePoint</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">x</span> <span class="o">+</span> <span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">y</span> <span class="o">+</span> <span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">y</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Circle</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">_distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">a</span><span class="p">),</span> <span class="n">_distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">b</span><span class="p">)))</span>
 
 
-def minimum_enclosing_circle(points: Iterable[CirclePoint], seed: int = 0,
-                             epsilon: float = 1e-12) -&gt; Circle | None:
-    """Return the randomized incremental enclosing circle, or None for empty input."""
-    if not 0 &lt;= epsilon &lt; 1:
-        raise ValueError("invalid relative tolerance")
-    order = list(points)
-    for point in order:
-        _check_point(point)
-    if not order:
-        return None
-    Random(seed).shuffle(order)
-    best = Circle(order[0], 0)
+<span class="k">def</span><span class="w"> </span><span class="nf">_circumcircle</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Circle</span><span class="p">:</span>
+    <span class="n">ux</span><span class="p">,</span> <span class="n">uy</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">y</span>
+    <span class="n">vx</span><span class="p">,</span> <span class="n">vy</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">y</span> <span class="o">-</span> <span class="n">a</span><span class="o">.</span><span class="n">y</span>
+    <span class="n">scale</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">ux</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">uy</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">vx</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">vy</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">scale</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Circle</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">ux</span><span class="p">,</span> <span class="n">uy</span><span class="p">,</span> <span class="n">vx</span><span class="p">,</span> <span class="n">vy</span> <span class="o">=</span> <span class="n">ux</span> <span class="o">/</span> <span class="n">scale</span><span class="p">,</span> <span class="n">uy</span> <span class="o">/</span> <span class="n">scale</span><span class="p">,</span> <span class="n">vx</span> <span class="o">/</span> <span class="n">scale</span><span class="p">,</span> <span class="n">vy</span> <span class="o">/</span> <span class="n">scale</span>
+    <span class="n">determinant</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">ux</span> <span class="o">*</span> <span class="n">vy</span> <span class="o">-</span> <span class="n">uy</span> <span class="o">*</span> <span class="n">vx</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">determinant</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">max</span><span class="p">((</span><span class="n">_diameter</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">),</span> <span class="n">_diameter</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">),</span> <span class="n">_diameter</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)),</span>
+                   <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">circle</span><span class="p">:</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span><span class="p">)</span>
+    <span class="n">u2</span><span class="p">,</span> <span class="n">v2</span> <span class="o">=</span> <span class="n">ux</span> <span class="o">*</span> <span class="n">ux</span> <span class="o">+</span> <span class="n">uy</span> <span class="o">*</span> <span class="n">uy</span><span class="p">,</span> <span class="n">vx</span> <span class="o">*</span> <span class="n">vx</span> <span class="o">+</span> <span class="n">vy</span> <span class="o">*</span> <span class="n">vy</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="n">CirclePoint</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">x</span> <span class="o">+</span> <span class="n">scale</span> <span class="o">*</span> <span class="p">((</span><span class="n">vy</span> <span class="o">*</span> <span class="n">u2</span> <span class="o">-</span> <span class="n">uy</span> <span class="o">*</span> <span class="n">v2</span><span class="p">)</span> <span class="o">/</span> <span class="n">determinant</span><span class="p">),</span>
+                         <span class="n">a</span><span class="o">.</span><span class="n">y</span> <span class="o">+</span> <span class="n">scale</span> <span class="o">*</span> <span class="p">((</span><span class="n">ux</span> <span class="o">*</span> <span class="n">v2</span> <span class="o">-</span> <span class="n">vx</span> <span class="o">*</span> <span class="n">u2</span><span class="p">)</span> <span class="o">/</span> <span class="n">determinant</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">Circle</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">_distance</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">point</span><span class="p">)</span> <span class="k">for</span> <span class="n">point</span> <span class="ow">in</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)))</span>
 
-    def contains(circle: Circle, point: CirclePoint) -&gt; bool:
-        distance = _distance(circle.center, point)
-        return distance &lt;= circle.radius or _close(distance, circle.radius, epsilon)
 
-    for i in range(1, len(order)):
-        if contains(best, order[i]):
-            continue
-        best = Circle(order[i], 0)
-        for j in range(i):
-            if contains(best, order[j]):
-                continue
-            best = _diameter(order[i], order[j])
-            for k in range(j):
-                if not contains(best, order[k]):
-                    best = _circumcircle(order[i], order[j], order[k])
-    radius = max(_distance(best.center, point) for point in order)
-    return Circle(best.center, max(best.radius, radius))
+<span class="k">def</span><span class="w"> </span><span class="nf">minimum_enclosing_circle</span><span class="p">(</span><span class="n">points</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">CirclePoint</span><span class="p">],</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                             <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-12</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Circle</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the randomized incremental enclosing circle, or None for empty input."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">epsilon</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"invalid relative tolerance"</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">point</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+        <span class="n">_check_point</span><span class="p">(</span><span class="n">point</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">order</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="n">Circle</span><span class="p">(</span><span class="n">order</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="n">circle</span><span class="p">:</span> <span class="n">Circle</span><span class="p">,</span> <span class="n">point</span><span class="p">:</span> <span class="n">CirclePoint</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">distance</span> <span class="o">=</span> <span class="n">_distance</span><span class="p">(</span><span class="n">circle</span><span class="o">.</span><span class="n">center</span><span class="p">,</span> <span class="n">point</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">distance</span> <span class="o">&lt;=</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span> <span class="ow">or</span> <span class="n">_close</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="n">circle</span><span class="o">.</span><span class="n">radius</span><span class="p">,</span> <span class="n">epsilon</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">order</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">contains</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">order</span><span class="p">[</span><span class="n">i</span><span class="p">]):</span>
+            <span class="k">continue</span>
+        <span class="n">best</span> <span class="o">=</span> <span class="n">Circle</span><span class="p">(</span><span class="n">order</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">contains</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">order</span><span class="p">[</span><span class="n">j</span><span class="p">]):</span>
+                <span class="k">continue</span>
+            <span class="n">best</span> <span class="o">=</span> <span class="n">_diameter</span><span class="p">(</span><span class="n">order</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">order</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">j</span><span class="p">):</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">contains</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">order</span><span class="p">[</span><span class="n">k</span><span class="p">]):</span>
+                    <span class="n">best</span> <span class="o">=</span> <span class="n">_circumcircle</span><span class="p">(</span><span class="n">order</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">order</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">order</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
+    <span class="n">radius</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">_distance</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">center</span><span class="p">,</span> <span class="n">point</span><span class="p">)</span> <span class="k">for</span> <span class="n">point</span> <span class="ow">in</span> <span class="n">order</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Circle</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">center</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">radius</span><span class="p">,</span> <span class="n">radius</span><span class="p">))</span>
 </code></pre></section></div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/enclosing-circle.html">Minimum Enclosing Circle</a></li></ul></section></main>

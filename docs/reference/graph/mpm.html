@@ -63,339 +63,340 @@ Since there are less than <span class="arithmatex">\(V\)</span> phases (see the 
 <div class="code-pair"><section class="code-panel" id="paired-graph-mpm-cpp">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/mpm.hpp">View source</a>
 <button type="button" data-copy="paired-graph-mpm-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-graph-mpm-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-graph-mpm-cpp-code"><span class="cp">#pragma once</span>
 
-#include "preflow.hpp"
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"preflow.hpp"</span>
 
-#include &lt;algorithm&gt;
-#include &lt;cstddef&gt;
-#include &lt;stdexcept&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
-// MPM phase by explicit potential recomputation. This simpler formulation
-// trades the optimized edge-deletion bookkeeping for a full scan per reference.
-inline long long mpm_flow(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges,
-                          int source, int sink) {
-    preflow_detail::ResidualNetwork residual(n, edges, source, sink);
-    long long total = 0;
-    while (true) {
-        std::vector&lt;int&gt; level(n, -1), order{source};
-        level[source] = 0;
-        for (std::size_t i = 0; i &lt; order.size(); ++i) {
-            const auto from = order[i];
-            for (const auto edge : residual.outgoing[from]) {
-                const auto&amp; arc = residual.arcs[edge];
-                if (arc.available &gt; 0 &amp;&amp; level[arc.to] == -1) {
-                    level[arc.to] = level[from] + 1;
-                    order.push_back(arc.to);
-                }
-            }
-        }
-        if (level[sink] == -1) return total;
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
+<span class="c1">// MPM phase by explicit potential recomputation. This simpler formulation</span>
+<span class="c1">// trades the optimized edge-deletion bookkeeping for a full scan per reference.</span>
+<span class="kr">inline</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">mpm_flow</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CapacityEdge</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span>
+<span class="w">                          </span><span class="kt">int</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">preflow_detail</span><span class="o">::</span><span class="n">ResidualNetwork</span><span class="w"> </span><span class="n">residual</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="n">sink</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nb">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">level</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">),</span><span class="w"> </span><span class="n">order</span><span class="p">{</span><span class="n">source</span><span class="p">};</span>
+<span class="w">        </span><span class="n">level</span><span class="p">[</span><span class="n">source</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">edge</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">from</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">arc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">];</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">arc</span><span class="p">.</span><span class="n">available</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">level</span><span class="p">[</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">from</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">order</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">level</span><span class="p">[</span><span class="n">sink</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">total</span><span class="p">;</span>
 
-        std::vector&lt;bool&gt; alive(n);
-        for (const auto vertex : order) {
-            alive[vertex] = level[vertex] &lt; level[sink] || vertex == sink;
-        }
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">alive</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">vertex</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">alive</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">sink</span><span class="p">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">vertex</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">sink</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
 
-        auto route = [&amp;](int reference, int endpoint, long long amount, bool forward) {
-            std::vector&lt;long long&gt; pending(n);
-            pending[reference] = amount;
-            auto propagate = [&amp;](int vertex) {
-                if (vertex == endpoint || pending[vertex] == 0) return;
-                for (const auto index : residual.outgoing[vertex]) {
-                    const auto neighbor = residual.arcs[index].to;
-                    if (!alive[neighbor] || level[neighbor] != level[vertex] + (forward ? 1 : -1)) {
-                        continue;
-                    }
-                    const auto edge = forward ? index : index ^ 1U;
-                    const auto sent = std::min(pending[vertex], residual.arcs[edge].available);
-                    residual.push(edge, sent);
-                    pending[vertex] -= sent;
-                    pending[neighbor] += sent;
-                    if (pending[vertex] == 0) break;
-                }
-                if (pending[vertex] != 0) throw std::logic_error("incomplete MPM propagation");
-            };
-            if (forward) {
-                for (const auto vertex : order) propagate(vertex);
-            } else {
-                for (auto it = order.rbegin(); it != order.rend(); ++it) propagate(*it);
-            }
-        };
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">route</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="kt">int</span><span class="w"> </span><span class="n">reference</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">endpoint</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">forward</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="w"> </span><span class="n">pending</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">            </span><span class="n">pending</span><span class="p">[</span><span class="n">reference</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">propagate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">endpoint</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">                </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">neighbor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">to</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">alive</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">forward</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">-1</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">edge</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">forward</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1U</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">sent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">],</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">].</span><span class="n">available</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">residual</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="n">edge</span><span class="p">,</span><span class="w"> </span><span class="n">sent</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">sent</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">pending</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">sent</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">logic_error</span><span class="p">(</span><span class="s">"incomplete MPM propagation"</span><span class="p">);</span>
+<span class="w">            </span><span class="p">};</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">forward</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">vertex</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="n">propagate</span><span class="p">(</span><span class="n">vertex</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="n">rbegin</span><span class="p">();</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="n">rend</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">it</span><span class="p">)</span><span class="w"> </span><span class="n">propagate</span><span class="p">(</span><span class="o">*</span><span class="n">it</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">};</span>
 
-        while (alive[source] &amp;&amp; alive[sink]) {
-            std::vector&lt;long long&gt; incoming(n), outgoing(n);
-            for (const auto from : order) {
-                if (!alive[from]) continue;
-                for (const auto edge : residual.outgoing[from]) {
-                    const auto&amp; arc = residual.arcs[edge];
-                    if (alive[arc.to] &amp;&amp; level[arc.to] == level[from] + 1) {
-                        outgoing[from] += arc.available;
-                        incoming[arc.to] += arc.available;
-                    }
-                }
-            }
-            incoming[source] = outgoing[sink] = residual.capacity_bound;
-            int reference = source;
-            auto minimum = std::min(incoming[source], outgoing[source]);
-            for (const auto vertex : order) {
-                const auto potential = std::min(incoming[vertex], outgoing[vertex]);
-                if (alive[vertex] &amp;&amp; potential &lt; minimum) {
-                    reference = vertex;
-                    minimum = potential;
-                }
-            }
-            if (minimum &gt; 0) {
-                route(reference, source, minimum, false);
-                route(reference, sink, minimum, true);
-                total += minimum;
-            }
-            alive[reference] = false;
-        }
-    }
-}
-}  // namespace cp
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">alive</span><span class="p">[</span><span class="n">source</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">alive</span><span class="p">[</span><span class="n">sink</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="w"> </span><span class="n">incoming</span><span class="p">(</span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="n">outgoing</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">alive</span><span class="p">[</span><span class="n">from</span><span class="p">])</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">edge</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">from</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">arc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">];</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">alive</span><span class="p">[</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">from</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">outgoing</span><span class="p">[</span><span class="n">from</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">arc</span><span class="p">.</span><span class="n">available</span><span class="p">;</span>
+<span class="w">                        </span><span class="n">incoming</span><span class="p">[</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">arc</span><span class="p">.</span><span class="n">available</span><span class="p">;</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">incoming</span><span class="p">[</span><span class="n">source</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outgoing</span><span class="p">[</span><span class="n">sink</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">capacity_bound</span><span class="p">;</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">reference</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">source</span><span class="p">;</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">minimum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">incoming</span><span class="p">[</span><span class="n">source</span><span class="p">],</span><span class="w"> </span><span class="n">outgoing</span><span class="p">[</span><span class="n">source</span><span class="p">]);</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">vertex</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">potential</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">incoming</span><span class="p">[</span><span class="n">vertex</span><span class="p">],</span><span class="w"> </span><span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">]);</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">alive</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">potential</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">minimum</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">reference</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vertex</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">minimum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">potential</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">minimum</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">route</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="n">minimum</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="w">                </span><span class="n">route</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span><span class="w"> </span><span class="n">sink</span><span class="p">,</span><span class="w"> </span><span class="n">minimum</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
+<span class="w">                </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">minimum</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">alive</span><span class="p">[</span><span class="n">reference</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-graph-mpm-python">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/mpm.py">View source</a>
 <button type="button" data-copy="paired-graph-mpm-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-graph-mpm-python-code">"""MPM blocking flow with explicit layered potential recomputation."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-graph-mpm-python-code"><span class="sd">"""MPM blocking flow with explicit layered potential recomputation."""</span>
 
-from collections.abc import Sequence
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 
-from .preflow import CapacityEdge, _ResidualNetwork
+<span class="kn">from</span><span class="w"> </span><span class="nn">.preflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">CapacityEdge</span><span class="p">,</span> <span class="n">_ResidualNetwork</span>
 
 
-def mpm_flow(n: int, edges: Sequence[CapacityEdge], source: int, sink: int) -&gt; int:
-    residual = _ResidualNetwork(n, edges, source, sink)
-    total = 0
-    while True:
-        level, order = [-1] * n, [source]
-        level[source] = 0
-        for vertex in order:
-            for edge in residual.outgoing[vertex]:
-                neighbor = residual.to[edge]
-                if residual.available[edge] and level[neighbor] == -1:
-                    level[neighbor] = level[vertex] + 1
-                    order.append(neighbor)
-        if level[sink] == -1:
-            return total
-        alive = [0 &lt;= depth &lt; level[sink] or v == sink for v, depth in enumerate(level)]
+<span class="k">def</span><span class="w"> </span><span class="nf">mpm_flow</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">edges</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CapacityEdge</span><span class="p">],</span> <span class="n">source</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sink</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="n">residual</span> <span class="o">=</span> <span class="n">_ResidualNetwork</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">sink</span><span class="p">)</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">level</span><span class="p">,</span> <span class="n">order</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="n">source</span><span class="p">]</span>
+        <span class="n">level</span><span class="p">[</span><span class="n">source</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">residual</span><span class="o">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+                <span class="n">neighbor</span> <span class="o">=</span> <span class="n">residual</span><span class="o">.</span><span class="n">to</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span> <span class="ow">and</span> <span class="n">level</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+                    <span class="n">level</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">=</span> <span class="n">level</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+                    <span class="n">order</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">neighbor</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">level</span><span class="p">[</span><span class="n">sink</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">total</span>
+        <span class="n">alive</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">depth</span> <span class="o">&lt;</span> <span class="n">level</span><span class="p">[</span><span class="n">sink</span><span class="p">]</span> <span class="ow">or</span> <span class="n">v</span> <span class="o">==</span> <span class="n">sink</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">depth</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">level</span><span class="p">)]</span>
 
-        def route(reference: int, endpoint: int, amount: int, forward: bool) -&gt; None:
-            pending = [0] * n
-            pending[reference] = amount
-            step = 1 if forward else -1
-            for vertex in order if forward else reversed(order):
-                if vertex == endpoint or not pending[vertex]:
-                    continue
-                for index in residual.outgoing[vertex]:
-                    neighbor = residual.to[index]
-                    if not alive[neighbor] or level[neighbor] != level[vertex] + step:
-                        continue
-                    edge = index if forward else index ^ 1
-                    sent = min(pending[vertex], residual.available[edge])
-                    residual.push(edge, sent)
-                    pending[vertex] -= sent
-                    pending[neighbor] += sent
-                    if not pending[vertex]:
-                        break
-                if pending[vertex]:
-                    raise RuntimeError("incomplete MPM propagation")
+        <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">reference</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">endpoint</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">amount</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">forward</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">pending</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span>
+            <span class="n">pending</span><span class="p">[</span><span class="n">reference</span><span class="p">]</span> <span class="o">=</span> <span class="n">amount</span>
+            <span class="n">step</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">forward</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+            <span class="k">for</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="n">order</span> <span class="k">if</span> <span class="n">forward</span> <span class="k">else</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">order</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">vertex</span> <span class="o">==</span> <span class="n">endpoint</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+                    <span class="k">continue</span>
+                <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">residual</span><span class="o">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+                    <span class="n">neighbor</span> <span class="o">=</span> <span class="n">residual</span><span class="o">.</span><span class="n">to</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">alive</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="ow">or</span> <span class="n">level</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">!=</span> <span class="n">level</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">+</span> <span class="n">step</span><span class="p">:</span>
+                        <span class="k">continue</span>
+                    <span class="n">edge</span> <span class="o">=</span> <span class="n">index</span> <span class="k">if</span> <span class="n">forward</span> <span class="k">else</span> <span class="n">index</span> <span class="o">^</span> <span class="mi">1</span>
+                    <span class="n">sent</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">],</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">])</span>
+                    <span class="n">residual</span><span class="o">.</span><span class="n">push</span><span class="p">(</span><span class="n">edge</span><span class="p">,</span> <span class="n">sent</span><span class="p">)</span>
+                    <span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">-=</span> <span class="n">sent</span>
+                    <span class="n">pending</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sent</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+                        <span class="k">break</span>
+                <span class="k">if</span> <span class="n">pending</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"incomplete MPM propagation"</span><span class="p">)</span>
 
-        while alive[source] and alive[sink]:
-            incoming, outgoing = [0] * n, [0] * n
-            for vertex in order:
-                if not alive[vertex]:
-                    continue
-                for edge in residual.outgoing[vertex]:
-                    neighbor = residual.to[edge]
-                    if alive[neighbor] and level[neighbor] == level[vertex] + 1:
-                        outgoing[vertex] += residual.available[edge]
-                        incoming[neighbor] += residual.available[edge]
-            incoming[source] = outgoing[sink] = residual.capacity_bound
-            reference = min((vertex for vertex in order if alive[vertex]),
-                            key=lambda vertex: min(incoming[vertex], outgoing[vertex]))
-            potential = min(incoming[reference], outgoing[reference])
-            if potential:
-                route(reference, source, potential, False)
-                route(reference, sink, potential, True)
-                total += potential
-            alive[reference] = False
+        <span class="k">while</span> <span class="n">alive</span><span class="p">[</span><span class="n">source</span><span class="p">]</span> <span class="ow">and</span> <span class="n">alive</span><span class="p">[</span><span class="n">sink</span><span class="p">]:</span>
+            <span class="n">incoming</span><span class="p">,</span> <span class="n">outgoing</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span>
+            <span class="k">for</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">alive</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+                    <span class="k">continue</span>
+                <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">residual</span><span class="o">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+                    <span class="n">neighbor</span> <span class="o">=</span> <span class="n">residual</span><span class="o">.</span><span class="n">to</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="n">alive</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="ow">and</span> <span class="n">level</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">==</span> <span class="n">level</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
+                        <span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">+=</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span>
+                        <span class="n">incoming</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">+=</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span>
+            <span class="n">incoming</span><span class="p">[</span><span class="n">source</span><span class="p">]</span> <span class="o">=</span> <span class="n">outgoing</span><span class="p">[</span><span class="n">sink</span><span class="p">]</span> <span class="o">=</span> <span class="n">residual</span><span class="o">.</span><span class="n">capacity_bound</span>
+            <span class="n">reference</span> <span class="o">=</span> <span class="nb">min</span><span class="p">((</span><span class="n">vertex</span> <span class="k">for</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="n">order</span> <span class="k">if</span> <span class="n">alive</span><span class="p">[</span><span class="n">vertex</span><span class="p">]),</span>
+                            <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">vertex</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="n">incoming</span><span class="p">[</span><span class="n">vertex</span><span class="p">],</span> <span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">]))</span>
+            <span class="n">potential</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">incoming</span><span class="p">[</span><span class="n">reference</span><span class="p">],</span> <span class="n">outgoing</span><span class="p">[</span><span class="n">reference</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">potential</span><span class="p">:</span>
+                <span class="n">route</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">potential</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+                <span class="n">route</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">sink</span><span class="p">,</span> <span class="n">potential</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+                <span class="n">total</span> <span class="o">+=</span> <span class="n">potential</span>
+            <span class="n">alive</span><span class="p">[</span><span class="n">reference</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
 </code></pre></section></div>
 </section><p role="status" id="copy-status"></p></section><h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
-<pre class="highlight"><code class="language-cpp">struct MPM{
-    struct FlowEdge{
-        int v, u;
-        long long cap, flow;
-        FlowEdge(){}
-        FlowEdge(int _v, int _u, long long _cap, long long _flow)
-            : v(_v), u(_u), cap(_cap), flow(_flow){}
-        FlowEdge(int _v, int _u, long long _cap)
-            : v(_v), u(_u), cap(_cap), flow(0ll){}
-    };
-    const long long flow_inf = 1e18;
-    vector&lt;FlowEdge&gt; edges;
-    vector&lt;char&gt; alive;
-    vector&lt;long long&gt; pin, pout;
-    vector&lt;list&lt;int&gt; &gt; in, out;
-    vector&lt;vector&lt;int&gt; &gt; adj;
-    vector&lt;long long&gt; ex;
-    int n, m = 0;
-    int s, t;
-    vector&lt;int&gt; level;
-    vector&lt;int&gt; q;
-    int qh, qt;
-    void resize(int _n){
-        n = _n;
-        ex.resize(n);
-        q.resize(n);
-        pin.resize(n);
-        pout.resize(n);
-        adj.resize(n);
-        level.resize(n);
-        in.resize(n);
-        out.resize(n);
-    }
-    MPM(){}
-    MPM(int _n, int _s, int _t){resize(_n); s = _s; t = _t;}
-    void add_edge(int v, int u, long long cap){
-        edges.push_back(FlowEdge(v, u, cap));
-        edges.push_back(FlowEdge(u, v, 0));
-        adj[v].push_back(m);
-        adj[u].push_back(m + 1);
-        m += 2;
-    }
-    bool bfs(){
-        while(qh &lt; qt){
-            int v = q[qh++];
-            for(int id : adj[v]){
-                if(edges[id].cap - edges[id].flow &lt; 1)continue;
-                if(level[edges[id].u] != -1)continue;
-                level[edges[id].u] = level[v] + 1;
-                q[qt++] = edges[id].u;
-            }
-        }
-        return level[t] != -1;
-    }
-    long long pot(int v){
-        return min(pin[v], pout[v]);
-    }
-    void remove_node(int v){
-        for(int i : in[v]){
-            int u = edges[i].v;
-            auto it = find(out[u].begin(), out[u].end(), i);
-            out[u].erase(it);
-            pout[u] -= edges[i].cap - edges[i].flow;
-        }
-        for(int i : out[v]){
-            int u = edges[i].u;
-            auto it = find(in[u].begin(), in[u].end(), i);
-            in[u].erase(it);
-            pin[u] -= edges[i].cap - edges[i].flow;
-        }
-    }
-    void push(int from, int to, long long f, bool forw){
-        qh = qt = 0;
-        ex.assign(n, 0);
-        ex[from] = f;
-        q[qt++] = from;
-        while(qh &lt; qt){
-            int v = q[qh++];
-            if(v == to)
-                break;
-            long long must = ex[v];
-            auto it = forw ? out[v].begin() : in[v].begin();
-            while(true){
-                int u = forw ? edges[*it].u : edges[*it].v;
-                long long pushed = min(must, edges[*it].cap - edges[*it].flow);
-                if(pushed == 0)break;
-                if(forw){
-                    pout[v] -= pushed;
-                    pin[u] -= pushed;
-                }
-                else{
-                    pin[v] -= pushed;
-                    pout[u] -= pushed;
-                }
-                if(ex[u] == 0)
-                    q[qt++] = u;
-                ex[u] += pushed;
-                edges[*it].flow += pushed;
-                edges[(*it)^1].flow -= pushed;
-                must -= pushed;
-                if(edges[*it].cap - edges[*it].flow == 0){
-                    auto jt = it;
-                    ++jt;
-                    if(forw){
-                        in[u].erase(find(in[u].begin(), in[u].end(), *it));
-                        out[v].erase(it);
-                    }
-                    else{
-                        out[u].erase(find(out[u].begin(), out[u].end(), *it));
-                        in[v].erase(it);
-                    }
-                    it = jt;
-                }
-                else break;
-                if(!must)break;
-            }
-        }
-    }
-    long long flow(){
-        long long ans = 0;
-        while(true){
-            pin.assign(n, 0);
-            pout.assign(n, 0);
-            level.assign(n, -1);
-            alive.assign(n, true);
-            level[s] = 0;
-            qh = 0; qt = 1;
-            q[0] = s;
-            if(!bfs())
-                break;
-            for(int i = 0; i &lt; n; i++){
-                out[i].clear();
-                in[i].clear();
-            }
-            for(int i = 0; i &lt; m; i++){
-                if(edges[i].cap - edges[i].flow == 0)
-                    continue;
-                int v = edges[i].v, u = edges[i].u;
-                if(level[v] + 1 == level[u] &amp;&amp; (level[u] &lt; level[t] || u == t)){
-                    in[u].push_back(i);
-                    out[v].push_back(i);
-                    pin[u] += edges[i].cap - edges[i].flow;
-                    pout[v] += edges[i].cap - edges[i].flow;
-                }
-            }
-            pin[s] = pout[t] = flow_inf;
-            while(true){
-                int v = -1;
-                for(int i = 0; i &lt; n; i++){
-                    if(!alive[i])continue;
-                    if(v == -1 || pot(i) &lt; pot(v))
-                        v = i;
-                }
-                if(v == -1)
-                    break;
-                if(pot(v) == 0){
-                    alive[v] = false;
-                    remove_node(v);
-                    continue;
-                }
-                long long f = pot(v);
-                ans += f;
-                push(v, s, f, false);
-                push(v, t, f, true);
-                alive[v] = false;
-                remove_node(v);
-            }
-        }
-        return ans;
-    }
-};</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">MPM</span><span class="p">{</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">FlowEdge</span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cap</span><span class="p">,</span><span class="w"> </span><span class="n">flow</span><span class="p">;</span>
+<span class="w">        </span><span class="n">FlowEdge</span><span class="p">(){}</span>
+<span class="w">        </span><span class="n">FlowEdge</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">_v</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">_u</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">_cap</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">_flow</span><span class="p">)</span>
+<span class="w">            </span><span class="o">:</span><span class="w"> </span><span class="n">v</span><span class="p">(</span><span class="n">_v</span><span class="p">),</span><span class="w"> </span><span class="n">u</span><span class="p">(</span><span class="n">_u</span><span class="p">),</span><span class="w"> </span><span class="n">cap</span><span class="p">(</span><span class="n">_cap</span><span class="p">),</span><span class="w"> </span><span class="n">flow</span><span class="p">(</span><span class="n">_flow</span><span class="p">){}</span>
+<span class="w">        </span><span class="n">FlowEdge</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">_v</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">_u</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">_cap</span><span class="p">)</span>
+<span class="w">            </span><span class="o">:</span><span class="w"> </span><span class="n">v</span><span class="p">(</span><span class="n">_v</span><span class="p">),</span><span class="w"> </span><span class="n">u</span><span class="p">(</span><span class="n">_u</span><span class="p">),</span><span class="w"> </span><span class="n">cap</span><span class="p">(</span><span class="n">_cap</span><span class="p">),</span><span class="w"> </span><span class="n">flow</span><span class="p">(</span><span class="mf">0l</span><span class="n">l</span><span class="p">){}</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">flow_inf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e18</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="n">FlowEdge</span><span class="o">&gt;</span><span class="w"> </span><span class="n">edges</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">char</span><span class="o">&gt;</span><span class="w"> </span><span class="n">alive</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="w"> </span><span class="n">pin</span><span class="p">,</span><span class="w"> </span><span class="n">pout</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="n">list</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">adj</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ex</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">level</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">q</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">qh</span><span class="p">,</span><span class="w"> </span><span class="n">qt</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">resize</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">_n</span><span class="p">){</span>
+<span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_n</span><span class="p">;</span>
+<span class="w">        </span><span class="n">ex</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="n">q</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="n">pin</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="n">pout</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="n">adj</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="n">level</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="n">in</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="n">out</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">MPM</span><span class="p">(){}</span>
+<span class="w">    </span><span class="n">MPM</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">_n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">_s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">_t</span><span class="p">){</span><span class="n">resize</span><span class="p">(</span><span class="n">_n</span><span class="p">);</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_s</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_t</span><span class="p">;}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">add_edge</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cap</span><span class="p">){</span>
+<span class="w">        </span><span class="n">edges</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">FlowEdge</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">cap</span><span class="p">));</span>
+<span class="w">        </span><span class="n">edges</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">FlowEdge</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">));</span>
+<span class="w">        </span><span class="n">adj</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">m</span><span class="p">);</span>
+<span class="w">        </span><span class="n">adj</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">m</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">bfs</span><span class="p">(){</span>
+<span class="w">        </span><span class="k">while</span><span class="p">(</span><span class="n">qh</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">qt</span><span class="p">){</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="n">qh</span><span class="o">++</span><span class="p">];</span>
+<span class="w">            </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">adj</span><span class="p">[</span><span class="n">v</span><span class="p">]){</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">edges</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">flow</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">level</span><span class="p">[</span><span class="n">edges</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="n">level</span><span class="p">[</span><span class="n">edges</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">                </span><span class="n">q</span><span class="p">[</span><span class="n">qt</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">u</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">t</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">pot</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">){</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">min</span><span class="p">(</span><span class="n">pin</span><span class="p">[</span><span class="n">v</span><span class="p">],</span><span class="w"> </span><span class="n">pout</span><span class="p">[</span><span class="n">v</span><span class="p">]);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">remove_node</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">){</span>
+<span class="w">        </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">in</span><span class="p">[</span><span class="n">v</span><span class="p">]){</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">v</span><span class="p">;</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+<span class="w">            </span><span class="n">out</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">erase</span><span class="p">(</span><span class="n">it</span><span class="p">);</span>
+<span class="w">            </span><span class="n">pout</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">flow</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">v</span><span class="p">]){</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">u</span><span class="p">;</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find</span><span class="p">(</span><span class="n">in</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">in</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+<span class="w">            </span><span class="n">in</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">erase</span><span class="p">(</span><span class="n">it</span><span class="p">);</span>
+<span class="w">            </span><span class="n">pin</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">flow</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">push</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">to</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">forw</span><span class="p">){</span>
+<span class="w">        </span><span class="n">qh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">qt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="n">ex</span><span class="p">.</span><span class="n">assign</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">        </span><span class="n">ex</span><span class="p">[</span><span class="n">from</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">;</span>
+<span class="w">        </span><span class="n">q</span><span class="p">[</span><span class="n">qt</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">from</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="p">(</span><span class="n">qh</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">qt</span><span class="p">){</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="n">qh</span><span class="o">++</span><span class="p">];</span>
+<span class="w">            </span><span class="k">if</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">to</span><span class="p">)</span>
+<span class="w">                </span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">must</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ex</span><span class="p">[</span><span class="n">v</span><span class="p">];</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">forw</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">begin</span><span class="p">()</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">in</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">begin</span><span class="p">();</span>
+<span class="w">            </span><span class="k">while</span><span class="p">(</span><span class="nb">true</span><span class="p">){</span>
+<span class="w">                </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">forw</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="o">*</span><span class="n">it</span><span class="p">].</span><span class="n">u</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="o">*</span><span class="n">it</span><span class="p">].</span><span class="n">v</span><span class="p">;</span>
+<span class="w">                </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">pushed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">min</span><span class="p">(</span><span class="n">must</span><span class="p">,</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="o">*</span><span class="n">it</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="o">*</span><span class="n">it</span><span class="p">].</span><span class="n">flow</span><span class="p">);</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">pushed</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="k">break</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">forw</span><span class="p">){</span>
+<span class="w">                    </span><span class="n">pout</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">pin</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">else</span><span class="p">{</span>
+<span class="w">                    </span><span class="n">pin</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">pout</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">ex</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">q</span><span class="p">[</span><span class="n">qt</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">;</span>
+<span class="w">                </span><span class="n">ex</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                </span><span class="n">edges</span><span class="p">[</span><span class="o">*</span><span class="n">it</span><span class="p">].</span><span class="n">flow</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                </span><span class="n">edges</span><span class="p">[(</span><span class="o">*</span><span class="n">it</span><span class="p">)</span><span class="o">^</span><span class="mi">1</span><span class="p">].</span><span class="n">flow</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                </span><span class="n">must</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">pushed</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">edges</span><span class="p">[</span><span class="o">*</span><span class="n">it</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="o">*</span><span class="n">it</span><span class="p">].</span><span class="n">flow</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">){</span>
+<span class="w">                    </span><span class="k">auto</span><span class="w"> </span><span class="n">jt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">it</span><span class="p">;</span>
+<span class="w">                    </span><span class="o">++</span><span class="n">jt</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">if</span><span class="p">(</span><span class="n">forw</span><span class="p">){</span>
+<span class="w">                        </span><span class="n">in</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">erase</span><span class="p">(</span><span class="n">find</span><span class="p">(</span><span class="n">in</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">in</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">));</span>
+<span class="w">                        </span><span class="n">out</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">erase</span><span class="p">(</span><span class="n">it</span><span class="p">);</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                    </span><span class="k">else</span><span class="p">{</span>
+<span class="w">                        </span><span class="n">out</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">erase</span><span class="p">(</span><span class="n">find</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">));</span>
+<span class="w">                        </span><span class="n">in</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">erase</span><span class="p">(</span><span class="n">it</span><span class="p">);</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jt</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">else</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="o">!</span><span class="n">must</span><span class="p">)</span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">flow</span><span class="p">(){</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">ans</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="p">(</span><span class="nb">true</span><span class="p">){</span>
+<span class="w">            </span><span class="n">pin</span><span class="p">.</span><span class="n">assign</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">            </span><span class="n">pout</span><span class="p">.</span><span class="n">assign</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">            </span><span class="n">level</span><span class="p">.</span><span class="n">assign</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+<span class="w">            </span><span class="n">alive</span><span class="p">.</span><span class="n">assign</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
+<span class="w">            </span><span class="n">level</span><span class="p">[</span><span class="n">s</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">            </span><span class="n">qh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">qt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">            </span><span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="p">(</span><span class="o">!</span><span class="n">bfs</span><span class="p">())</span>
+<span class="w">                </span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">){</span>
+<span class="w">                </span><span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">clear</span><span class="p">();</span>
+<span class="w">                </span><span class="n">in</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">clear</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">m</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">){</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">flow</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">                    </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">u</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">level</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">level</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">level</span><span class="p">[</span><span class="n">t</span><span class="p">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">t</span><span class="p">)){</span>
+<span class="w">                    </span><span class="n">in</span><span class="p">[</span><span class="n">u</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">out</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">pin</span><span class="p">[</span><span class="n">u</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">flow</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">pout</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">cap</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">edges</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">flow</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">pin</span><span class="p">[</span><span class="n">s</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pout</span><span class="p">[</span><span class="n">t</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flow_inf</span><span class="p">;</span>
+<span class="w">            </span><span class="k">while</span><span class="p">(</span><span class="nb">true</span><span class="p">){</span>
+<span class="w">                </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">                </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">){</span>
+<span class="w">                    </span><span class="k">if</span><span class="p">(</span><span class="o">!</span><span class="n">alive</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">if</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">pot</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">pot</span><span class="p">(</span><span class="n">v</span><span class="p">))</span>
+<span class="w">                        </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span>
+<span class="w">                    </span><span class="k">break</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="p">(</span><span class="n">pot</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">){</span>
+<span class="w">                    </span><span class="n">alive</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">remove_node</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pot</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+<span class="w">                </span><span class="n">ans</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">f</span><span class="p">;</span>
+<span class="w">                </span><span class="n">push</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="w">                </span><span class="n">push</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
+<span class="w">                </span><span class="n">alive</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">                </span><span class="n">remove_node</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ans</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+</code></pre></div><p class="subcategory">Article by CP-Algorithms contributors.
 <a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/mpm.md">Source at 00b7b3fa52cb</a> ·
 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
 </div>

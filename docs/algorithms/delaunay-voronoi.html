@@ -39,163 +39,163 @@
 <div class="code-pair"><section class="code-panel" id="cpp">
 <div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/geometry/delaunay.hpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#pragma once</span>
 
-#include "circles.hpp"
-#include "points.hpp"
-#include &lt;algorithm&gt;
-#include &lt;array&gt;
-#include &lt;cstddef&gt;
-#include &lt;map&gt;
-#include &lt;stdexcept&gt;
-#include &lt;utility&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"circles.hpp"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"points.hpp"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;map&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;utility&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-using DelaunayFace = std::array&lt;std::size_t, 3&gt;;
+<span class="k">using</span><span class="w"> </span><span class="n">DelaunayFace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">array</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="o">&gt;</span><span class="p">;</span>
 
-inline std::vector&lt;DelaunayFace&gt; delaunay_empty_circles(const std::vector&lt;Point&gt;&amp; sites) {
-    for (auto p : sites) {
-        if (p.x &lt; -5000 || p.x &gt; 5000 || p.y &lt; -5000 || p.y &gt; 5000) {
-            throw std::invalid_argument("Delaunay coordinate exceeds 5000");
-        }
-    }
-    auto ordered = sites;
-    std::ranges::sort(ordered);
-    if (std::ranges::adjacent_find(ordered) != ordered.end()) throw std::invalid_argument("duplicate sites");
-    const auto incircle = [](Point a, Point b, Point c, Point d) {
-        auto u = a - d, v = b - d, w = c - d;
-        return dot(u, u) * cross(v, w) + dot(v, v) * cross(w, u) + dot(w, w) * cross(u, v);
-    };
-    std::vector&lt;DelaunayFace&gt; faces;
-    for (std::size_t a = 0; a &lt; sites.size(); ++a)
-        for (std::size_t b = a + 1; b &lt; sites.size(); ++b)
-            for (std::size_t c = b + 1; c &lt; sites.size(); ++c) {
-                auto winding = turn(sites[a], sites[b], sites[c]);
-                if (winding == 0) continue;
-                auto j = winding &gt; 0 ? b : c;
-                auto k = winding &gt; 0 ? c : b;
-                bool interior = false, tied = false;
-                for (std::size_t d = 0; d &lt; sites.size(); ++d) {
-                    if (d == a || d == j || d == k) continue;
-                    auto sign = incircle(sites[a], sites[j], sites[k], sites[d]);
-                    if (sign &gt; 0) {
-                        interior = true;
-                        break;
-                    }
-                    tied |= sign == 0;
-                }
-                if (interior) continue;
-                if (tied) throw std::invalid_argument("four sites lie on an empty circumcircle");
-                faces.push_back({a, j, k});
-            }
-    return faces;
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">DelaunayFace</span><span class="o">&gt;</span><span class="w"> </span><span class="n">delaunay_empty_circles</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Point</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">sites</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">sites</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">-5000</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">5000</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">-5000</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">5000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"Delaunay coordinate exceeds 5000"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">ordered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sites</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">sort</span><span class="p">(</span><span class="n">ordered</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">adjacent_find</span><span class="p">(</span><span class="n">ordered</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">ordered</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"duplicate sites"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">incircle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[](</span><span class="n">Point</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">d</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">dot</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">cross</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dot</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">cross</span><span class="p">(</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dot</span><span class="p">(</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">cross</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">DelaunayFace</span><span class="o">&gt;</span><span class="w"> </span><span class="n">faces</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sites</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">a</span><span class="p">)</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sites</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">b</span><span class="p">)</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sites</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">auto</span><span class="w"> </span><span class="n">winding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">turn</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">a</span><span class="p">],</span><span class="w"> </span><span class="n">sites</span><span class="p">[</span><span class="n">b</span><span class="p">],</span><span class="w"> </span><span class="n">sites</span><span class="p">[</span><span class="n">c</span><span class="p">]);</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">winding</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="k">auto</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">winding</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+<span class="w">                </span><span class="k">auto</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">winding</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="w">                </span><span class="kt">bool</span><span class="w"> </span><span class="n">interior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">tied</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">                </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sites</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">auto</span><span class="w"> </span><span class="n">sign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">incircle</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">a</span><span class="p">],</span><span class="w"> </span><span class="n">sites</span><span class="p">[</span><span class="n">j</span><span class="p">],</span><span class="w"> </span><span class="n">sites</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">sites</span><span class="p">[</span><span class="n">d</span><span class="p">]);</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sign</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">interior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">                        </span><span class="k">break</span><span class="p">;</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">tied</span><span class="w"> </span><span class="o">|=</span><span class="w"> </span><span class="n">sign</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">interior</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tied</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"four sites lie on an empty circumcircle"</span><span class="p">);</span>
+<span class="w">                </span><span class="n">faces</span><span class="p">.</span><span class="n">push_back</span><span class="p">({</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">});</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">faces</span><span class="p">;</span>
+<span class="p">}</span>
 
-struct VoronoiRay { CirclePoint origin, direction; };
-struct VoronoiDual {
-    std::vector&lt;std::pair&lt;CirclePoint, CirclePoint&gt;&gt; segments;
-    std::vector&lt;VoronoiRay&gt; rays;
-};
+<span class="k">struct</span><span class="w"> </span><span class="nc">VoronoiRay</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">origin</span><span class="p">,</span><span class="w"> </span><span class="n">direction</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">VoronoiDual</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="n">CirclePoint</span><span class="p">,</span><span class="w"> </span><span class="n">CirclePoint</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">segments</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">VoronoiRay</span><span class="o">&gt;</span><span class="w"> </span><span class="n">rays</span><span class="p">;</span>
+<span class="p">};</span>
 
-inline VoronoiDual voronoi_dual(const std::vector&lt;Point&gt;&amp; sites) {
-    auto faces = delaunay_empty_circles(sites);
-    if (faces.empty()) throw std::invalid_argument("dual requires at least three noncollinear sites");
-    struct Incident { Point edge; CirclePoint center; };
-    std::map&lt;std::pair&lt;std::size_t, std::size_t&gt;, Incident&gt; seen;
-    VoronoiDual result;
-    auto real = [](Point p) { return CirclePoint{static_cast&lt;long double&gt;(p.x), static_cast&lt;long double&gt;(p.y)}; };
-    for (auto [a, b, c] : faces) {
-        auto center = circle_detail::circumcircle(real(sites[a]), real(sites[b]), real(sites[c])).center;
-        for (auto [u, v] : {std::pair{a, b}, {b, c}, {c, a}}) {
-            auto key = std::pair{std::min(u, v), std::max(u, v)};
-            auto [it, first] = seen.try_emplace(key, Incident{sites[v] - sites[u], center});
-            if (first) continue;
-            result.segments.emplace_back(it-&gt;second.center, center);
-            seen.erase(it);
-        }
-    }
-    for (const auto&amp; entry : seen) {
-        auto [edge, center] = entry.second;
-        result.rays.push_back({center, real(Point{edge.y, -edge.x})});
-    }
-    return result;
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">VoronoiDual</span><span class="w"> </span><span class="nf">voronoi_dual</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Point</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">sites</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">faces</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">delaunay_empty_circles</span><span class="p">(</span><span class="n">sites</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">faces</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"dual requires at least three noncollinear sites"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">Incident</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="n">edge</span><span class="p">;</span><span class="w"> </span><span class="n">CirclePoint</span><span class="w"> </span><span class="n">center</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">map</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">Incident</span><span class="o">&gt;</span><span class="w"> </span><span class="n">seen</span><span class="p">;</span>
+<span class="w">    </span><span class="n">VoronoiDual</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">real</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[](</span><span class="n">Point</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">CirclePoint</span><span class="p">{</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">y</span><span class="p">)};</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">faces</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">center</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">circle_detail</span><span class="o">::</span><span class="n">circumcircle</span><span class="p">(</span><span class="n">real</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">a</span><span class="p">]),</span><span class="w"> </span><span class="n">real</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">b</span><span class="p">]),</span><span class="w"> </span><span class="n">real</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">c</span><span class="p">])).</span><span class="n">center</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="p">{</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">}})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="p">{</span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">),</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">)};</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">it</span><span class="p">,</span><span class="w"> </span><span class="n">first</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seen</span><span class="p">.</span><span class="n">try_emplace</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">Incident</span><span class="p">{</span><span class="n">sites</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sites</span><span class="p">[</span><span class="n">u</span><span class="p">],</span><span class="w"> </span><span class="n">center</span><span class="p">});</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="n">result</span><span class="p">.</span><span class="n">segments</span><span class="p">.</span><span class="n">emplace_back</span><span class="p">(</span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">.</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">center</span><span class="p">);</span>
+<span class="w">            </span><span class="n">seen</span><span class="p">.</span><span class="n">erase</span><span class="p">(</span><span class="n">it</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">seen</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">edge</span><span class="p">,</span><span class="w"> </span><span class="n">center</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">entry</span><span class="p">.</span><span class="n">second</span><span class="p">;</span>
+<span class="w">        </span><span class="n">result</span><span class="p">.</span><span class="n">rays</span><span class="p">.</span><span class="n">push_back</span><span class="p">({</span><span class="n">center</span><span class="p">,</span><span class="w"> </span><span class="n">real</span><span class="p">(</span><span class="n">Point</span><span class="p">{</span><span class="n">edge</span><span class="p">.</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">edge</span><span class="p">.</span><span class="n">x</span><span class="p">})});</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="p">}</span>
 
-}  // namespace cp
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="python">
 <div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/geometry_algorithms/delaunay.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Exact empty-circle enumeration for small integer point sets."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="sd">"""Exact empty-circle enumeration for small integer point sets."""</span>
 
-from collections.abc import Sequence
-from itertools import combinations
-from typing import NamedTuple
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">combinations</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
 
-from .circles import CirclePoint, _circumcircle
-from .points import Point, cross, difference, dot, turn
-
-
-def delaunay_empty_circles(sites: Sequence[Point]) -&gt; list[tuple[int, int, int]]:
-    if any(max(abs(p.x), abs(p.y)) &gt; 5000 for p in sites):
-        raise ValueError("Delaunay coordinate exceeds 5000")
-    if len(set(sites)) != len(sites):
-        raise ValueError("duplicate sites")
-
-    def incircle(a: Point, b: Point, c: Point, d: Point) -&gt; int:
-        u, v, w = difference(a, d), difference(b, d), difference(c, d)
-        return dot(u, u) * cross(v, w) + dot(v, v) * cross(w, u) + dot(w, w) * cross(u, v)
-
-    faces = []
-    for a, b, c in combinations(range(len(sites)), 3):
-        winding = turn(sites[a], sites[b], sites[c])
-        if winding == 0:
-            continue
-        if winding &lt; 0:
-            b, c = c, b
-        tied = False
-        for d, site in enumerate(sites):
-            if d in (a, b, c):
-                continue
-            sign = incircle(sites[a], sites[b], sites[c], site)
-            if sign &gt; 0:
-                break
-            tied |= sign == 0
-        else:
-            if tied:
-                raise ValueError("four sites lie on an empty circumcircle")
-            faces.append((a, b, c))
-    return faces
+<span class="kn">from</span><span class="w"> </span><span class="nn">.circles</span><span class="w"> </span><span class="kn">import</span> <span class="n">CirclePoint</span><span class="p">,</span> <span class="n">_circumcircle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.points</span><span class="w"> </span><span class="kn">import</span> <span class="n">Point</span><span class="p">,</span> <span class="n">cross</span><span class="p">,</span> <span class="n">difference</span><span class="p">,</span> <span class="n">dot</span><span class="p">,</span> <span class="n">turn</span>
 
 
-class VoronoiRay(NamedTuple):
-    origin: CirclePoint
-    direction: CirclePoint
+<span class="k">def</span><span class="w"> </span><span class="nf">delaunay_empty_circles</span><span class="p">(</span><span class="n">sites</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Point</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">5000</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sites</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Delaunay coordinate exceeds 5000"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">sites</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sites</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"duplicate sites"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">incircle</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">Point</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">Point</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="n">Point</span><span class="p">,</span> <span class="n">d</span><span class="p">:</span> <span class="n">Point</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">difference</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">d</span><span class="p">),</span> <span class="n">difference</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">d</span><span class="p">),</span> <span class="n">difference</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">dot</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">u</span><span class="p">)</span> <span class="o">*</span> <span class="n">cross</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span> <span class="o">+</span> <span class="n">dot</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="o">*</span> <span class="n">cross</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">u</span><span class="p">)</span> <span class="o">+</span> <span class="n">dot</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span> <span class="o">*</span> <span class="n">cross</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+
+    <span class="n">faces</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">sites</span><span class="p">)),</span> <span class="mi">3</span><span class="p">):</span>
+        <span class="n">winding</span> <span class="o">=</span> <span class="n">turn</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">sites</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">sites</span><span class="p">[</span><span class="n">c</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">winding</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">winding</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="n">c</span><span class="p">,</span> <span class="n">b</span>
+        <span class="n">tied</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">site</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sites</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">sign</span> <span class="o">=</span> <span class="n">incircle</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">sites</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">sites</span><span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="n">site</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">sign</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">tied</span> <span class="o">|=</span> <span class="n">sign</span> <span class="o">==</span> <span class="mi">0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">tied</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"four sites lie on an empty circumcircle"</span><span class="p">)</span>
+            <span class="n">faces</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">faces</span>
 
 
-class VoronoiDual(NamedTuple):
-    segments: list[tuple[CirclePoint, CirclePoint]]
-    rays: list[VoronoiRay]
+<span class="k">class</span><span class="w"> </span><span class="nc">VoronoiRay</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+    <span class="n">origin</span><span class="p">:</span> <span class="n">CirclePoint</span>
+    <span class="n">direction</span><span class="p">:</span> <span class="n">CirclePoint</span>
 
 
-def voronoi_dual(sites: Sequence[Point]) -&gt; VoronoiDual:
-    faces = delaunay_empty_circles(sites)
-    if not faces:
-        raise ValueError("dual requires at least three noncollinear sites")
-    pending = {}
-    segments = []
-    for a, b, c in faces:
-        center = _circumcircle(*(CirclePoint(*sites[i]) for i in (a, b, c))).center
-        for u, v in ((a, b), (b, c), (c, a)):
-            key = min(u, v), max(u, v)
-            if key in pending:
-                _, other = pending.pop(key)
-                segments.append((other, center))
-            else:
-                pending[key] = difference(sites[v], sites[u]), center
-    rays = [VoronoiRay(center, CirclePoint(edge.y, -edge.x)) for edge, center in pending.values()]
-    return VoronoiDual(segments, rays)
+<span class="k">class</span><span class="w"> </span><span class="nc">VoronoiDual</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+    <span class="n">segments</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">CirclePoint</span><span class="p">,</span> <span class="n">CirclePoint</span><span class="p">]]</span>
+    <span class="n">rays</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">VoronoiRay</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">voronoi_dual</span><span class="p">(</span><span class="n">sites</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Point</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">VoronoiDual</span><span class="p">:</span>
+    <span class="n">faces</span> <span class="o">=</span> <span class="n">delaunay_empty_circles</span><span class="p">(</span><span class="n">sites</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">faces</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"dual requires at least three noncollinear sites"</span><span class="p">)</span>
+    <span class="n">pending</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">segments</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">faces</span><span class="p">:</span>
+        <span class="n">center</span> <span class="o">=</span> <span class="n">_circumcircle</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">CirclePoint</span><span class="p">(</span><span class="o">*</span><span class="n">sites</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)))</span><span class="o">.</span><span class="n">center</span>
+        <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">),</span> <span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">),</span> <span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">a</span><span class="p">)):</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">pending</span><span class="p">:</span>
+                <span class="n">_</span><span class="p">,</span> <span class="n">other</span> <span class="o">=</span> <span class="n">pending</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+                <span class="n">segments</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">other</span><span class="p">,</span> <span class="n">center</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">pending</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">difference</span><span class="p">(</span><span class="n">sites</span><span class="p">[</span><span class="n">v</span><span class="p">],</span> <span class="n">sites</span><span class="p">[</span><span class="n">u</span><span class="p">]),</span> <span class="n">center</span>
+    <span class="n">rays</span> <span class="o">=</span> <span class="p">[</span><span class="n">VoronoiRay</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">CirclePoint</span><span class="p">(</span><span class="n">edge</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="o">-</span><span class="n">edge</span><span class="o">.</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">edge</span><span class="p">,</span> <span class="n">center</span> <span class="ow">in</span> <span class="n">pending</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+    <span class="k">return</span> <span class="n">VoronoiDual</span><span class="p">(</span><span class="n">segments</span><span class="p">,</span> <span class="n">rays</span><span class="p">)</span>
 </code></pre></section></div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/geometry/delaunay.html">Delaunay triangulation and Voronoi diagram</a></li></ul></section></main>

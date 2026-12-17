@@ -297,51 +297,55 @@ Therefore this cycle cannot be executed more than <span class="arithmatex">\(n\)
 <p>First we describe a data structure that will store all information about a specific transition (<span class="arithmatex">\(len\)</span>, <span class="arithmatex">\(link\)</span> and the list of transitions).
 If necessary you can add a terminal flag here, as well as other information.
 We will store the list of transitions in the form of a <span class="arithmatex">\(map\)</span>, which allows us to achieve total <span class="arithmatex">\(O(n)\)</span> memory and <span class="arithmatex">\(O(n \log k)\)</span> time for processing the entire string.</p>
-<pre class="highlight"><code class="language-cpp">struct state {
-    int len, link;
-    map&lt;char, int&gt; next;
-};</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">state</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">link</span><span class="p">;</span>
+<span class="w">    </span><span class="n">map</span><span class="o">&lt;</span><span class="kt">char</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
 <p>The suffix automaton itself will be stored in an array of these structures <span class="arithmatex">\(state\)</span>.
 We store the current size <span class="arithmatex">\(sz\)</span> and also the variable <span class="arithmatex">\(last\)</span>, the state corresponding to the entire string at the moment.</p>
-<pre class="highlight"><code class="language-cpp">const int MAXLEN = 100000;
-state st[MAXLEN * 2];
-int sz, last;</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">MAXLEN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100000</span><span class="p">;</span>
+<span class="n">state</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">MAXLEN</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">];</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">sz</span><span class="p">,</span><span class="w"> </span><span class="n">last</span><span class="p">;</span>
+</code></pre></div>
 <p>We give a function that initializes a suffix automaton (creating a suffix automaton with a single state).</p>
-<pre class="highlight"><code class="language-cpp">void sa_init() {
-    st[0].len = 0;
-    st[0].link = -1;
-    sz++;
-    last = 0;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">sa_init</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">st</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="n">st</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">sz</span><span class="o">++</span><span class="p">;</span>
+<span class="w">    </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>And finally we give the implementation of the main function - which adds the next character to the end of the current line, rebuilding the machine accordingly.</p>
-<pre class="highlight"><code class="language-cpp">void sa_extend(char c) {
-    int cur = sz++;
-    st[cur].len = st[last].len + 1;
-    int p = last;
-    while (p != -1 &amp;&amp; !st[p].next.count(c)) {
-        st[p].next[c] = cur;
-        p = st[p].link;
-    }
-    if (p == -1) {
-        st[cur].link = 0;
-    } else {
-        int q = st[p].next[c];
-        if (st[p].len + 1 == st[q].len) {
-            st[cur].link = q;
-        } else {
-            int clone = sz++;
-            st[clone].len = st[p].len + 1;
-            st[clone].next = st[q].next;
-            st[clone].link = st[q].link;
-            while (p != -1 &amp;&amp; st[p].next[c] == q) {
-                st[p].next[c] = clone;
-                p = st[p].link;
-            }
-            st[q].link = st[cur].link = clone;
-        }
-    }
-    last = cur;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">sa_extend</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cur</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sz</span><span class="o">++</span><span class="p">;</span>
+<span class="w">    </span><span class="n">st</span><span class="p">[</span><span class="n">cur</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">last</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">last</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">-1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">next</span><span class="p">.</span><span class="n">count</span><span class="p">(</span><span class="n">c</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="w">        </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">link</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">st</span><span class="p">[</span><span class="n">cur</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">c</span><span class="p">];</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">q</span><span class="p">].</span><span class="n">len</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">st</span><span class="p">[</span><span class="n">cur</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">clone</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sz</span><span class="o">++</span><span class="p">;</span>
+<span class="w">            </span><span class="n">st</span><span class="p">[</span><span class="n">clone</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">            </span><span class="n">st</span><span class="p">[</span><span class="n">clone</span><span class="p">].</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">q</span><span class="p">].</span><span class="n">next</span><span class="p">;</span>
+<span class="w">            </span><span class="n">st</span><span class="p">[</span><span class="n">clone</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">q</span><span class="p">].</span><span class="n">link</span><span class="p">;</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">-1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">q</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clone</span><span class="p">;</span>
+<span class="w">                </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="n">link</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">st</span><span class="p">[</span><span class="n">q</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">cur</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clone</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>As mentioned above, if you sacrifice memory (<span class="arithmatex">\(O(n k)\)</span>, where <span class="arithmatex">\(k\)</span> is the size of the alphabet), then you can achieve the build time of the machine in <span class="arithmatex">\(O(n)\)</span>, even for any alphabet size <span class="arithmatex">\(k\)</span>.
 But for this you will have to store an array of size <span class="arithmatex">\(k\)</span> in each state (for quickly jumping to the transition of the letter), and additional a list of all transitions (to quickly iterate over the transitions them).</p>
 <h2 id="additional-properties">Additional properties<a class="headerlink" href="#additional-properties" title="Permanent link">&para;</a></h2>
@@ -403,13 +407,14 @@ Then we have the recursion:</p>
 <p>Alternatively, we can take advantage of the fact that each state <span class="arithmatex">\(v\)</span> matches to substrings of length <span class="arithmatex">\([minlen(v),len(v)]\)</span>.
 Therefore, given <span class="arithmatex">\(minlen(v) = 1 + len(link(v))\)</span>, we have total distinct substrings at state <span class="arithmatex">\(v\)</span> being <span class="arithmatex">\(len(v) - minlen(v) + 1 = len(v) - (1 + len(link(v))) + 1 = len(v) - len(link(v))\)</span>.</p>
 <p>This is demonstrated succinctly below:</p>
-<pre class="highlight"><code class="language-cpp">long long get_diff_strings(){
-    long long tot = 0;
-    for(int i = 1; i &lt; sz; i++) {
-        tot += st[i].len - st[st[i].link].len;
-    }
-    return tot;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">get_diff_strings</span><span class="p">(){</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">tot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sz</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">tot</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">st</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">link</span><span class="p">].</span><span class="n">len</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">tot</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>While this is also <span class="arithmatex">\(O(length(S))\)</span>, it requires no extra space and no recursive calls, consequently running faster in practice.</p>
 <h3 id="total-length-of-all-different-substrings">Total length of all different substrings<a class="headerlink" href="#total-length-of-all-different-substrings" title="Permanent link">&para;</a></h3>
 <p>Given a string <span class="arithmatex">\(S\)</span>.
@@ -423,18 +428,19 @@ The value <span class="arithmatex">\(ans[v]\)</span> can be computed using the r
 <p>Again this task can be computed in <span class="arithmatex">\(O(length(S))\)</span> time.</p>
 <p>Alternatively, we can, again, take advantage of the fact that each state <span class="arithmatex">\(v\)</span> matches to substrings of length <span class="arithmatex">\([minlen(v),len(v)]\)</span>.
 Since <span class="arithmatex">\(minlen(v) = 1 + len(link(v))\)</span> and the arithmetic series formula <span class="arithmatex">\(S_n = n \cdot \frac{a_1+a_n}{2}\)</span> (where <span class="arithmatex">\(S_n\)</span> denotes the sum of <span class="arithmatex">\(n\)</span> terms, <span class="arithmatex">\(a_1\)</span> representing the first term, and <span class="arithmatex">\(a_n\)</span> representing the last), we can compute the length of substrings at a state in constant time.  We then sum up these totals for each state <span class="arithmatex">\(v \neq t_0\)</span> in the automaton. This is shown by the code below:</p>
-<pre class="highlight"><code class="language-cpp">long long get_tot_len_diff_substings() {
-    long long tot = 0;
-    for(int i = 1; i &lt; sz; i++) {
-        long long shortest = st[st[i].link].len + 1;
-        long long longest = st[i].len;
+<div class="highlight"><pre><span></span><code><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">get_tot_len_diff_substings</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">tot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sz</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">shortest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">st</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">link</span><span class="p">].</span><span class="n">len</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">longest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">len</span><span class="p">;</span>
 
-        long long num_strings = longest - shortest + 1;
-        long long cur = num_strings * (longest + shortest) / 2;
-        tot += cur;
-    }
-    return tot;
-}</code></pre>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">num_strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">longest</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">shortest</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cur</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">num_strings</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">longest</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">shortest</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">        </span><span class="n">tot</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">tot</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>This approach runs in  <span class="arithmatex">\(O(length(S))\)</span> time, but experimentally runs 20x faster than the memoized dynamic programming version on randomized strings. It requires no extra space and no recursion.</p>
 <h3 id="lexicographically-k-th-substring">Lexicographically <span class="arithmatex">\(k\)</span>-th substring<a class="headerlink" href="#lexicographically-k-th-substring" title="Permanent link">&para;</a></h3>
 <p>Given a string <span class="arithmatex">\(S\)</span>.
@@ -511,25 +517,26 @@ However, this doesn't ruin the complexity, since each state can only have at mos
 In fact a state, that a cloned state can reach, is also reachable from the original state.
 Thus if we remember the flag <code>is_cloned</code> for each state, we can simply ignore the cloned states and only output <span class="arithmatex">\(firstpos\)</span> for all other states.</p>
 <p>Here are some implementation sketches:</p>
-<pre class="highlight"><code class="language-cpp">struct state {
-    ...
-    bool is_clone;
-    int first_pos;
-    vector&lt;int&gt; inv_link;
-};
+<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">state</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">is_clone</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">first_pos</span><span class="p">;</span>
+<span class="w">    </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">inv_link</span><span class="p">;</span>
+<span class="p">};</span>
 
-// after constructing the automaton
-for (int v = 1; v &lt; sz; v++) {
-    st[st[v].link].inv_link.push_back(v);
-}
+<span class="c1">// after constructing the automaton</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sz</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">st</span><span class="p">[</span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">link</span><span class="p">].</span><span class="n">inv_link</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+<span class="p">}</span>
 
-// output all positions of occurrences
-void output_all_occurrences(int v, int P_length) {
-    if (!st[v].is_clone)
-        cout &lt;&lt; st[v].first_pos - P_length + 1 &lt;&lt; endl;
-    for (int u : st[v].inv_link)
-        output_all_occurrences(u, P_length);
-}</code></pre>
+<span class="c1">// output all positions of occurrences</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">output_all_occurrences</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">P_length</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">is_clone</span><span class="p">)</span>
+<span class="w">        </span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">first_pos</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">P_length</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">endl</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">inv_link</span><span class="p">)</span>
+<span class="w">        </span><span class="n">output_all_occurrences</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">P_length</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
 <h3 id="shortest-non-appearing-string">Shortest non-appearing string<a class="headerlink" href="#shortest-non-appearing-string" title="Permanent link">&para;</a></h3>
 <p>Given a string <span class="arithmatex">\(S\)</span> and a certain alphabet.
 We have to find a string of the smallest length, that doesn't appear in <span class="arithmatex">\(S\)</span>.</p>
@@ -560,28 +567,29 @@ These two variables will describe the current matching part: its length and the 
 <p>The answer to the task will be the maximum of all the values <span class="arithmatex">\(l\)</span>.</p>
 <p>The complexity of this part is <span class="arithmatex">\(O(length(T))\)</span>, since in one move we can either increase <span class="arithmatex">\(l\)</span> by one, or make several passes through the suffix links, each one ends up reducing the value <span class="arithmatex">\(l\)</span>.</p>
 <p>Implementation:</p>
-<pre class="highlight"><code class="language-cpp">string lcs (string S, string T) {
-    sa_init();
-    for (int i = 0; i &lt; S.size(); i++)
-        sa_extend(S[i]);
+<div class="highlight"><pre><span></span><code><span class="n">string</span><span class="w"> </span><span class="nf">lcs</span><span class="w"> </span><span class="p">(</span><span class="n">string</span><span class="w"> </span><span class="n">S</span><span class="p">,</span><span class="w"> </span><span class="n">string</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">sa_init</span><span class="p">();</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">S</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">        </span><span class="n">sa_extend</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
 
-    int v = 0, l = 0, best = 0, bestpos = 0;
-    for (int i = 0; i &lt; T.size(); i++) {
-        while (v &amp;&amp; !st[v].next.count(T[i])) {
-            v = st[v].link ;
-            l = st[v].len;
-        }
-        if (st[v].next.count(T[i])) {
-            v = st [v].next[T[i]];
-            l++;
-        }
-        if (l &gt; best) {
-            best = l;
-            bestpos = i;
-        }
-    }
-    return T.substr(bestpos - best + 1, best);
-} </code></pre>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">bestpos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">T</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">next</span><span class="p">.</span><span class="n">count</span><span class="p">(</span><span class="n">T</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="p">;</span>
+<span class="w">            </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">len</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">st</span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">next</span><span class="p">.</span><span class="n">count</span><span class="p">(</span><span class="n">T</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">st</span><span class="w"> </span><span class="p">[</span><span class="n">v</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">T</span><span class="p">[</span><span class="n">i</span><span class="p">]];</span>
+<span class="w">            </span><span class="n">l</span><span class="o">++</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">l</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="p">;</span>
+<span class="w">            </span><span class="n">bestpos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">T</span><span class="p">.</span><span class="n">substr</span><span class="p">(</span><span class="n">bestpos</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">best</span><span class="p">);</span>
+<span class="p">}</span><span class="w"> </span>
+</code></pre></div>
 <h3 id="largest-common-substring-of-multiple-strings">Largest common substring of multiple strings<a class="headerlink" href="#largest-common-substring-of-multiple-strings" title="Permanent link">&para;</a></h3>
 <p>There are <span class="arithmatex">\(k\)</span> strings <span class="arithmatex">\(S_i\)</span> given.
 We have to find the longest common substring, i.e. such a string <span class="arithmatex">\(X\)</span> that appears as substring in each string <span class="arithmatex">\(S_i\)</span>.</p>
@@ -600,161 +608,161 @@ After that, the answer to the problem will be the string <span class="arithmatex
 <div class="code-pair"><section class="code-panel" id="paired-suffix_automaton-cpp">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/suffix_automaton.hpp">View source</a>
 <button type="button" data-copy="paired-suffix_automaton-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-suffix_automaton-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-suffix_automaton-cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;array&gt;
-#include &lt;cstddef&gt;
-#include &lt;cstdint&gt;
-#include &lt;limits&gt;
-#include &lt;stdexcept&gt;
-#include &lt;string_view&gt;
-#include &lt;utility&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string_view&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;utility&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-class SuffixAutomaton {
-    static constexpr auto absent_ = std::numeric_limits&lt;std::size_t&gt;::max();
+<span class="k">class</span><span class="w"> </span><span class="nc">SuffixAutomaton</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">absent_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">numeric_limits</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;::</span><span class="n">max</span><span class="p">();</span>
 
-    struct State {
-        State() { next.fill(absent_); }
-        std::array&lt;std::size_t, 26&gt; next;
-        std::size_t length = 0, link = absent_;
-    };
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">State</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">State</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">next</span><span class="p">.</span><span class="n">fill</span><span class="p">(</span><span class="n">absent_</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">array</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="p">,</span><span class="w"> </span><span class="mi">26</span><span class="o">&gt;</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">absent_</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
 
-public:
-    explicit SuffixAutomaton(std::string_view text) {
-        for (char c : text) add(letter(c));
-    }
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="n">SuffixAutomaton</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="n">add</span><span class="p">(</span><span class="n">letter</span><span class="p">(</span><span class="n">c</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
 
-    bool contains(std::string_view word) const {
-        std::size_t state = 0;
-        for (char c : word) {
-            state = states_[state].next[letter(c)];
-            if (state == absent_) return false;
-        }
-        return true;
-    }
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">contains</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">word</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">word</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">state</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">letter</span><span class="p">(</span><span class="n">c</span><span class="p">)];</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">absent_</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::uint64_t distinct_substring_count() const {
-        std::uint64_t count = 0;
-        for (std::size_t i = 1; i &lt; states_.size(); ++i) {
-            const auto added = states_[i].length - states_[states_[i].link].length;
-            if (added &gt; std::numeric_limits&lt;std::uint64_t&gt;::max() - count) {
-                throw std::overflow_error("substring count exceeds uint64");
-            }
-            count += added;
-        }
-        return count;
-    }
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">distinct_substring_count</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">states_</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">added</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">states_</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">link</span><span class="p">].</span><span class="n">length</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">added</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">numeric_limits</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;::</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">overflow_error</span><span class="p">(</span><span class="s">"substring count exceeds uint64"</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">count</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">added</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-private:
-    static std::size_t letter(char value) {
-        if (value &lt; 'a' || value &gt; 'z') throw std::invalid_argument("expected a-z");
-        return static_cast&lt;std::size_t&gt;(value - 'a');
-    }
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">letter</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="sc">'a'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="sc">'z'</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"expected a-z"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="sc">'a'</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    void add(std::size_t symbol) {
-        const auto current = states_.size();
-        states_.emplace_back();
-        states_[current].length = states_[last_].length + 1;
-        auto predecessor = last_;
-        while (predecessor != absent_ &amp;&amp; states_[predecessor].next[symbol] == absent_) {
-            states_[predecessor].next[symbol] = current;
-            predecessor = states_[predecessor].link;
-        }
-        if (predecessor == absent_) {
-            states_[current].link = 0;
-        } else {
-            const auto target = states_[predecessor].next[symbol];
-            if (states_[predecessor].length + 1 == states_[target].length) {
-                states_[current].link = target;
-            } else {
-                const auto clone = states_.size();
-                auto shortened = states_[target];
-                shortened.length = states_[predecessor].length + 1;
-                states_.push_back(std::move(shortened));
-                while (predecessor != absent_ &amp;&amp; states_[predecessor].next[symbol] == target) {
-                    states_[predecessor].next[symbol] = clone;
-                    predecessor = states_[predecessor].link;
-                }
-                states_[current].link = states_[target].link = clone;
-            }
-        }
-        last_ = current;
-    }
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">add</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">symbol</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">.</span><span class="n">size</span><span class="p">();</span>
+<span class="w">        </span><span class="n">states_</span><span class="p">.</span><span class="n">emplace_back</span><span class="p">();</span>
+<span class="w">        </span><span class="n">states_</span><span class="p">[</span><span class="n">current</span><span class="p">].</span><span class="n">length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">last_</span><span class="p">].</span><span class="n">length</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">predecessor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">last_</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">predecessor</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">absent_</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">absent_</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current</span><span class="p">;</span>
+<span class="w">            </span><span class="n">predecessor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">link</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">predecessor</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">absent_</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">states_</span><span class="p">[</span><span class="n">current</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">symbol</span><span class="p">];</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">length</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">target</span><span class="p">].</span><span class="n">length</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">states_</span><span class="p">[</span><span class="n">current</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">target</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">clone</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">.</span><span class="n">size</span><span class="p">();</span>
+<span class="w">                </span><span class="k">auto</span><span class="w"> </span><span class="n">shortened</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">target</span><span class="p">];</span>
+<span class="w">                </span><span class="n">shortened</span><span class="p">.</span><span class="n">length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">length</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">                </span><span class="n">states_</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">shortened</span><span class="p">));</span>
+<span class="w">                </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">predecessor</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">absent_</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clone</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">predecessor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">predecessor</span><span class="p">].</span><span class="n">link</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">states_</span><span class="p">[</span><span class="n">current</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states_</span><span class="p">[</span><span class="n">target</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clone</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">last_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::vector&lt;State&gt; states_{1};
-    std::size_t last_ = 0;
-};
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">State</span><span class="o">&gt;</span><span class="w"> </span><span class="n">states_</span><span class="p">{</span><span class="mi">1</span><span class="p">};</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">last_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">};</span>
 
-}  // namespace cp
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-suffix_automaton-python">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/suffix_automaton.py">View source</a>
 <button type="button" data-copy="paired-suffix_automaton-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-suffix_automaton-python-code">"""Substring recognition and distinct substring counts over lowercase ASCII."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-suffix_automaton-python-code"><span class="sd">"""Substring recognition and distinct substring counts over lowercase ASCII."""</span>
 
 
-def _letter(char: str) -&gt; int:
-    code = ord(char) - ord("a")
-    if not 0 &lt;= code &lt; 26:
-        raise ValueError("expected a-z")
-    return code
+<span class="k">def</span><span class="w"> </span><span class="nf">_letter</span><span class="p">(</span><span class="n">char</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="n">code</span> <span class="o">=</span> <span class="nb">ord</span><span class="p">(</span><span class="n">char</span><span class="p">)</span> <span class="o">-</span> <span class="nb">ord</span><span class="p">(</span><span class="s2">"a"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">code</span> <span class="o">&lt;</span> <span class="mi">26</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected a-z"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">code</span>
 
 
-class _State:
-    def __init__(self, length: int = 0) -&gt; None:
-        self.next = [-1] * 26
-        self.link = -1
-        self.length = length
+<span class="k">class</span><span class="w"> </span><span class="nc">_State</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="mi">26</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">=</span> <span class="n">length</span>
 
 
-class SuffixAutomaton:
-    def __init__(self, text: str) -&gt; None:
-        self._states = [_State()]
-        self._last = 0
-        for char in text:
-            self._add(_letter(char))
+<span class="k">class</span><span class="w"> </span><span class="nc">SuffixAutomaton</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_states</span> <span class="o">=</span> <span class="p">[</span><span class="n">_State</span><span class="p">()]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">char</span> <span class="ow">in</span> <span class="n">text</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_add</span><span class="p">(</span><span class="n">_letter</span><span class="p">(</span><span class="n">char</span><span class="p">))</span>
 
-    def _add(self, letter: int) -&gt; None:
-        states = self._states
-        current = len(states)
-        new = _State(states[self._last].length + 1)
-        states.append(new)
-        predecessor = self._last
-        while predecessor &gt;= 0 and states[predecessor].next[letter] &lt; 0:
-            states[predecessor].next[letter] = current
-            predecessor = states[predecessor].link
-        if predecessor &lt; 0:
-            new.link = 0
-        else:
-            target = states[predecessor].next[letter]
-            length = states[predecessor].length + 1
-            if length == states[target].length:
-                new.link = target
-            else:
-                clone = len(states)
-                shortened = _State(length)
-                shortened.next = states[target].next.copy()
-                shortened.link = states[target].link
-                states.append(shortened)
-                while predecessor &gt;= 0 and states[predecessor].next[letter] == target:
-                    states[predecessor].next[letter] = clone
-                    predecessor = states[predecessor].link
-                new.link = states[target].link = clone
-        self._last = current
+    <span class="k">def</span><span class="w"> </span><span class="nf">_add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">letter</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">states</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_states</span>
+        <span class="n">current</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">states</span><span class="p">)</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="n">_State</span><span class="p">(</span><span class="n">states</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_last</span><span class="p">]</span><span class="o">.</span><span class="n">length</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">states</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
+        <span class="n">predecessor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last</span>
+        <span class="k">while</span> <span class="n">predecessor</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">letter</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">letter</span><span class="p">]</span> <span class="o">=</span> <span class="n">current</span>
+            <span class="n">predecessor</span> <span class="o">=</span> <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">link</span>
+        <span class="k">if</span> <span class="n">predecessor</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">new</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">letter</span><span class="p">]</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">length</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">length</span> <span class="o">==</span> <span class="n">states</span><span class="p">[</span><span class="n">target</span><span class="p">]</span><span class="o">.</span><span class="n">length</span><span class="p">:</span>
+                <span class="n">new</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="n">target</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">clone</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">states</span><span class="p">)</span>
+                <span class="n">shortened</span> <span class="o">=</span> <span class="n">_State</span><span class="p">(</span><span class="n">length</span><span class="p">)</span>
+                <span class="n">shortened</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">states</span><span class="p">[</span><span class="n">target</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+                <span class="n">shortened</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="n">states</span><span class="p">[</span><span class="n">target</span><span class="p">]</span><span class="o">.</span><span class="n">link</span>
+                <span class="n">states</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">shortened</span><span class="p">)</span>
+                <span class="k">while</span> <span class="n">predecessor</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">letter</span><span class="p">]</span> <span class="o">==</span> <span class="n">target</span><span class="p">:</span>
+                    <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">letter</span><span class="p">]</span> <span class="o">=</span> <span class="n">clone</span>
+                    <span class="n">predecessor</span> <span class="o">=</span> <span class="n">states</span><span class="p">[</span><span class="n">predecessor</span><span class="p">]</span><span class="o">.</span><span class="n">link</span>
+                <span class="n">new</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="n">states</span><span class="p">[</span><span class="n">target</span><span class="p">]</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="n">clone</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last</span> <span class="o">=</span> <span class="n">current</span>
 
-    def contains(self, word: str) -&gt; bool:
-        state = 0
-        for char in word:
-            state = self._states[state].next[_letter(char)]
-            if state &lt; 0:
-                return False
-        return True
+    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">char</span> <span class="ow">in</span> <span class="n">word</span><span class="p">:</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_states</span><span class="p">[</span><span class="n">state</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">_letter</span><span class="p">(</span><span class="n">char</span><span class="p">)]</span>
+            <span class="k">if</span> <span class="n">state</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span>
 
-    def distinct_substring_count(self) -&gt; int:
-        return sum(state.length - self._states[state.link].length
-                   for state in self._states[1:])
+    <span class="k">def</span><span class="w"> </span><span class="nf">distinct_substring_count</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_states</span><span class="p">[</span><span class="n">state</span><span class="o">.</span><span class="n">link</span><span class="p">]</span><span class="o">.</span><span class="n">length</span>
+                   <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_states</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
 </code></pre></section></div>
 </section><p role="status" id="copy-status"></p></section><h2 id="practice-problems">Practice Problems<a class="headerlink" href="#practice-problems" title="Permanent link">&para;</a></h2>
 <ul>

@@ -77,12 +77,13 @@ x \cdot r^{-1} &amp;= x \cdot r \cdot r^{-1} / r = x \cdot (-n \cdot n^{\prime} 
 <p>The equivalences hold for any arbitrary integer <span class="arithmatex">\(l\)</span>.
 This means, that we can add or subtract an arbitrary multiple of <span class="arithmatex">\(r\)</span> to <span class="arithmatex">\(x \cdot n^{\prime}\)</span>, or in other words, we can compute <span class="arithmatex">\(q := x \cdot n^{\prime}\)</span> modulo <span class="arithmatex">\(r\)</span>.</p>
 <p>This gives us the following algorithm to compute <span class="arithmatex">\(x \cdot r^{-1} \bmod n\)</span>:</p>
-<pre class="highlight"><code class="language-text">function reduce(x):
+<div class="highlight"><pre><span></span><code>function reduce(x):
     q = (x mod r) * n' mod r
     a = (x - q * n) / r
     if a &lt; 0:
         a += n
-    return a</code></pre>
+    return a
+</code></pre></div>
 <p>Since <span class="arithmatex">\(x &lt; n \cdot n &lt; r \cdot n\)</span> (even if <span class="arithmatex">\(x\)</span> is the product of a multiplication) and <span class="arithmatex">\(q \cdot n &lt; r \cdot n\)</span> we know that <span class="arithmatex">\(-n &lt; (x - q \cdot n) / r &lt; n\)</span>.
 Therefore the final modulo operation is implemented using a single check and one addition.</p>
 <p>As we see, we can perform the Montgomery reduction without any heavy modulo operations.
@@ -108,155 +109,157 @@ a \cdot x \cdot (2 - a \cdot x) &amp;= 2 \cdot a \cdot x - (a \cdot x)^2 \\
 <div class="code-pair"><section class="code-panel" id="paired-montgomery-cpp">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/math/montgomery.hpp">View source</a>
 <button type="button" data-copy="paired-montgomery-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-montgomery-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-montgomery-cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;cstdint&gt;
-#include &lt;stdexcept&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
 
-namespace cp {
-// Montgomery products for an odd modulus in (1, 2^31).
-class Montgomery32 {
-public:
-    explicit Montgomery32(std::uint32_t modulus) : modulus_(modulus) {
-        if (modulus_ &lt;= 1 || modulus_ &gt;= (std::uint64_t{1} &lt;&lt; 31) ||
-            (modulus_ &amp; 1) == 0) {
-            throw std::invalid_argument("need an odd modulus between 1 and 2^31");
-        }
-        std::uint32_t inverse = 1;
-        for (unsigned bits = 1; bits &lt; 32; bits &lt;&lt;= 1) {
-            const auto product = static_cast&lt;std::uint32_t&gt;(std::uint64_t{modulus_} * inverse);
-            const auto correction = static_cast&lt;std::uint32_t&gt;(std::uint64_t{2} - product);
-            inverse = static_cast&lt;std::uint32_t&gt;(std::uint64_t{inverse} * correction);
-        }
-        negative_inverse_ = static_cast&lt;std::uint32_t&gt;(std::uint64_t{0} - inverse);
-    }
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
+<span class="c1">// Montgomery products for an odd modulus in (1, 2^31).</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Montgomery32</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="n">Montgomery32</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">modulus_</span><span class="p">(</span><span class="n">modulus</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">modulus_</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">modulus_</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="mi">1</span><span class="p">}</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">31</span><span class="p">)</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">modulus_</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"need an odd modulus between 1 and 2^31"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">inverse</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">bits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">bits</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span><span class="w"> </span><span class="n">bits</span><span class="w"> </span><span class="o">&lt;&lt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="n">modulus_</span><span class="p">}</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">inverse</span><span class="p">);</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">correction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="mi">2</span><span class="p">}</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">product</span><span class="p">);</span>
+<span class="w">            </span><span class="n">inverse</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="n">inverse</span><span class="p">}</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">correction</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">negative_inverse_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="mi">0</span><span class="p">}</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">inverse</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::uint32_t encode(std::uint64_t value) const {
-        constexpr auto radix = std::uint64_t{1} &lt;&lt; 32;
-        return static_cast&lt;std::uint32_t&gt;((value % modulus_) * (radix % modulus_) % modulus_);
-    }
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">encode</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">radix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="mi">1</span><span class="p">}</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">((</span><span class="n">value</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus_</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">radix</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus_</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">modulus_</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::uint32_t decode(std::uint32_t value) const {
-        check(value);
-        return reduce(value);
-    }
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">decode</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">reduce</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::uint32_t multiply(std::uint32_t a, std::uint32_t b) const {
-        check(a);
-        check(b);
-        return reduce(std::uint64_t{a} * b);
-    }
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">multiply</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">reduce</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="n">a</span><span class="p">}</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-private:
-    void check(std::uint32_t value) const {
-        if (value &gt;= modulus_) throw std::invalid_argument("unreduced Montgomery residue");
-    }
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">check</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">modulus_</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"unreduced Montgomery residue"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::uint32_t reduce(std::uint64_t value) const {
-        const auto low = static_cast&lt;std::uint32_t&gt;(value);
-        const auto multiplier = static_cast&lt;std::uint32_t&gt;(std::uint64_t{low} * negative_inverse_);
-        const auto quotient = (value + std::uint64_t{multiplier} * modulus_) &gt;&gt; 32;
-        return static_cast&lt;std::uint32_t&gt;(quotient &gt;= modulus_ ? quotient - modulus_ : quotient);
-    }
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">reduce</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">low</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">multiplier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="n">low</span><span class="p">}</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">negative_inverse_</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">quotient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="p">{</span><span class="n">multiplier</span><span class="p">}</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">modulus_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">quotient</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">modulus_</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">quotient</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">modulus_</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">quotient</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::uint32_t modulus_, negative_inverse_;
-};
-}  // namespace cp
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">modulus_</span><span class="p">,</span><span class="w"> </span><span class="n">negative_inverse_</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-montgomery-python">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/math_algorithms/montgomery.py">View source</a>
 <button type="button" data-copy="paired-montgomery-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-montgomery-python-code">"""Montgomery reduction with a power-of-two radix."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-montgomery-python-code"><span class="sd">"""Montgomery reduction with a power-of-two radix."""</span>
 
-_RADIX = 1 &lt;&lt; 32
-_MASK = _RADIX - 1
+<span class="n">_RADIX</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">32</span>
+<span class="n">_MASK</span> <span class="o">=</span> <span class="n">_RADIX</span> <span class="o">-</span> <span class="mi">1</span>
 
 
-class Montgomery32:
-    def __init__(self, modulus: int) -&gt; None:
-        if not 1 &lt; modulus &lt; 1 &lt;&lt; 31 or modulus % 2 == 0:
-            raise ValueError("need an odd modulus between 1 and 2^31")
-        self._modulus = modulus
-        self._negative_inverse = -pow(modulus, -1, _RADIX) &amp; _MASK
+<span class="k">class</span><span class="w"> </span><span class="nc">Montgomery32</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">modulus</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="n">modulus</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">31</span> <span class="ow">or</span> <span class="n">modulus</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"need an odd modulus between 1 and 2^31"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_modulus</span> <span class="o">=</span> <span class="n">modulus</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_negative_inverse</span> <span class="o">=</span> <span class="o">-</span><span class="nb">pow</span><span class="p">(</span><span class="n">modulus</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">_RADIX</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">_MASK</span>
 
-    def encode(self, value: int) -&gt; int:
-        return value * _RADIX % self._modulus
+    <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">value</span> <span class="o">*</span> <span class="n">_RADIX</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">_modulus</span>
 
-    def decode(self, value: int) -&gt; int:
-        self._check(value)
-        return self._reduce(value)
+    <span class="k">def</span><span class="w"> </span><span class="nf">decode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reduce</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
-    def multiply(self, a: int, b: int) -&gt; int:
-        self._check(a)
-        self._check(b)
-        return self._reduce(a * b)
+    <span class="k">def</span><span class="w"> </span><span class="nf">multiply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reduce</span><span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="n">b</span><span class="p">)</span>
 
-    def _check(self, value: int) -&gt; None:
-        if not 0 &lt;= value &lt; self._modulus:
-            raise ValueError("unreduced Montgomery residue")
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_modulus</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"unreduced Montgomery residue"</span><span class="p">)</span>
 
-    def _reduce(self, value: int) -&gt; int:
-        multiplier = (value * self._negative_inverse) &amp; _MASK
-        quotient = (value + multiplier * self._modulus) &gt;&gt; 32
-        return quotient - self._modulus if quotient &gt;= self._modulus else quotient
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reduce</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">multiplier</span> <span class="o">=</span> <span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_negative_inverse</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">_MASK</span>
+        <span class="n">quotient</span> <span class="o">=</span> <span class="p">(</span><span class="n">value</span> <span class="o">+</span> <span class="n">multiplier</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_modulus</span><span class="p">)</span> <span class="o">&gt;&gt;</span> <span class="mi">32</span>
+        <span class="k">return</span> <span class="n">quotient</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_modulus</span> <span class="k">if</span> <span class="n">quotient</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_modulus</span> <span class="k">else</span> <span class="n">quotient</span>
 </code></pre></section></div>
 </section><p role="status" id="copy-status"></p></section><h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
 <p>Using the GCC compiler we can compute <span class="arithmatex">\(x \cdot y \bmod n\)</span> still efficiently, when all three numbers are 64 bit integer, since the compiler supports 128 bit integer with the types <code>__int128</code> and <code>__uint128</code>.</p>
-<pre class="highlight"><code class="language-cpp">long long result = (__int128)x * y % n;</code></pre>
+<div class="highlight"><pre><span></span><code><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">__int128</span><span class="p">)</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</code></pre></div>
 <p>However there is no type for 256 bit integer.
 Therefore we will here show an implementation for a 128 bit multiplication.</p>
-<pre class="highlight"><code class="language-cpp">using u64 = uint64_t;
-using u128 = __uint128_t;
-using i128 = __int128_t;
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="n">u64</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">uint64_t</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="n">u128</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">__uint128_t</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="n">i128</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">__int128_t</span><span class="p">;</span>
 
-struct u256 {
-    u128 high, low;
+<span class="k">struct</span><span class="w"> </span><span class="nc">u256</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">u128</span><span class="w"> </span><span class="n">high</span><span class="p">,</span><span class="w"> </span><span class="n">low</span><span class="p">;</span>
 
-    static u256 mult(u128 x, u128 y) {
-        u64 a = x &gt;&gt; 64, b = x;
-        u64 c = y &gt;&gt; 64, d = y;
-        // (a*2^64 + b) * (c*2^64 + d) =
-        // (a*c) * 2^128 + (a*d + b*c)*2^64 + (b*d)
-        u128 ac = (u128)a * c;
-        u128 ad = (u128)a * d;
-        u128 bc = (u128)b * c;
-        u128 bd = (u128)b * d;
-        u128 carry = (u128)(u64)ad + (u128)(u64)bc + (bd &gt;&gt; 64u);
-        u128 high = ac + (ad &gt;&gt; 64u) + (bc &gt;&gt; 64u) + (carry &gt;&gt; 64u);
-        u128 low = (ad &lt;&lt; 64u) + (bc &lt;&lt; 64u) + bd;
-        return {high, low};
-    }
-};
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">u256</span><span class="w"> </span><span class="nf">mult</span><span class="p">(</span><span class="n">u128</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">u128</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">u64</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">        </span><span class="n">u64</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">        </span><span class="c1">// (a*2^64 + b) * (c*2^64 + d) =</span>
+<span class="w">        </span><span class="c1">// (a*c) * 2^128 + (a*d + b*c)*2^64 + (b*d)</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">ac</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">u128</span><span class="p">)</span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">ad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">u128</span><span class="p">)</span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">d</span><span class="p">;</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">bc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">u128</span><span class="p">)</span><span class="n">b</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">bd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">u128</span><span class="p">)</span><span class="n">b</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">d</span><span class="p">;</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">carry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">u128</span><span class="p">)(</span><span class="n">u64</span><span class="p">)</span><span class="n">ad</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">u128</span><span class="p">)(</span><span class="n">u64</span><span class="p">)</span><span class="n">bc</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">bd</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">64u</span><span class="p">);</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ac</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">ad</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">64u</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">bc</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">64u</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">carry</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">64u</span><span class="p">);</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">low</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">ad</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">64u</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">bc</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">64u</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bd</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">high</span><span class="p">,</span><span class="w"> </span><span class="n">low</span><span class="p">};</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
 
-struct Montgomery {
-    Montgomery(u128 n) : mod(n), inv(1) {
-        for (int i = 0; i &lt; 7; i++)
-            inv *= 2 - n * inv;
-    }
+<span class="k">struct</span><span class="w"> </span><span class="nc">Montgomery</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Montgomery</span><span class="p">(</span><span class="n">u128</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">mod</span><span class="p">(</span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="n">inv</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">            </span><span class="n">inv</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">inv</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    u128 init(u128 x) {
-        x %= mod;
-        for (int i = 0; i &lt; 128; i++) {
-            x &lt;&lt;= 1;
-            if (x &gt;= mod)
-                x -= mod;
-        }
-        return x;
-    }
+<span class="w">    </span><span class="n">u128</span><span class="w"> </span><span class="n">init</span><span class="p">(</span><span class="n">u128</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">x</span><span class="w"> </span><span class="o">%=</span><span class="w"> </span><span class="n">mod</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">128</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;&lt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">mod</span><span class="p">)</span>
+<span class="w">                </span><span class="n">x</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">mod</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    u128 reduce(u256 x) {
-        u128 q = x.low * inv;
-        i128 a = x.high - u256::mult(q, mod).high;
-        if (a &lt; 0)
-            a += mod;
-        return a;
-    }
+<span class="w">    </span><span class="n">u128</span><span class="w"> </span><span class="n">reduce</span><span class="p">(</span><span class="n">u256</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">u128</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">low</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">inv</span><span class="p">;</span>
+<span class="w">        </span><span class="n">i128</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">high</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">u256</span><span class="o">::</span><span class="n">mult</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="n">mod</span><span class="p">).</span><span class="n">high</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">mod</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    u128 mult(u128 a, u128 b) {
-        return reduce(u256::mult(a, b));
-    }
+<span class="w">    </span><span class="n">u128</span><span class="w"> </span><span class="n">mult</span><span class="p">(</span><span class="n">u128</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">u128</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">reduce</span><span class="p">(</span><span class="n">u256</span><span class="o">::</span><span class="n">mult</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
 
-    u128 mod, inv;
-};</code></pre>
+<span class="w">    </span><span class="n">u128</span><span class="w"> </span><span class="n">mod</span><span class="p">,</span><span class="w"> </span><span class="n">inv</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
 <h2 id="fast-transformation">Fast transformation<a class="headerlink" href="#fast-transformation" title="Permanent link">&para;</a></h2>
 <p>The current method of transforming a number into Montgomery space is pretty slow.
 There are faster ways.</p>
@@ -267,7 +270,7 @@ Therefore we can precompute <span class="arithmatex">\(r^2 \bmod n\)</span> and 
 <p>In the following code we initialize <code>r2</code> with <code>-n % n</code>, which is equivalent to <span class="arithmatex">\(r - n \equiv r \bmod n\)</span>, shift it 4 times to get <span class="arithmatex">\(r \cdot 2^4 \bmod n\)</span>.
 This number can be interpreted as <span class="arithmatex">\(2^4\)</span> in Montgomery space.
 If we square it <span class="arithmatex">\(5\)</span> times, we get <span class="arithmatex">\((2^4)^{2^5} = (2^4)^{32} = 2^{128} = r\)</span> in Montgomery space, which is exactly <span class="arithmatex">\(r^2 \bmod n\)</span>.</p>
-<pre class="highlight"><code>struct Montgomery {
+<div class="highlight"><pre><span></span><code>struct Montgomery {
     Montgomery(u128 n) : mod(n), inv(1), r2(-n % n) {
         for (int i = 0; i &lt; 7; i++)
             inv *= 2 - n * inv;
@@ -286,7 +289,8 @@ If we square it <span class="arithmatex">\(5\)</span> times, we get <span class=
     }
 
     u128 mod, inv, r2;
-};</code></pre><p class="subcategory">Article by CP-Algorithms contributors.
+};
+</code></pre></div><p class="subcategory">Article by CP-Algorithms contributors.
 <a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/algebra/montgomery_multiplication.md">Source at 00b7b3fa52cb</a> ·
 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></article></main>
 </div>

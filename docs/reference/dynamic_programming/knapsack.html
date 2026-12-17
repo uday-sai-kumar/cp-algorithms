@@ -57,9 +57,10 @@ so the maximum value in this case is <span class="arithmatex">\(f_{i-1, j-w_i} +
 <p><strong>It is important to understand this transition rule, because most of the transitions for knapsack problems are derived in a similar way.</strong></p>
 <h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
 <p>The algorithm described can be implemented in <span class="arithmatex">\(O(nW)\)</span> as:</p>
-<pre class="highlight"><code class="language-cpp">for (int i = 1; i &lt;= n; i++)
-  for (int j = W; j &gt;= w[i]; j--)
-    f[j] = max(f[j], f[j - w[i]] + v[i]);</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">W</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">w</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="n">j</span><span class="o">--</span><span class="p">)</span>
+<span class="w">    </span><span class="n">f</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="n">j</span><span class="p">],</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">w</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</code></pre></div>
 <p>Again, note the order of execution. It should be strictly followed to ensure the following invariant: Right before the pair <span class="arithmatex">\((i, j)\)</span> is processed, <span class="arithmatex">\(f_k\)</span> corresponds to <span class="arithmatex">\(f_{i,k}\)</span> for <span class="arithmatex">\(k &gt; j\)</span>, but to <span class="arithmatex">\(f_{i-1,k}\)</span> for <span class="arithmatex">\(k &lt; j\)</span>. This ensures that <span class="arithmatex">\(f_{j-w_i}\)</span> is taken from the <span class="arithmatex">\((i-1)\)</span>-th step, rather than from the <span class="arithmatex">\(i\)</span>-th one.</p>
 <h2 id="complete-knapsack">Complete Knapsack<a class="headerlink" href="#complete-knapsack" title="Permanent link">&para;</a></h2>
 <p>The complete knapsack model is similar to the 0-1 knapsack; the only difference from the 0-1 knapsack is that an item can be selected an unlimited number of times instead of only once.</p>
@@ -69,10 +70,11 @@ so the maximum value in this case is <span class="arithmatex">\(f_{i-1, j-w_i} +
 <p>The trivial approach is, for the first <span class="arithmatex">\(i\)</span> items, to enumerate how many times each item is to be taken. This yields the following transition equation:</p>
 <div class="arithmatex">\[f_{i, j} = \max\limits_{k=0}^{\left\lfloor \frac{j}{w_i} \right\rfloor}(f_{i-1, j-k\cdot w_i} + k\cdot v_i)\]</div>
 <p>The algorithm described can be implemented in <span class="arithmatex">\(O(nW^2)\)</span> as:</p>
-<pre class="highlight"><code class="language-cpp">for (int i = 1; i &lt;= n; i++)
-  for (int j = 0; j &lt;= W; j++)
-    for (int k = 0; k * w[i] &lt;= j; k++)
-      f[i][j] = max(f[i][j], f[i-1][j - k * w[i]] + k * v[i]);</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">W</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">w</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">j</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span>
+<span class="w">      </span><span class="n">f</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">],</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="n">i</span><span class="mi">-1</span><span class="p">][</span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">w</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</code></pre></div>
 <p>At the same time, it simplifies into a "flat" equation:</p>
 <div class="arithmatex">\[f_{i, j} = \max(f_{i-1, j},f_{i, j-w_i} + v_i)\]</div>
 <p>The reason this works is that <span class="arithmatex">\(f_{i, j-w_i}\)</span> has already been updated by <span class="arithmatex">\(f_{i, j-2\cdot w_i}\)</span> and so on.</p>
@@ -82,9 +84,10 @@ so the maximum value in this case is <span class="arithmatex">\(f_{i-1, j-w_i} +
 Going upwards, <span class="arithmatex">\(f_{j-w_i}\)</span> has already been updated for item <span class="arithmatex">\(i\)</span>, so it corresponds to <span class="arithmatex">\(f_{i,j-w_i}\)</span> and the item may be taken again; going downwards it would still correspond to <span class="arithmatex">\(f_{i-1,j-w_i}\)</span> and each item could be taken at most once.</p>
 <h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
 <p>The algorithm described can be implemented in <span class="arithmatex">\(O(nW)\)</span> as:</p>
-<pre class="highlight"><code class="language-cpp">for (int i = 1; i &lt;= n; i++)
-  for (int j = w[i]; j &lt;= W; j++)
-    f[j] = max(f[j], f[j - w[i]] + v[i]);</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">w</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">W</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span>
+<span class="w">    </span><span class="n">f</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="n">j</span><span class="p">],</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">w</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</code></pre></div>
 <p>Despite having the same transition rule, the code above is incorrect for 0-1 knapsack.</p>
 <p>Observing the code carefully, we see that for the currently processed item <span class="arithmatex">\(i\)</span> and the current state <span class="arithmatex">\(f_{i,j}\)</span>, 
 when <span class="arithmatex">\(j\geqslant w_{i}\)</span>, <span class="arithmatex">\(f_{i,j}\)</span> will be affected by <span class="arithmatex">\(f_{i,j-w_{i}}\)</span>. 
@@ -103,19 +106,20 @@ This is equivalent to being able to put item <span class="arithmatex">\(i\)</spa
 <p>Through the above splitting method, it is possible to obtain any sum of <span class="arithmatex">\(\leq k_i\)</span> items by selecting a few <span class="arithmatex">\(A_{i, j}\)</span>'s. After splitting each item in the described way, it is sufficient to use the 0-1 knapsack method to solve the new formulation of the problem.</p>
 <p>This optimization gives us a time complexity of <span class="arithmatex">\(O(W\sum\limits_{i=1}^{n}\log k_i)\)</span>.</p>
 <h3 id="implementation_2">Implementation<a class="headerlink" href="#implementation_2" title="Permanent link">&para;</a></h3>
-<pre class="highlight"><code class="language-cpp">index = 0;
-for (int i = 1; i &lt;= n; i++) {
-  int c = 1, p, h, k;
-  cin &gt;&gt; p &gt;&gt; h &gt;&gt; k;
-  while (k &gt; c) {
-    k -= c;
-    list[++index].w = c * p;
-    list[index].v = c * h;
-    c *= 2;
-  }
-  list[++index].w = p * k;
-  list[index].v = h * k;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">;</span>
+<span class="w">  </span><span class="n">cin</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">k</span><span class="p">;</span>
+<span class="w">  </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">k</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+<span class="w">    </span><span class="n">list</span><span class="p">[</span><span class="o">++</span><span class="n">index</span><span class="p">].</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<span class="w">    </span><span class="n">list</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">h</span><span class="p">;</span>
+<span class="w">    </span><span class="n">c</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="n">list</span><span class="p">[</span><span class="o">++</span><span class="n">index</span><span class="p">].</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="p">;</span>
+<span class="w">  </span><span class="n">list</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <h3 id="monotone-queue-optimization">Monotone Queue Optimization<a class="headerlink" href="#monotone-queue-optimization" title="Permanent link">&para;</a></h3>
 <p>In this optimization, we aim to convert the knapsack problem into a <a href="../data_structures/stack_queue_modification.html">maximum queue</a> one.</p>
 <p>For convenience of description, let <span class="arithmatex">\(g_{x, y} = f_{i, x \cdot w_i + y} ,\space g'_{x, y} = f_{i-1, x \cdot w_i + y}\)</span>. Then the transition rule can be written as:</p>
@@ -128,14 +132,15 @@ In this way, the total complexity of the algorithm is reduced to <span class="ar
 <h2 id="mixed-knapsack">Mixed Knapsack<a class="headerlink" href="#mixed-knapsack" title="Permanent link">&para;</a></h2>
 <p>The mixed knapsack problem involves a combination of the three problems described above. That is, some items can only be taken once, some can be taken infinitely, and some can be taken at most <span class="arithmatex">\(k\)</span> times.</p>
 <p>The problem may seem daunting, but as long as you understand the core ideas of the previous knapsack problems and combine them together, you can do it. The pseudo code for the solution is as:</p>
-<pre class="highlight"><code class="language-cpp">for (each item) {
-  if (0-1 knapsack)
-    Apply 0-1 knapsack code;
-  else if (complete knapsack)
-    Apply the complete knapsack code;
-  else if (multiple knapsack)
-    Apply multiple knapsack code;
-}</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">each</span><span class="w"> </span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="mi">0-1</span><span class="w"> </span><span class="n">knapsack</span><span class="p">)</span>
+<span class="w">    </span><span class="n">Apply</span><span class="w"> </span><span class="mi">0-1</span><span class="w"> </span><span class="n">knapsack</span><span class="w"> </span><span class="n">code</span><span class="p">;</span>
+<span class="w">  </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">complete</span><span class="w"> </span><span class="n">knapsack</span><span class="p">)</span>
+<span class="w">    </span><span class="n">Apply</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">complete</span><span class="w"> </span><span class="n">knapsack</span><span class="w"> </span><span class="n">code</span><span class="p">;</span>
+<span class="w">  </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">multiple</span><span class="w"> </span><span class="n">knapsack</span><span class="p">)</span>
+<span class="w">    </span><span class="n">Apply</span><span class="w"> </span><span class="n">multiple</span><span class="w"> </span><span class="n">knapsack</span><span class="w"> </span><span class="n">code</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
 <h2 id="practise-problems">Practise Problems<a class="headerlink" href="#practise-problems" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://atcoder.jp/contests/dp/tasks/dp_d">Atcoder: Knapsack-1</a></li>
@@ -153,63 +158,63 @@ In this way, the total complexity of the algorithm is reduced to <span class="ar
 <div class="code-pair"><section class="code-panel" id="paired-knapsack-cpp">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/knapsack.hpp">View source</a>
 <button type="button" data-copy="paired-knapsack-cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="paired-knapsack-cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="paired-knapsack-cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;algorithm&gt;
-#include &lt;cstddef&gt;
-#include &lt;cstdint&gt;
-#include &lt;stdexcept&gt;
-#include &lt;utility&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;utility&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-using KnapsackItem = std::pair&lt;std::size_t, std::int64_t&gt;;
+<span class="k">using</span><span class="w"> </span><span class="n">KnapsackItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="o">&gt;</span><span class="p">;</span>
 
-inline std::int64_t knapsack(const std::vector&lt;KnapsackItem&gt;&amp; items,
-                             std::size_t capacity, bool unbounded = false) {
-    std::vector&lt;std::int64_t&gt; best;
-    if (capacity &gt;= best.max_size()) throw std::length_error("capacity too large");
-    best.resize(capacity + 1);
-    for (auto [weight, value] : items) {
-        if (weight == 0) throw std::invalid_argument("weights must be positive");
-        if (weight &gt; capacity) continue;
-        if (unbounded) {
-            // Ascending capacity allows the current item to be reused.
-            for (std::size_t c = weight; c &lt;= capacity; ++c) {
-                best[c] = std::max(best[c], best[c - weight] + value);
-            }
-        } else {
-            for (std::size_t c = capacity; c &gt;= weight; --c) {
-                best[c] = std::max(best[c], best[c - weight] + value);
-            }
-        }
-    }
-    return best[capacity];
-}
+<span class="kr">inline</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="w"> </span><span class="nf">knapsack</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">KnapsackItem</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">items</span><span class="p">,</span>
+<span class="w">                             </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">capacity</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">unbounded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">best</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">capacity</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">max_size</span><span class="p">())</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">length_error</span><span class="p">(</span><span class="s">"capacity too large"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">best</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">capacity</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">weight</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">weight</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"weights must be positive"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">weight</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">capacity</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">unbounded</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// Ascending capacity allows the current item to be reused.</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">weight</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">best</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">best</span><span class="p">[</span><span class="n">c</span><span class="p">],</span><span class="w"> </span><span class="n">best</span><span class="p">[</span><span class="n">c</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">weight</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">weight</span><span class="p">;</span><span class="w"> </span><span class="o">--</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">best</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">best</span><span class="p">[</span><span class="n">c</span><span class="p">],</span><span class="w"> </span><span class="n">best</span><span class="p">[</span><span class="n">c</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">weight</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">best</span><span class="p">[</span><span class="n">capacity</span><span class="p">];</span>
+<span class="p">}</span>
 
-}  // namespace cp
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="paired-knapsack-python">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/knapsack.py">View source</a>
 <button type="button" data-copy="paired-knapsack-python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="paired-knapsack-python-code">"""Best value under a capacity bound, with 0/1 or unbounded reuse."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="paired-knapsack-python-code"><span class="sd">"""Best value under a capacity bound, with 0/1 or unbounded reuse."""</span>
 
-from collections.abc import Iterable
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
 
 
-def knapsack(items: Iterable[tuple[int, int]], capacity: int,
-             unbounded: bool = False) -&gt; int:
-    if capacity &lt; 0:
-        raise ValueError("negative capacity")
-    best = [0] * (capacity + 1)
-    for weight, value in items:
-        if weight &lt;= 0:
-            raise ValueError("weights must be positive")
-        spaces = (range(weight, capacity + 1) if unbounded
-                  else range(capacity, weight - 1, -1))
-        for available in spaces:
-            best[available] = max(best[available], best[available - weight] + value)
-    return best[capacity]
+<span class="k">def</span><span class="w"> </span><span class="nf">knapsack</span><span class="p">(</span><span class="n">items</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span> <span class="n">capacity</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+             <span class="n">unbounded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">capacity</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"negative capacity"</span><span class="p">)</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">capacity</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">weight</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">weight</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"weights must be positive"</span><span class="p">)</span>
+        <span class="n">spaces</span> <span class="o">=</span> <span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="n">capacity</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">unbounded</span>
+                  <span class="k">else</span> <span class="nb">range</span><span class="p">(</span><span class="n">capacity</span><span class="p">,</span> <span class="n">weight</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">available</span> <span class="ow">in</span> <span class="n">spaces</span><span class="p">:</span>
+            <span class="n">best</span><span class="p">[</span><span class="n">available</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">best</span><span class="p">[</span><span class="n">available</span><span class="p">],</span> <span class="n">best</span><span class="p">[</span><span class="n">available</span> <span class="o">-</span> <span class="n">weight</span><span class="p">]</span> <span class="o">+</span> <span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">best</span><span class="p">[</span><span class="n">capacity</span><span class="p">]</span>
 </code></pre></section></div>
 </section><p role="status" id="copy-status"></p></section><p class="subcategory">Article by CP-Algorithms contributors.
 <a href="https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/dynamic_programming/knapsack.md">Source at 00b7b3fa52cb</a> ·

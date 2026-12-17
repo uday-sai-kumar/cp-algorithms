@@ -250,7 +250,6 @@ def render():
             "markdown.extensions.toc": {"permalink": True},
             "pymdownx.arithmatex": {"generic": True},
             "pymdownx.tabbed": {"alternate_style": True},
-            "pymdownx.highlight": {"use_pygments": False},
         })
         text = source.read_text(encoding="utf-8-sig")
         if text.startswith("---\n"):

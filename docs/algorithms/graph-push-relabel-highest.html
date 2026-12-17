@@ -39,241 +39,241 @@
 <div class="code-pair"><section class="code-panel" id="cpp">
 <div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/graph/preflow.hpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;algorithm&gt;
-#include &lt;cstddef&gt;
-#include &lt;deque&gt;
-#include &lt;limits&gt;
-#include &lt;stdexcept&gt;
-#include &lt;tuple&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;deque&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;tuple&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-using CapacityEdge = std::tuple&lt;int, int, long long&gt;;
+<span class="k">using</span><span class="w"> </span><span class="n">CapacityEdge</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">tuple</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="p">;</span>
 
-namespace preflow_detail {
-struct ResidualArc {
-    int to;
-    long long available;
-};
+<span class="k">namespace</span><span class="w"> </span><span class="nn">preflow_detail</span><span class="w"> </span><span class="p">{</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">ResidualArc</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">to</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">available</span><span class="p">;</span>
+<span class="p">};</span>
 
-struct ResidualNetwork {
-    std::vector&lt;std::vector&lt;std::size_t&gt;&gt; outgoing;
-    std::vector&lt;ResidualArc&gt; arcs;
-    long long capacity_bound = 0;
+<span class="k">struct</span><span class="w"> </span><span class="nc">ResidualNetwork</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">outgoing</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">ResidualArc</span><span class="o">&gt;</span><span class="w"> </span><span class="n">arcs</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">capacity_bound</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 
-    ResidualNetwork(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges, int source, int sink) {
-        if (n &lt;= 1 || source &lt; 0 || sink &lt; 0 || source &gt;= n || sink &gt;= n || source == sink) {
-            throw std::invalid_argument("invalid flow vertices");
-        }
-        outgoing.resize(n);
-        for (const auto&amp; [from, to, capacity] : edges) {
-            if (from &lt; 0 || to &lt; 0 || from &gt;= n || to &gt;= n || capacity &lt; 0) {
-                throw std::invalid_argument("invalid directed capacity edge");
-            }
-            if (from == to || capacity == 0) continue;
-            if (capacity &gt; std::numeric_limits&lt;long long&gt;::max() - capacity_bound) {
-                throw std::overflow_error("sum of capacities exceeds long long");
-            }
-            capacity_bound += capacity;
-            const auto index = arcs.size();
-            arcs.push_back({to, capacity});
-            arcs.push_back({from, 0});
-            outgoing[from].push_back(index);
-            outgoing[to].push_back(index ^ 1U);
-        }
-    }
+<span class="w">    </span><span class="n">ResidualNetwork</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CapacityEdge</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">sink</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">sink</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"invalid flow vertices"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">outgoing</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="p">[</span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">,</span><span class="w"> </span><span class="n">capacity</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">edges</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">from</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">capacity</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="p">(</span><span class="s">"invalid directed capacity edge"</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">from</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">capacity</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">capacity</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">numeric_limits</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;::</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">capacity_bound</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">overflow_error</span><span class="p">(</span><span class="s">"sum of capacities exceeds long long"</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">capacity_bound</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">arcs</span><span class="p">.</span><span class="n">size</span><span class="p">();</span>
+<span class="w">            </span><span class="n">arcs</span><span class="p">.</span><span class="n">push_back</span><span class="p">({</span><span class="n">to</span><span class="p">,</span><span class="w"> </span><span class="n">capacity</span><span class="p">});</span>
+<span class="w">            </span><span class="n">arcs</span><span class="p">.</span><span class="n">push_back</span><span class="p">({</span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">});</span>
+<span class="w">            </span><span class="n">outgoing</span><span class="p">[</span><span class="n">from</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">index</span><span class="p">);</span>
+<span class="w">            </span><span class="n">outgoing</span><span class="p">[</span><span class="n">to</span><span class="p">].</span><span class="n">push_back</span><span class="p">(</span><span class="n">index</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1U</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 
-    void push(std::size_t index, long long amount) {
-        arcs[index].available -= amount;
-        arcs[index ^ 1U].available += amount;
-    }
-};
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">push</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">index</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">arcs</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">available</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">        </span><span class="n">arcs</span><span class="p">[</span><span class="n">index</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1U</span><span class="p">].</span><span class="n">available</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
 
-inline long long push_relabel(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges,
-                               int source, int sink, bool highest_label) {
-    ResidualNetwork residual(n, edges, source, sink);
-    const auto count = residual.outgoing.size();
-    std::vector&lt;std::size_t&gt; height(count), cursor(count);
-    std::vector&lt;long long&gt; excess(count);
-    std::deque&lt;int&gt; fifo;
-    std::vector&lt;std::vector&lt;int&gt;&gt; buckets;
-    if (highest_label) buckets.resize(2 * count + 1);
-    std::size_t highest = 0;
-    std::size_t active = 0;
+<span class="kr">inline</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">push_relabel</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CapacityEdge</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span>
+<span class="w">                               </span><span class="kt">int</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sink</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">highest_label</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">ResidualNetwork</span><span class="w"> </span><span class="n">residual</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="n">sink</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">outgoing</span><span class="p">.</span><span class="n">size</span><span class="p">();</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">height</span><span class="p">(</span><span class="n">count</span><span class="p">),</span><span class="w"> </span><span class="n">cursor</span><span class="p">(</span><span class="n">count</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="w"> </span><span class="n">excess</span><span class="p">(</span><span class="n">count</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">deque</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">fifo</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">buckets</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">highest_label</span><span class="p">)</span><span class="w"> </span><span class="n">buckets</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">highest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">active</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 
-    auto activate = [&amp;](int vertex) {
-        if (vertex == source || vertex == sink) return;
-        ++active;
-        if (highest_label) {
-            buckets[height[vertex]].push_back(vertex);
-            highest = std::max(highest, height[vertex]);
-        } else {
-            fifo.push_back(vertex);
-        }
-    };
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">activate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vertex</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">vertex</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="o">++</span><span class="n">active</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">highest_label</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">buckets</span><span class="p">[</span><span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">]].</span><span class="n">push_back</span><span class="p">(</span><span class="n">vertex</span><span class="p">);</span>
+<span class="w">            </span><span class="n">highest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">highest</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">]);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">fifo</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">vertex</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">};</span>
 
-    auto push = [&amp;](int from, std::size_t edge, long long amount) {
-        const auto to = residual.arcs[edge].to;
-        if (excess[to] == 0) activate(to);
-        residual.push(edge, amount);
-        excess[from] -= amount;
-        excess[to] += amount;
-    };
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">push</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="kt">int</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">edge</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">].</span><span class="n">to</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">excess</span><span class="p">[</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">activate</span><span class="p">(</span><span class="n">to</span><span class="p">);</span>
+<span class="w">        </span><span class="n">residual</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="n">edge</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">);</span>
+<span class="w">        </span><span class="n">excess</span><span class="p">[</span><span class="n">from</span><span class="p">]</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">        </span><span class="n">excess</span><span class="p">[</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
 
-    height[source] = count;
-    for (const auto edge : residual.outgoing[source]) {
-        if (residual.arcs[edge].available &gt; 0) push(source, edge, residual.arcs[edge].available);
-    }
+<span class="w">    </span><span class="n">height</span><span class="p">[</span><span class="n">source</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">edge</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">source</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">].</span><span class="n">available</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">push</span><span class="p">(</span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="n">edge</span><span class="p">,</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">].</span><span class="n">available</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    while (active != 0) {
-        int vertex;
-        if (highest_label) {
-            while (buckets[highest].empty()) --highest;
-            vertex = buckets[highest].back();
-            buckets[highest].pop_back();
-        } else {
-            vertex = fifo.front();
-            fifo.pop_front();
-        }
-        --active;
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">active</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">vertex</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">highest_label</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">buckets</span><span class="p">[</span><span class="n">highest</span><span class="p">].</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="o">--</span><span class="n">highest</span><span class="p">;</span>
+<span class="w">            </span><span class="n">vertex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">buckets</span><span class="p">[</span><span class="n">highest</span><span class="p">].</span><span class="n">back</span><span class="p">();</span>
+<span class="w">            </span><span class="n">buckets</span><span class="p">[</span><span class="n">highest</span><span class="p">].</span><span class="n">pop_back</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">vertex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fifo</span><span class="p">.</span><span class="n">front</span><span class="p">();</span>
+<span class="w">            </span><span class="n">fifo</span><span class="p">.</span><span class="n">pop_front</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="o">--</span><span class="n">active</span><span class="p">;</span>
 
-        const auto&amp; adjacent = residual.outgoing[vertex];
-        while (excess[vertex] &gt; 0) {
-            auto&amp; next = cursor[vertex];
-            if (next == adjacent.size()) {
-                auto lowest_neighbor = 2 * count;
-                for (const auto edge : adjacent) {
-                    const auto&amp; arc = residual.arcs[edge];
-                    if (arc.available &gt; 0) lowest_neighbor = std::min(lowest_neighbor, height[arc.to]);
-                }
-                height[vertex] = lowest_neighbor + 1;
-                next = 0;
-            } else {
-                const auto edge = adjacent[next];
-                const auto&amp; arc = residual.arcs[edge];
-                if (arc.available &gt; 0 &amp;&amp; height[vertex] == height[arc.to] + 1) {
-                    push(vertex, edge, std::min(excess[vertex], arc.available));
-                } else {
-                    ++next;
-                }
-            }
-        }
-    }
-    return excess[sink];
-}
-}  // namespace preflow_detail
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">adjacent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">];</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">excess</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cursor</span><span class="p">[</span><span class="n">vertex</span><span class="p">];</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">next</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">adjacent</span><span class="p">.</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">auto</span><span class="w"> </span><span class="n">lowest_neighbor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+<span class="w">                </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">edge</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">adjacent</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">arc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">];</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">arc</span><span class="p">.</span><span class="n">available</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">lowest_neighbor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">lowest_neighbor</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">[</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">]);</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lowest_neighbor</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">                </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">edge</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">adjacent</span><span class="p">[</span><span class="n">next</span><span class="p">];</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">arc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">residual</span><span class="p">.</span><span class="n">arcs</span><span class="p">[</span><span class="n">edge</span><span class="p">];</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">arc</span><span class="p">.</span><span class="n">available</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">height</span><span class="p">[</span><span class="n">arc</span><span class="p">.</span><span class="n">to</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">push</span><span class="p">(</span><span class="n">vertex</span><span class="p">,</span><span class="w"> </span><span class="n">edge</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">excess</span><span class="p">[</span><span class="n">vertex</span><span class="p">],</span><span class="w"> </span><span class="n">arc</span><span class="p">.</span><span class="n">available</span><span class="p">));</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="o">++</span><span class="n">next</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">excess</span><span class="p">[</span><span class="n">sink</span><span class="p">];</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace preflow_detail</span>
 
-inline long long push_relabel_flow(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges,
-                                   int source, int sink) {
-    return preflow_detail::push_relabel(n, edges, source, sink, false);
-}
+<span class="kr">inline</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">push_relabel_flow</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CapacityEdge</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span>
+<span class="w">                                   </span><span class="kt">int</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">preflow_detail</span><span class="o">::</span><span class="n">push_relabel</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="n">sink</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="p">}</span>
 
-inline long long highest_label_flow(int n, const std::vector&lt;CapacityEdge&gt;&amp; edges,
-                                     int source, int sink) {
-    return preflow_detail::push_relabel(n, edges, source, sink, true);
-}
-}  // namespace cp
+<span class="kr">inline</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">highest_label_flow</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">CapacityEdge</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span>
+<span class="w">                                     </span><span class="kt">int</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">preflow_detail</span><span class="o">::</span><span class="n">push_relabel</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="n">sink</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="python">
 <div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/graph_algorithms/preflow.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="python-code">"""FIFO and highest-label push-relabel maximum flow."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="sd">"""FIFO and highest-label push-relabel maximum flow."""</span>
 
-from collections import deque
-from collections.abc import Sequence
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 
-CapacityEdge = tuple[int, int, int]
-
-
-class _ResidualNetwork:
-    def __init__(self, n: int, edges: Sequence[CapacityEdge], source: int, sink: int):
-        if not (0 &lt;= source &lt; n and 0 &lt;= sink &lt; n) or source == sink:
-            raise ValueError("invalid flow vertices")
-        self.outgoing: list[list[int]] = [[] for _ in range(n)]
-        self.to: list[int] = []
-        self.available: list[int] = []
-        self.capacity_bound = 0
-        for a, b, cap in edges:
-            if not (0 &lt;= a &lt; n and 0 &lt;= b &lt; n) or cap &lt; 0:
-                raise ValueError("invalid directed capacity edge")
-            if a == b or cap == 0:
-                continue
-            self.capacity_bound += cap
-            index = len(self.to)
-            self.to.extend((b, a))
-            self.available.extend((cap, 0))
-            self.outgoing[a].append(index)
-            self.outgoing[b].append(index ^ 1)
-
-    def push(self, edge: int, amount: int) -&gt; None:
-        self.available[edge] -= amount
-        self.available[edge ^ 1] += amount
+<span class="n">CapacityEdge</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
 
 
-def _push_relabel(
-    n: int, edges: Sequence[CapacityEdge], source: int, sink: int, highest_label: bool
-) -&gt; int:
-    residual = _ResidualNetwork(n, edges, source, sink)
-    height, cursor, excess = [0] * n, [0] * n, [0] * n
-    fifo: deque[int] = deque()
-    buckets: list[list[int]] = [[] for _ in range(2 * n + 1)] if highest_label else []
-    highest = active = 0
+<span class="k">class</span><span class="w"> </span><span class="nc">_ResidualNetwork</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">edges</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CapacityEdge</span><span class="p">],</span> <span class="n">source</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sink</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">source</span> <span class="o">&lt;</span> <span class="n">n</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">sink</span> <span class="o">&lt;</span> <span class="n">n</span><span class="p">)</span> <span class="ow">or</span> <span class="n">source</span> <span class="o">==</span> <span class="n">sink</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"invalid flow vertices"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">outgoing</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[[]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">to</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">available</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">capacity_bound</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">cap</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">a</span> <span class="o">&lt;</span> <span class="n">n</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">b</span> <span class="o">&lt;</span> <span class="n">n</span><span class="p">)</span> <span class="ow">or</span> <span class="n">cap</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"invalid directed capacity edge"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span> <span class="ow">or</span> <span class="n">cap</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">capacity_bound</span> <span class="o">+=</span> <span class="n">cap</span>
+            <span class="n">index</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">to</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">to</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="n">b</span><span class="p">,</span> <span class="n">a</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">available</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="n">cap</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">index</span> <span class="o">^</span> <span class="mi">1</span><span class="p">)</span>
 
-    def activate(vertex: int) -&gt; None:
-        nonlocal highest, active
-        if vertex in (source, sink):
-            return
-        active += 1
-        if highest_label:
-            buckets[height[vertex]].append(vertex)
-            highest = max(highest, height[vertex])
-        else:
-            fifo.append(vertex)
-
-    def push(vertex: int, edge: int, amount: int) -&gt; None:
-        neighbor = residual.to[edge]
-        if excess[neighbor] == 0:
-            activate(neighbor)
-        residual.push(edge, amount)
-        excess[vertex] -= amount
-        excess[neighbor] += amount
-
-    height[source] = n
-    for edge in residual.outgoing[source]:
-        if residual.available[edge]:
-            push(source, edge, residual.available[edge])
-
-    while active:
-        if highest_label:
-            while not buckets[highest]:
-                highest -= 1
-            vertex = buckets[highest].pop()
-        else:
-            vertex = fifo.popleft()
-        active -= 1
-        adjacent = residual.outgoing[vertex]
-        while excess[vertex]:
-            if cursor[vertex] == len(adjacent):
-                height[vertex] = 1 + min(height[residual.to[e]]
-                                         for e in adjacent if residual.available[e])
-                cursor[vertex] = 0
-            else:
-                edge = adjacent[cursor[vertex]]
-                if residual.available[edge] and height[vertex] == height[residual.to[edge]] + 1:
-                    push(vertex, edge, min(excess[vertex], residual.available[edge]))
-                else:
-                    cursor[vertex] += 1
-    return excess[sink]
+    <span class="k">def</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">edge</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">amount</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span> <span class="o">-=</span> <span class="n">amount</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span> <span class="o">^</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">amount</span>
 
 
-def push_relabel_flow(n: int, edges: Sequence[CapacityEdge], source: int, sink: int) -&gt; int:
-    return _push_relabel(n, edges, source, sink, False)
+<span class="k">def</span><span class="w"> </span><span class="nf">_push_relabel</span><span class="p">(</span>
+    <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">edges</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CapacityEdge</span><span class="p">],</span> <span class="n">source</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sink</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">highest_label</span><span class="p">:</span> <span class="nb">bool</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="n">residual</span> <span class="o">=</span> <span class="n">_ResidualNetwork</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">sink</span><span class="p">)</span>
+    <span class="n">height</span><span class="p">,</span> <span class="n">cursor</span><span class="p">,</span> <span class="n">excess</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span>
+    <span class="n">fifo</span><span class="p">:</span> <span class="n">deque</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">deque</span><span class="p">()</span>
+    <span class="n">buckets</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[[]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)]</span> <span class="k">if</span> <span class="n">highest_label</span> <span class="k">else</span> <span class="p">[]</span>
+    <span class="n">highest</span> <span class="o">=</span> <span class="n">active</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">activate</span><span class="p">(</span><span class="n">vertex</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">nonlocal</span> <span class="n">highest</span><span class="p">,</span> <span class="n">active</span>
+        <span class="k">if</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">sink</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="n">active</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">highest_label</span><span class="p">:</span>
+            <span class="n">buckets</span><span class="p">[</span><span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">]]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vertex</span><span class="p">)</span>
+            <span class="n">highest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">highest</span><span class="p">,</span> <span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">fifo</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vertex</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="n">vertex</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">edge</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">amount</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">neighbor</span> <span class="o">=</span> <span class="n">residual</span><span class="o">.</span><span class="n">to</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">excess</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">activate</span><span class="p">(</span><span class="n">neighbor</span><span class="p">)</span>
+        <span class="n">residual</span><span class="o">.</span><span class="n">push</span><span class="p">(</span><span class="n">edge</span><span class="p">,</span> <span class="n">amount</span><span class="p">)</span>
+        <span class="n">excess</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">-=</span> <span class="n">amount</span>
+        <span class="n">excess</span><span class="p">[</span><span class="n">neighbor</span><span class="p">]</span> <span class="o">+=</span> <span class="n">amount</span>
+
+    <span class="n">height</span><span class="p">[</span><span class="n">source</span><span class="p">]</span> <span class="o">=</span> <span class="n">n</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">residual</span><span class="o">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">source</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">]:</span>
+            <span class="n">push</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">])</span>
+
+    <span class="k">while</span> <span class="n">active</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">highest_label</span><span class="p">:</span>
+            <span class="k">while</span> <span class="ow">not</span> <span class="n">buckets</span><span class="p">[</span><span class="n">highest</span><span class="p">]:</span>
+                <span class="n">highest</span> <span class="o">-=</span> <span class="mi">1</span>
+            <span class="n">vertex</span> <span class="o">=</span> <span class="n">buckets</span><span class="p">[</span><span class="n">highest</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">vertex</span> <span class="o">=</span> <span class="n">fifo</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>
+        <span class="n">active</span> <span class="o">-=</span> <span class="mi">1</span>
+        <span class="n">adjacent</span> <span class="o">=</span> <span class="n">residual</span><span class="o">.</span><span class="n">outgoing</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span>
+        <span class="k">while</span> <span class="n">excess</span><span class="p">[</span><span class="n">vertex</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">cursor</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">adjacent</span><span class="p">):</span>
+                <span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="nb">min</span><span class="p">(</span><span class="n">height</span><span class="p">[</span><span class="n">residual</span><span class="o">.</span><span class="n">to</span><span class="p">[</span><span class="n">e</span><span class="p">]]</span>
+                                         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">adjacent</span> <span class="k">if</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">e</span><span class="p">])</span>
+                <span class="n">cursor</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">edge</span> <span class="o">=</span> <span class="n">adjacent</span><span class="p">[</span><span class="n">cursor</span><span class="p">[</span><span class="n">vertex</span><span class="p">]]</span>
+                <span class="k">if</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span> <span class="ow">and</span> <span class="n">height</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">==</span> <span class="n">height</span><span class="p">[</span><span class="n">residual</span><span class="o">.</span><span class="n">to</span><span class="p">[</span><span class="n">edge</span><span class="p">]]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="n">push</span><span class="p">(</span><span class="n">vertex</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">excess</span><span class="p">[</span><span class="n">vertex</span><span class="p">],</span> <span class="n">residual</span><span class="o">.</span><span class="n">available</span><span class="p">[</span><span class="n">edge</span><span class="p">]))</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">cursor</span><span class="p">[</span><span class="n">vertex</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">excess</span><span class="p">[</span><span class="n">sink</span><span class="p">]</span>
 
 
-def highest_label_flow(n: int, edges: Sequence[CapacityEdge], source: int, sink: int) -&gt; int:
-    return _push_relabel(n, edges, source, sink, True)
+<span class="k">def</span><span class="w"> </span><span class="nf">push_relabel_flow</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">edges</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CapacityEdge</span><span class="p">],</span> <span class="n">source</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sink</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_push_relabel</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">sink</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">highest_label_flow</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">edges</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CapacityEdge</span><span class="p">],</span> <span class="n">source</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sink</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_push_relabel</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">sink</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 </code></pre></section></div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/graph/push-relabel-faster.html">Maximum flow - Push-relabel algorithm improved</a></li></ul></section></main>

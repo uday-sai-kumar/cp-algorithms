@@ -39,227 +39,227 @@
 <div class="code-pair"><section class="code-panel" id="cpp">
 <div class="code-header"><h2>C++23</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/cpp/structures/suffix_tree.hpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="C++23 source"><code id="cpp-code">#pragma once
+<pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#pragma once</span>
 
-#include &lt;algorithm&gt;
-#include &lt;cstddef&gt;
-#include &lt;cstdint&gt;
-#include &lt;limits&gt;
-#include &lt;map&gt;
-#include &lt;string_view&gt;
-#include &lt;vector&gt;
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;map&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string_view&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
 
-namespace cp {
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cp</span><span class="w"> </span><span class="p">{</span>
 
-// Ukkonen's online construction, finalized by a symbol outside the byte alphabet.
-class UkkonenSuffixTree {
-    static constexpr auto open_end_ = std::numeric_limits&lt;std::size_t&gt;::max();
-    using Symbol = std::uint16_t;
+<span class="c1">// Ukkonen's online construction, finalized by a symbol outside the byte alphabet.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">UkkonenSuffixTree</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">open_end_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">numeric_limits</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;::</span><span class="n">max</span><span class="p">();</span>
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="n">Symbol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint16_t</span><span class="p">;</span>
 
-    struct Node {
-        std::size_t start = 0, end = 0;
-        std::size_t link = 0, suffix = open_end_;
-        std::map&lt;Symbol, std::size_t&gt; next;
-    };
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">Node</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">suffix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open_end_</span><span class="p">;</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">map</span><span class="o">&lt;</span><span class="n">Symbol</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
 
-public:
-    explicit UkkonenSuffixTree(std::string_view bytes) {
-        for (auto c : bytes) data_.push_back(symbol(c));
-        data_.push_back(0);
-        for (std::size_t pos = 0; pos &lt; data_.size(); ++pos) extend(pos);
-    }
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="n">UkkonenSuffixTree</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">bytes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">bytes</span><span class="p">)</span><span class="w"> </span><span class="n">data_</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">symbol</span><span class="p">(</span><span class="n">c</span><span class="p">));</span>
+<span class="w">        </span><span class="n">data_</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">data_</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">pos</span><span class="p">)</span><span class="w"> </span><span class="n">extend</span><span class="p">(</span><span class="n">pos</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    bool contains(std::string_view bytes) const {
-        std::size_t node = 0, i = 0;
-        while (i &lt; bytes.size()) {
-            const auto it = nodes_[node].next.find(symbol(bytes[i]));
-            if (it == nodes_[node].next.end()) return false;
-            node = it-&gt;second;
-            const auto end = std::min(nodes_[node].end, data_.size());
-            for (auto j = nodes_[node].start; j &lt; end &amp;&amp; i &lt; bytes.size(); ++j, ++i) {
-                if (data_[j] != symbol(bytes[i])) return false;
-            }
-        }
-        return true;
-    }
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">contains</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">bytes</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bytes</span><span class="p">.</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">node</span><span class="p">].</span><span class="n">next</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">symbol</span><span class="p">(</span><span class="n">bytes</span><span class="p">[</span><span class="n">i</span><span class="p">]));</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">it</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">node</span><span class="p">].</span><span class="n">next</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">            </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">nodes_</span><span class="p">[</span><span class="n">node</span><span class="p">].</span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="n">data_</span><span class="p">.</span><span class="n">size</span><span class="p">());</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">node</span><span class="p">].</span><span class="n">start</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bytes</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">data_</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">symbol</span><span class="p">(</span><span class="n">bytes</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::vector&lt;std::size_t&gt; suffix_order() const {
-        std::vector&lt;std::size_t&gt; starts, stack{0};
-        while (!stack.empty()) {
-            const auto node = stack.back();
-            stack.pop_back();
-            const auto start = nodes_[node].suffix;
-            if (start &lt; data_.size() - 1) starts.push_back(start);
-            const auto&amp; next = nodes_[node].next;
-            for (auto it = next.rbegin(); it != next.rend(); ++it) stack.push_back(it-&gt;second);
-        }
-        return starts;
-    }
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">suffix_order</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">starts</span><span class="p">,</span><span class="w"> </span><span class="n">stack</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">stack</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stack</span><span class="p">.</span><span class="n">back</span><span class="p">();</span>
+<span class="w">            </span><span class="n">stack</span><span class="p">.</span><span class="n">pop_back</span><span class="p">();</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">node</span><span class="p">].</span><span class="n">suffix</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">start</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">data_</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">starts</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">start</span><span class="p">);</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">node</span><span class="p">].</span><span class="n">next</span><span class="p">;</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="p">.</span><span class="n">rbegin</span><span class="p">();</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">next</span><span class="p">.</span><span class="n">rend</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">it</span><span class="p">)</span><span class="w"> </span><span class="n">stack</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">starts</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-private:
-    static Symbol symbol(char c) { return static_cast&lt;unsigned char&gt;(c) + 1; }
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">Symbol</span><span class="w"> </span><span class="n">symbol</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="o">&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 
-    std::size_t make_node(std::size_t start, std::size_t end, std::size_t suffix = open_end_) {
-        nodes_.push_back(Node{start, end, 0, suffix, {}});
-        return nodes_.size() - 1;
-    }
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">make_node</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">suffix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open_end_</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">nodes_</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">Node</span><span class="p">{</span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">suffix</span><span class="p">,</span><span class="w"> </span><span class="p">{}});</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">nodes_</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    void extend(std::size_t pos) {
-        ++remaining_;
-        std::size_t pending_link = open_end_;
-        while (remaining_ &gt; 0) {
-            if (active_length_ == 0) active_edge_ = pos;
-            const auto token = data_[active_edge_];
-            const auto it = nodes_[active_node_].next.find(token);
-            if (it == nodes_[active_node_].next.end()) {
-                const auto leaf = make_node(pos, open_end_, pos + 1 - remaining_);
-                nodes_[active_node_].next[token] = leaf;
-                if (pending_link != open_end_) nodes_[pending_link].link = active_node_;
-                pending_link = open_end_;
-            } else {
-                const auto child = it-&gt;second;
-                const auto start = nodes_[child].start;
-                const auto width = std::min(nodes_[child].end, pos + 1) - start;
-                if (active_length_ &gt;= width) {
-                    active_edge_ += width;
-                    active_length_ -= width;
-                    active_node_ = child;
-                    continue;
-                }
-                const auto cut = start + active_length_;
-                if (data_[cut] == data_[pos]) {
-                    if (pending_link != open_end_) nodes_[pending_link].link = active_node_;
-                    ++active_length_;
-                    break;
-                }
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">extend</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">pos</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="o">++</span><span class="n">remaining_</span><span class="p">;</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">pending_link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open_end_</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">remaining_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">active_length_</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">active_edge_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pos</span><span class="p">;</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data_</span><span class="p">[</span><span class="n">active_edge_</span><span class="p">];</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">active_node_</span><span class="p">].</span><span class="n">next</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">token</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">it</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">active_node_</span><span class="p">].</span><span class="n">next</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">leaf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_node</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="n">open_end_</span><span class="p">,</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">remaining_</span><span class="p">);</span>
+<span class="w">                </span><span class="n">nodes_</span><span class="p">[</span><span class="n">active_node_</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">token</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">leaf</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pending_link</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">open_end_</span><span class="p">)</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">pending_link</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">active_node_</span><span class="p">;</span>
+<span class="w">                </span><span class="n">pending_link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open_end_</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">child</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">child</span><span class="p">].</span><span class="n">start</span><span class="p">;</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">min</span><span class="p">(</span><span class="n">nodes_</span><span class="p">[</span><span class="n">child</span><span class="p">].</span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">active_length_</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">width</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">active_edge_</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">width</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">active_length_</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">width</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">active_node_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">child</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">cut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">active_length_</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">data_</span><span class="p">[</span><span class="n">cut</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">data_</span><span class="p">[</span><span class="n">pos</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pending_link</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">open_end_</span><span class="p">)</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">pending_link</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">active_node_</span><span class="p">;</span>
+<span class="w">                    </span><span class="o">++</span><span class="n">active_length_</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">break</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
 
-                const auto inner = make_node(start, cut);
-                const auto leaf = make_node(pos, open_end_, pos + 1 - remaining_);
-                nodes_[active_node_].next[token] = inner;
-                nodes_[inner].next[data_[pos]] = leaf;
-                nodes_[child].start = cut;
-                nodes_[inner].next[data_[cut]] = child;
-                if (pending_link != open_end_) nodes_[pending_link].link = inner;
-                pending_link = inner;
-            }
-            --remaining_;
-            if (active_node_ == 0 &amp;&amp; active_length_ &gt; 0) {
-                --active_length_;
-                active_edge_ = pos + 1 - remaining_;
-            } else if (active_node_ != 0) {
-                active_node_ = nodes_[active_node_].link;
-            }
-        }
-    }
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">inner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_node</span><span class="p">(</span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">cut</span><span class="p">);</span>
+<span class="w">                </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">leaf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_node</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="n">open_end_</span><span class="p">,</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">remaining_</span><span class="p">);</span>
+<span class="w">                </span><span class="n">nodes_</span><span class="p">[</span><span class="n">active_node_</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">token</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inner</span><span class="p">;</span>
+<span class="w">                </span><span class="n">nodes_</span><span class="p">[</span><span class="n">inner</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">data_</span><span class="p">[</span><span class="n">pos</span><span class="p">]]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">leaf</span><span class="p">;</span>
+<span class="w">                </span><span class="n">nodes_</span><span class="p">[</span><span class="n">child</span><span class="p">].</span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cut</span><span class="p">;</span>
+<span class="w">                </span><span class="n">nodes_</span><span class="p">[</span><span class="n">inner</span><span class="p">].</span><span class="n">next</span><span class="p">[</span><span class="n">data_</span><span class="p">[</span><span class="n">cut</span><span class="p">]]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">child</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pending_link</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">open_end_</span><span class="p">)</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">pending_link</span><span class="p">].</span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inner</span><span class="p">;</span>
+<span class="w">                </span><span class="n">pending_link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inner</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="o">--</span><span class="n">remaining_</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">active_node_</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">active_length_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="o">--</span><span class="n">active_length_</span><span class="p">;</span>
+<span class="w">                </span><span class="n">active_edge_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">remaining_</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">active_node_</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">active_node_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodes_</span><span class="p">[</span><span class="n">active_node_</span><span class="p">].</span><span class="n">link</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 
-    std::vector&lt;Symbol&gt; data_;
-    std::vector&lt;Node&gt; nodes_{1};
-    std::size_t active_node_ = 0, active_edge_ = 0, active_length_ = 0, remaining_ = 0;
-};
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Symbol</span><span class="o">&gt;</span><span class="w"> </span><span class="n">data_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Node</span><span class="o">&gt;</span><span class="w"> </span><span class="n">nodes_</span><span class="p">{</span><span class="mi">1</span><span class="p">};</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">active_node_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">active_edge_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">active_length_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">remaining_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">};</span>
 
-}  // namespace cp
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace cp</span>
 </code></pre></section><section class="code-panel" id="python">
 <div class="code-header"><h2>Python</h2><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/python/structures_algorithms/suffix_tree.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
-<pre tabindex="0" aria-label="Python source"><code id="python-code">"""Ukkonen's online suffix tree with a distinct terminal symbol."""
+<pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="sd">"""Ukkonen's online suffix tree with a distinct terminal symbol."""</span>
 
-from dataclasses import dataclass, field
-
-
-@dataclass
-class _Node:
-    start: int
-    end: int | None = None
-    link: int = 0
-    suffix: int | None = None
-    next: dict[int, int] = field(default_factory=dict)
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 
 
-class UkkonenSuffixTree:
-    def __init__(self, data: bytes) -&gt; None:
-        self._data = [byte + 1 for byte in data] + [0]
-        self._nodes = [_Node(0, 0)]
-        self._active_node = self._active_edge = self._active_length = self._remaining = 0
-        for pos in range(len(self._data)):
-            self._extend(pos)
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_Node</span><span class="p">:</span>
+    <span class="n">start</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">end</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">link</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">suffix</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="nb">next</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
 
-    def _make(self, start: int, end: int | None = None, suffix: int | None = None) -&gt; int:
-        self._nodes.append(_Node(start, end, suffix=suffix))
-        return len(self._nodes) - 1
 
-    def _extend(self, pos: int) -&gt; None:
-        data, nodes = self._data, self._nodes
-        self._remaining += 1
-        pending_link = None
-        while self._remaining:
-            if self._active_length == 0:
-                self._active_edge = pos
-            active = nodes[self._active_node]
-            symbol = data[self._active_edge]
-            child_index = active.next.get(symbol)
-            if child_index is None:
-                active.next[symbol] = self._make(pos, suffix=pos + 1 - self._remaining)
-                if pending_link is not None:
-                    nodes[pending_link].link = self._active_node
-                pending_link = None
-            else:
-                child = nodes[child_index]
-                end = child.end if child.end is not None else pos + 1
-                width = end - child.start
-                if self._active_length &gt;= width:
-                    self._active_edge += width
-                    self._active_length -= width
-                    self._active_node = child_index
-                    continue
-                cut = child.start + self._active_length
-                if data[cut] == data[pos]:
-                    if pending_link is not None:
-                        nodes[pending_link].link = self._active_node
-                    self._active_length += 1
-                    break
+<span class="k">class</span><span class="w"> </span><span class="nc">UkkonenSuffixTree</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="p">[</span><span class="n">byte</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">byte</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span> <span class="o">=</span> <span class="p">[</span><span class="n">_Node</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_edge</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remaining</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">pos</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_extend</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span>
 
-                inner_index = self._make(child.start, cut)
-                leaf = self._make(pos, suffix=pos + 1 - self._remaining)
-                active.next[symbol] = inner_index
-                inner = nodes[inner_index]
-                inner.next[data[pos]] = leaf
-                child.start = cut
-                inner.next[data[cut]] = child_index
-                if pending_link is not None:
-                    nodes[pending_link].link = inner_index
-                pending_link = inner_index
-            self._remaining -= 1
-            if self._active_node == 0 and self._active_length:
-                self._active_length -= 1
-                self._active_edge = pos + 1 - self._remaining
-            elif self._active_node:
-                self._active_node = active.link
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">suffix</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_Node</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="n">suffix</span><span class="p">))</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
 
-    def contains(self, pattern: bytes) -&gt; bool:
-        node = i = 0
-        while i &lt; len(pattern):
-            child = self._nodes[node].next.get(pattern[i] + 1)
-            if child is None:
-                return False
-            node = child
-            edge = self._nodes[node]
-            end = edge.end if edge.end is not None else len(self._data)
-            j = edge.start
-            while j &lt; end and i &lt; len(pattern):
-                if self._data[j] != pattern[i] + 1:
-                    return False
-                j += 1
-                i += 1
-        return True
+    <span class="k">def</span><span class="w"> </span><span class="nf">_extend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">nodes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_remaining</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">pending_link</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remaining</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_active_edge</span> <span class="o">=</span> <span class="n">pos</span>
+            <span class="n">active</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span><span class="p">]</span>
+            <span class="n">symbol</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_active_edge</span><span class="p">]</span>
+            <span class="n">child_index</span> <span class="o">=</span> <span class="n">active</span><span class="o">.</span><span class="n">next</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">symbol</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">child_index</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">active</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remaining</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">pending_link</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">nodes</span><span class="p">[</span><span class="n">pending_link</span><span class="p">]</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span>
+                <span class="n">pending_link</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">child</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">child_index</span><span class="p">]</span>
+                <span class="n">end</span> <span class="o">=</span> <span class="n">child</span><span class="o">.</span><span class="n">end</span> <span class="k">if</span> <span class="n">child</span><span class="o">.</span><span class="n">end</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">pos</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="n">width</span> <span class="o">=</span> <span class="n">end</span> <span class="o">-</span> <span class="n">child</span><span class="o">.</span><span class="n">start</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span> <span class="o">&gt;=</span> <span class="n">width</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_active_edge</span> <span class="o">+=</span> <span class="n">width</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span> <span class="o">-=</span> <span class="n">width</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span> <span class="o">=</span> <span class="n">child_index</span>
+                    <span class="k">continue</span>
+                <span class="n">cut</span> <span class="o">=</span> <span class="n">child</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span>
+                <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="n">cut</span><span class="p">]</span> <span class="o">==</span> <span class="n">data</span><span class="p">[</span><span class="n">pos</span><span class="p">]:</span>
+                    <span class="k">if</span> <span class="n">pending_link</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">nodes</span><span class="p">[</span><span class="n">pending_link</span><span class="p">]</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="k">break</span>
 
-    def suffix_order(self) -&gt; list[int]:
-        starts, stack = [], [0]
-        while stack:
-            node = self._nodes[stack.pop()]
-            if node.suffix is not None and node.suffix &lt; len(self._data) - 1:
-                starts.append(node.suffix)
-            stack.extend(node.next[key] for key in sorted(node.next, reverse=True))
-        return starts
+                <span class="n">inner_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make</span><span class="p">(</span><span class="n">child</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">cut</span><span class="p">)</span>
+                <span class="n">leaf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remaining</span><span class="p">)</span>
+                <span class="n">active</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">symbol</span><span class="p">]</span> <span class="o">=</span> <span class="n">inner_index</span>
+                <span class="n">inner</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">inner_index</span><span class="p">]</span>
+                <span class="n">inner</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="n">pos</span><span class="p">]]</span> <span class="o">=</span> <span class="n">leaf</span>
+                <span class="n">child</span><span class="o">.</span><span class="n">start</span> <span class="o">=</span> <span class="n">cut</span>
+                <span class="n">inner</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="n">cut</span><span class="p">]]</span> <span class="o">=</span> <span class="n">child_index</span>
+                <span class="k">if</span> <span class="n">pending_link</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">nodes</span><span class="p">[</span><span class="n">pending_link</span><span class="p">]</span><span class="o">.</span><span class="n">link</span> <span class="o">=</span> <span class="n">inner_index</span>
+                <span class="n">pending_link</span> <span class="o">=</span> <span class="n">inner_index</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remaining</span> <span class="o">-=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_active_length</span> <span class="o">-=</span> <span class="mi">1</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_active_edge</span> <span class="o">=</span> <span class="n">pos</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remaining</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_active_node</span> <span class="o">=</span> <span class="n">active</span><span class="o">.</span><span class="n">link</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pattern</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">pattern</span><span class="p">):</span>
+            <span class="n">child</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span><span class="p">[</span><span class="n">node</span><span class="p">]</span><span class="o">.</span><span class="n">next</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pattern</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">child</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="n">child</span>
+            <span class="n">edge</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span><span class="p">[</span><span class="n">node</span><span class="p">]</span>
+            <span class="n">end</span> <span class="o">=</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span> <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
+            <span class="n">j</span> <span class="o">=</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span>
+            <span class="k">while</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="n">end</span> <span class="ow">and</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">pattern</span><span class="p">):</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">!=</span> <span class="n">pattern</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+                <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">suffix_order</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+        <span class="n">starts</span><span class="p">,</span> <span class="n">stack</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nodes</span><span class="p">[</span><span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()]</span>
+            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">suffix</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">suffix</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">starts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">suffix</span><span class="p">)</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">next</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">next</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">starts</span>
 </code></pre></section></div>
 <p role="status" id="copy-status"></p>
 <section id="reading"><h2>Related reading</h2><ul><li><a href="../reference/string/suffix-tree-ukkonen.html">Suffix Tree</a></li></ul></section></main>
