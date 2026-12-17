@@ -136,29 +136,61 @@ if (filter) {
   }
 }
 
+const codeLanguageKey = "cp-algorithms-code-language";
 const codeTabGroups = new Map();
+
+function savedCodeLanguage() {
+  try {
+    return window.localStorage.getItem(codeLanguageKey) === "python" ? "python" : "cpp";
+  } catch {
+    return null;
+  }
+}
+
+function panelLanguage(panel) {
+  return panel.id.split("-").at(-1);
+}
+
+function setCodeLanguage(language) {
+  for (const select of codeTabGroups.values()) select(language);
+}
+
+function chooseCodeLanguage(language) {
+  setCodeLanguage(language);
+  try {
+    window.localStorage.setItem(codeLanguageKey, language);
+  } catch {
+    // Language tabs also work when storage is unavailable.
+  }
+}
+
+const initialCodeLanguage = savedCodeLanguage() ?? "cpp";
 
 for (const group of document.querySelectorAll("[data-code-tabs]")) {
   const tabList = group.querySelector('[role="tablist"]');
-  const tabs = [...tabList.querySelectorAll('[role="tab"]')];
-  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+  const tabs = [...tabList.querySelectorAll('[role="tab"]')].map(tab => {
+    const panel = document.getElementById(tab.getAttribute("aria-controls"));
+    return { tab, panel, language: panelLanguage(panel) };
+  });
 
-  function select(index) {
-    tabs.forEach((tab, position) => {
-      const active = position === index;
+  function select(language) {
+    for (const entry of tabs) {
+      const { tab, panel } = entry;
+      const active = entry.language === language;
       tab.setAttribute("aria-selected", String(active));
       tab.tabIndex = active ? 0 : -1;
-      panels[position].hidden = !active;
-    });
+      panel.hidden = !active;
+    }
   }
 
-  tabs.forEach((tab, index) => {
-    panels[index].setAttribute("role", "tabpanel");
-    panels[index].setAttribute("aria-labelledby", tab.id);
-    panels[index].tabIndex = 0;
-    codeTabGroups.set(panels[index], () => select(index));
-    tab.addEventListener("focus", () => select(index));
-    tab.addEventListener("click", () => select(index));
+  tabs.forEach(({ tab, panel, language }, index) => {
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab.id);
+    panel.tabIndex = 0;
+    tab.addEventListener("focus", () => {
+      if (tab.getAttribute("aria-selected") === "false") chooseCodeLanguage(language);
+    });
+    tab.addEventListener("click", () => chooseCodeLanguage(language));
     tab.addEventListener("keydown", event => {
       let next;
       switch (event.key) {
@@ -169,15 +201,16 @@ for (const group of document.querySelectorAll("[data-code-tabs]")) {
         default: return;
       }
       event.preventDefault();
-      tabs[next].focus();
+      tabs[next].tab.focus();
     });
   });
-  select(0);
+  codeTabGroups.set(group, select);
+  select(initialCodeLanguage);
   tabList.hidden = false;
 }
 
 if (codeTabGroups.size) {
-  function revealCodeTarget() {
+  function revealCodeTarget(scroll = true) {
     let id;
     try {
       id = decodeURIComponent(window.location.hash.slice(1));
@@ -186,15 +219,22 @@ if (codeTabGroups.size) {
     }
     const target = document.getElementById(id);
     const panel = target?.closest(".code-language");
-    if (!codeTabGroups.has(panel)) return;
-    codeTabGroups.get(panel)();
+    const group = panel?.closest("[data-code-tabs]");
+    if (!codeTabGroups.has(group)) return;
+    codeTabGroups.get(group)(panelLanguage(panel));
     const source = target.closest("details.code-source");
     if (source) source.open = true;
-    const scrollTarget = target === panel ? panel.closest("[data-code-tabs]") : target;
-    requestAnimationFrame(() => scrollTarget.scrollIntoView());
+    if (scroll) requestAnimationFrame(() => (target === panel ? group : target).scrollIntoView());
   }
   revealCodeTarget();
-  window.addEventListener("hashchange", revealCodeTarget);
+  window.addEventListener("hashchange", () => revealCodeTarget());
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    const language = savedCodeLanguage();
+    if (language === null) return;
+    setCodeLanguage(language);
+    revealCodeTarget(false);
+  });
   document.addEventListener("click", event => {
     const link = event.target instanceof Element && event.target.closest('a[href^="#"]');
     if (link && link.hash === window.location.hash) revealCodeTarget();
