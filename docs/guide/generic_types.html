@@ -39,7 +39,7 @@
 <p>The C++ class owns its array. <code>at</code> returns a const reference and checks bounds. The reference depends on the batch remaining alive. Store a copy when the result needs an independent lifetime. The Python tuple stores references to the input items and <code>at</code> returns the selected object. The tuple prevents replacing stored slots but does not freeze mutable items in them.</p>
 <p>A mutable generic container should normally be invariant in its item type. If a <code>Box[Dog]</code> were accepted wherever a writable <code>Box[Animal]</code> was expected, the recipient might insert a cat into a box that promises dogs. A read-only interface has more room to support covariance. Use it when callers only consume values.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Class templates and generic classes languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Class templates and generic classes languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_types.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -68,7 +68,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">readings</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">readings</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>std::array{5, 8, 13}</code> deduces <code>std::array&lt;int, 3&gt;</code>. The constructor parameter lets class template deduction infer <code>Batch&lt;int, 3&gt;</code> for <code>readings</code>.</li>
+<li>The string array similarly gives <code>names</code> the type <code>Batch&lt;std::string, 2&gt;</code>. Each constructor moves its array parameter into its own <code>values_</code> member.</li>
+<li><code>readings.size()</code> returns its capacity of 3. <code>readings.at(1)</code> checks the index and returns a const reference to 8.</li>
+<li><code>names.size()</code> returns 2 and <code>names.at(1)</code> returns a const reference to <code>Hana</code>. The two output lines are <code>3 8</code> and <code>2 Hana</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_types.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
@@ -99,7 +104,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Batch[int]([5, 8, 13])</code> calls the initializer and stores <code>(5, 8, 13)</code>. The explicit type argument describes its items to a type checker.</li>
+<li><code>Batch[str](["Mina", "Hana"])</code> uses the same initializer and stores <code>("Mina", "Hana")</code> in a separate instance.</li>
+<li><code>len(readings)</code> calls <code>__len__</code> and returns 3. <code>readings.at(1)</code> checks that 1 is in bounds and returns the second item, 8.</li>
+<li>The string batch has length 2 and its second item is <code>Hana</code>. The program prints <code>3 8</code> followed by <code>2 Hana</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_types.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -128,7 +138,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">readings</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">readings</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>std::array{5, 8, 13}</code> deduces <code>std::array&lt;int, 3&gt;</code>. The constructor parameter lets class template deduction infer <code>Batch&lt;int, 3&gt;</code> for <code>readings</code>.</li>
+<li>The string array similarly gives <code>names</code> the type <code>Batch&lt;std::string, 2&gt;</code>. Each constructor moves its array parameter into its own <code>values_</code> member.</li>
+<li><code>readings.size()</code> returns its capacity of 3. <code>readings.at(1)</code> checks the index and returns a const reference to 8.</li>
+<li><code>names.size()</code> returns 2 and <code>names.at(1)</code> returns a const reference to <code>Hana</code>. The two output lines are <code>3 8</code> and <code>2 Hana</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_types.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
@@ -159,7 +174,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>3 8
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Batch[int]([5, 8, 13])</code> calls the initializer and stores <code>(5, 8, 13)</code>. The explicit type argument describes its items to a type checker.</li>
+<li><code>Batch[str](["Mina", "Hana"])</code> uses the same initializer and stores <code>("Mina", "Hana")</code> in a separate instance.</li>
+<li><code>len(readings)</code> calls <code>__len__</code> and returns 3. <code>readings.at(1)</code> checks that 1 is in bounds and returns the second item, 8.</li>
+<li>The string batch has length 2 and its second item is <code>Hana</code>. The program prints <code>3 8</code> followed by <code>2 Hana</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>3 8
 2 Hana
 </code></pre></div></div>
 

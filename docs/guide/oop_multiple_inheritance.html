@@ -39,7 +39,7 @@
 <p>The C++ constructor explicitly picks the operation order by calling <code>check</code> then <code>log</code>. Unrelated bases that declare the same member name can still make lookup ambiguous, even with virtual inheritance. Qualified calls or a derived override can resolve the intended operation. A virtual function with two competing final overriders in a shared virtual base needs a unique final overrider in the derived class.</p>
 <p>Use mixins for independent capabilities whose ordering rules are visible. Composition is often easier to extend when the mixins need shared mutable state or frequent coordination.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Multiple inheritance, MRO and virtual bases languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Multiple inheritance, MRO and virtual bases languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_multiple_inheritance.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -72,7 +72,12 @@
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Job</span><span class="w"> </span><span class="n">job</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">job</span><span class="p">.</span><span class="n">text</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Constructing <code>Job</code> starts with a single shared <code>Common</code> virtual base. The most-derived constructor initializes its text to <code>job</code>.</li>
+<li>The direct base constructors run in declaration order, <code>Checked</code> then <code>Logged</code>. Their own <code>Common(...)</code> initializers do not initialize the shared base during this construction.</li>
+<li><code>Job</code> now calls <code>check()</code> on the completed <code>Checked</code> base. That appends <code>+check</code> to the shared text, yielding <code>job+check</code>.</li>
+<li><code>log()</code> from <code>Logged</code> appends <code>+log</code> to the same string. <code>main</code> prints <code>job+check+log</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_multiple_inheritance.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">class</span><span class="w"> </span><span class="nc">Common</span><span class="p">:</span>
@@ -102,7 +107,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Job(start="job")</code> uses the method resolution order <code>Job</code>, <code>Logged</code>, <code>Checked</code>, <code>Common</code>, <code>object</code>.</li>
+<li><code>Logged.__init__</code> receives <code>start="job"</code> in <code>kwargs</code> and forwards it through <code>super()</code> to <code>Checked.__init__</code>. That initializer forwards it to <code>Common.__init__</code>.</li>
+<li><code>Common.__init__</code> sets <code>self.text</code> to <code>job</code> on the one job instance.</li>
+<li>On return, <code>Checked.__init__</code> appends <code>+check</code>. Then <code>Logged.__init__</code> appends <code>+log</code> to the same text.</li>
+<li>The call to <code>print</code> reads that attribute and emits <code>job+check+log</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_multiple_inheritance.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -135,7 +146,12 @@
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Job</span><span class="w"> </span><span class="n">job</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">job</span><span class="p">.</span><span class="n">text</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Constructing <code>Job</code> starts with a single shared <code>Common</code> virtual base. The most-derived constructor initializes its text to <code>job</code>.</li>
+<li>The direct base constructors run in declaration order, <code>Checked</code> then <code>Logged</code>. Their own <code>Common(...)</code> initializers do not initialize the shared base during this construction.</li>
+<li><code>Job</code> now calls <code>check()</code> on the completed <code>Checked</code> base. That appends <code>+check</code> to the shared text, yielding <code>job+check</code>.</li>
+<li><code>log()</code> from <code>Logged</code> appends <code>+log</code> to the same string. <code>main</code> prints <code>job+check+log</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_multiple_inheritance.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">class</span><span class="w"> </span><span class="nc">Common</span><span class="p">:</span>
@@ -165,7 +181,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>job+check+log
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Job(start="job")</code> uses the method resolution order <code>Job</code>, <code>Logged</code>, <code>Checked</code>, <code>Common</code>, <code>object</code>.</li>
+<li><code>Logged.__init__</code> receives <code>start="job"</code> in <code>kwargs</code> and forwards it through <code>super()</code> to <code>Checked.__init__</code>. That initializer forwards it to <code>Common.__init__</code>.</li>
+<li><code>Common.__init__</code> sets <code>self.text</code> to <code>job</code> on the one job instance.</li>
+<li>On return, <code>Checked.__init__</code> appends <code>+check</code>. Then <code>Logged.__init__</code> appends <code>+log</code> to the same text.</li>
+<li>The call to <code>print</code> reads that attribute and emits <code>job+check+log</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>job+check+log
 </code></pre></div></div>
 
 <h2 id="exercises-and-solutions">Exercises and solutions</h2>

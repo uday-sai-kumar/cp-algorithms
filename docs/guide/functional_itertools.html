@@ -39,7 +39,7 @@
 <h2 id="enumerate-combinatoric-choices">Enumerate combinatoric choices</h2>
 <p><code>product</code> makes Cartesian tuples and first stores its input pools. <code>permutations(pool, r)</code> generates ordered selections without reuse, while <code>combinations(pool, r)</code> selects increasing input indices. <code>combinations_with_replacement</code> permits repeating an index. Equal values at different indices can produce repeated tuples. Output sizes grow as products, permutations or binomial coefficients, so bound small examples and estimate output before running. In C++ a nested loop over increasing indices expresses <code>combinations(pool, 2)</code>, and general <code>r</code> can use recursive or iterative index selection.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="itertools building blocks and recipes languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="itertools building blocks and recipes languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_itertools.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -88,7 +88,12 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Read the array <code>['a', 'a', 'b', 'a', 'a']</code> by runs of equal neighbors. <code>chunk_by</code> and the fallback index scan both split it into <code>aa</code>, <code>b</code>, <code>aa</code>.</li>
+<li>Emit each run length, in encounter order, to print <code>runs=2,1,2</code>. The two <code>a</code> runs remain separate because <code>b</code> lies between them.</li>
+<li><code>partial_sum</code> writes the sums <code>2</code>, <code>2 + 3 = 5</code> and <code>5 + 4 = 9</code> into <code>prefix</code>, giving <code>prefix=2,5,9</code>.</li>
+<li>The nested loops use <code>j &gt; i</code> on <code>"abc"</code>. With <code>i = 0</code> they emit <code>ab</code> and <code>ac</code>, then <code>i = 1</code> emits <code>bc</code>, giving <code>pairs=ab,ac,bc</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_itertools.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">accumulate</span><span class="p">,</span> <span class="n">combinations</span><span class="p">,</span> <span class="n">groupby</span>
@@ -97,7 +102,12 @@
 <span class="nb">print</span><span class="p">(</span><span class="s2">"runs="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">runs</span><span class="p">)))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"prefix="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">accumulate</span><span class="p">([</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]))))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"pairs="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pair</span><span class="p">)</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="s2">"abc"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)))</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>groupby("aabaa")</code> creates the adjacent groups <code>aa</code>, <code>b</code>, <code>aa</code> in that order.</li>
+<li>The comprehension consumes each inner group before asking for the next one. Counting their items yields <code>[2, 1, 2]</code>, which prints <code>runs=2,1,2</code>.</li>
+<li><code>accumulate([2, 3, 4])</code> yields <code>2</code>, <code>5</code> and <code>9</code>. Convert each to text during joining and print <code>prefix=2,5,9</code>.</li>
+<li><code>combinations("abc", 2)</code> yields index pairs <code>(0, 1)</code>, <code>(0, 2)</code> and <code>(1, 2)</code>. Join the characters in each pair and then join the three words to print <code>pairs=ab,ac,bc</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_itertools.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -146,7 +156,12 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Read the array <code>['a', 'a', 'b', 'a', 'a']</code> by runs of equal neighbors. <code>chunk_by</code> and the fallback index scan both split it into <code>aa</code>, <code>b</code>, <code>aa</code>.</li>
+<li>Emit each run length, in encounter order, to print <code>runs=2,1,2</code>. The two <code>a</code> runs remain separate because <code>b</code> lies between them.</li>
+<li><code>partial_sum</code> writes the sums <code>2</code>, <code>2 + 3 = 5</code> and <code>5 + 4 = 9</code> into <code>prefix</code>, giving <code>prefix=2,5,9</code>.</li>
+<li>The nested loops use <code>j &gt; i</code> on <code>"abc"</code>. With <code>i = 0</code> they emit <code>ab</code> and <code>ac</code>, then <code>i = 1</code> emits <code>bc</code>, giving <code>pairs=ab,ac,bc</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_itertools.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">accumulate</span><span class="p">,</span> <span class="n">combinations</span><span class="p">,</span> <span class="n">groupby</span>
@@ -155,7 +170,12 @@
 <span class="nb">print</span><span class="p">(</span><span class="s2">"runs="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">runs</span><span class="p">)))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"prefix="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">accumulate</span><span class="p">([</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]))))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"pairs="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pair</span><span class="p">)</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="s2">"abc"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)))</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>runs=2,1,2
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>groupby("aabaa")</code> creates the adjacent groups <code>aa</code>, <code>b</code>, <code>aa</code> in that order.</li>
+<li>The comprehension consumes each inner group before asking for the next one. Counting their items yields <code>[2, 1, 2]</code>, which prints <code>runs=2,1,2</code>.</li>
+<li><code>accumulate([2, 3, 4])</code> yields <code>2</code>, <code>5</code> and <code>9</code>. Convert each to text during joining and print <code>prefix=2,5,9</code>.</li>
+<li><code>combinations("abc", 2)</code> yields index pairs <code>(0, 1)</code>, <code>(0, 2)</code> and <code>(1, 2)</code>. Join the characters in each pair and then join the three words to print <code>pairs=ab,ac,bc</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>runs=2,1,2
 prefix=2,5,9
 pairs=ab,ac,bc
 </code></pre></div></div>

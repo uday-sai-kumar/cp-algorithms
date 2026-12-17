@@ -90,7 +90,7 @@
 </code></pre></div>
 <p>Await operations that cooperate with the loop. A blocking file call, <code>time.sleep</code>, or long pure computation can stall other tasks on the same event-loop thread. For suitable blocking work, use <code>asyncio.to_thread</code> or a separate worker model. Use a semaphore or queue to limit simultaneous operations. <code>asyncio.wait_for</code> provides a timeout. <code>TaskGroup</code> in Python 3.11 and later groups task lifetimes and cancels remaining tasks on eligible failures while collecting errors. Let cancellation reach the manager and release resources in <code>finally</code> or <code>async with</code>. <a href="https://docs.python.org/3/library/asyncio-task.html">Python asyncio tasks</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Coroutines, generators, and asynchronous I/O languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Coroutines, generators, and asynchronous I/O languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/async_coroutines.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;coroutine&gt;</span>
@@ -158,7 +158,13 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"tick="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">source</span><span class="p">.</span><span class="n">current</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Call <code>ticks()</code>. The coroutine creates its promise and returns a <code>Ticks</code> object owning its handle. <code>initial_suspend()</code> pauses execution before the loop body.</li>
+<li>The first <code>advance()</code> resumes the coroutine. At <code>i = 1</code>, <code>co_yield i</code> stores 1 in <code>promise.current</code> and suspends. The coroutine is still active, so the caller prints <code>tick=1</code>.</li>
+<li>The second <code>advance()</code> resumes just after the first yield, increments <code>i</code>, and suspends after storing 2. The third does the same for 3. Each successful advance lets <code>main</code> print the corresponding line <code>tick=2</code> or <code>tick=3</code>.</li>
+<li>The fourth resume continues beyond the last yield, advances <code>i</code> to 4, and reaches the end of the coroutine. At final suspension <code>handle_.done()</code> is true, so <code>advance()</code> returns false before another print.</li>
+<li>Destroying <code>source</code> destroys the suspended coroutine frame through its handle. The demo drives each step through these calls on the caller's thread.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/async_coroutines.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
@@ -178,7 +184,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>asyncio.run(main())</code> creates an event loop and runs the main coroutine. <code>ticks()</code> gives <code>async for</code> an asynchronous generator it can request values from.</li>
+<li>On the first request, the generator enters <code>range(1, 4)</code> with <code>i = 1</code>. <code>await asyncio.sleep(0)</code> suspends cooperatively. After resuming, <code>yield i</code> delivers 1 to the consumer, which prints <code>tick=1</code>.</li>
+<li>The next two requests resume after each yield, take the next loop value, await again, and deliver 2 then 3. The consumer prints <code>tick=2</code> and <code>tick=3</code> in that order.</li>
+<li>The fourth request finds the generator finished. The async iteration ends, <code>main</code> returns, and <code>asyncio.run</code> closes the loop.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/async_coroutines.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;coroutine&gt;</span>
@@ -246,7 +257,13 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"tick="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">source</span><span class="p">.</span><span class="n">current</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Call <code>ticks()</code>. The coroutine creates its promise and returns a <code>Ticks</code> object owning its handle. <code>initial_suspend()</code> pauses execution before the loop body.</li>
+<li>The first <code>advance()</code> resumes the coroutine. At <code>i = 1</code>, <code>co_yield i</code> stores 1 in <code>promise.current</code> and suspends. The coroutine is still active, so the caller prints <code>tick=1</code>.</li>
+<li>The second <code>advance()</code> resumes just after the first yield, increments <code>i</code>, and suspends after storing 2. The third does the same for 3. Each successful advance lets <code>main</code> print the corresponding line <code>tick=2</code> or <code>tick=3</code>.</li>
+<li>The fourth resume continues beyond the last yield, advances <code>i</code> to 4, and reaches the end of the coroutine. At final suspension <code>handle_.done()</code> is true, so <code>advance()</code> returns false before another print.</li>
+<li>Destroying <code>source</code> destroys the suspended coroutine frame through its handle. The demo drives each step through these calls on the caller's thread.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/async_coroutines.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
@@ -266,7 +283,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>tick=1
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>asyncio.run(main())</code> creates an event loop and runs the main coroutine. <code>ticks()</code> gives <code>async for</code> an asynchronous generator it can request values from.</li>
+<li>On the first request, the generator enters <code>range(1, 4)</code> with <code>i = 1</code>. <code>await asyncio.sleep(0)</code> suspends cooperatively. After resuming, <code>yield i</code> delivers 1 to the consumer, which prints <code>tick=1</code>.</li>
+<li>The next two requests resume after each yield, take the next loop value, await again, and deliver 2 then 3. The consumer prints <code>tick=2</code> and <code>tick=3</code> in that order.</li>
+<li>The fourth request finds the generator finished. The async iteration ends, <code>main</code> returns, and <code>asyncio.run</code> closes the loop.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>tick=1
 tick=2
 tick=3
 </code></pre></div></div>

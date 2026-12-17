@@ -87,7 +87,7 @@
 <li>Analyze cycles, large long-lived containers, and retained callbacks before assuming allocator tuning is the solution. <a href="https://docs.python.org/3/reference/datamodel.html">Python data model</a> · <a href="https://docs.python.org/3/library/stdtypes.html#memoryview">Python memoryview</a> · <a href="https://en.cppreference.com/w/cpp/memory/memory_resource.html">C++ polymorphic memory resources</a></li>
 </ul>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Memory, lifetime, and the runtime languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Memory, lifetime, and the runtime languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/memory_and_runtime.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -107,7 +107,12 @@
 <span class="w">    </span><span class="n">borrowed</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"source="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">source</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">snapshot="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">snapshot</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create an aligned 128-byte buffer and make it the initial storage for the monotonic memory resource <code>arena</code>.</li>
+<li>Construct the resource-backed vector <code>source</code> with values <code>[1, 2, 3]</code>. Construct <code>snapshot</code> by copying those values into a separate vector.</li>
+<li>Create <code>borrowed</code>, a span over <code>source</code>. Writing <code>borrowed[1] = 9</code> updates the zero-based second element in the original vector. The two vectors now contain <code>[1, 9, 3]</code> and <code>[1, 2, 3]</code>.</li>
+<li>Print their second elements as <code>source=9</code> and <code>snapshot=2</code>. At scope exit, the span and both vectors are destroyed before the resource and its initial buffer.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/memory_and_runtime.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">array</span><span class="w"> </span><span class="kn">import</span> <span class="n">array</span>
@@ -120,7 +125,12 @@
         <span class="n">borrowed</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mi">9</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"source=</span><span class="si">{</span><span class="n">source</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"snapshot=</span><span class="si">{</span><span class="n">snapshot</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Create <code>source = array("i", [1, 2, 3])</code>, a mutable buffer of native C-style integers.</li>
+<li>Take the full slice <code>source[:]</code>. The slice makes an independent array, so <code>snapshot</code> has its own copy of the three values.</li>
+<li>Enter a <code>memoryview(source)</code> context. Its second element accesses the same buffer as <code>source[1]</code>, so assigning 9 changes <code>source</code> to <code>[1, 9, 3]</code>. <code>snapshot</code> still contains <code>[1, 2, 3]</code>.</li>
+<li>The context releases the view. Read the second element of each array and print <code>source=9</code> and <code>snapshot=2</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/memory_and_runtime.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -140,7 +150,12 @@
 <span class="w">    </span><span class="n">borrowed</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"source="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">source</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">snapshot="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">snapshot</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create an aligned 128-byte buffer and make it the initial storage for the monotonic memory resource <code>arena</code>.</li>
+<li>Construct the resource-backed vector <code>source</code> with values <code>[1, 2, 3]</code>. Construct <code>snapshot</code> by copying those values into a separate vector.</li>
+<li>Create <code>borrowed</code>, a span over <code>source</code>. Writing <code>borrowed[1] = 9</code> updates the zero-based second element in the original vector. The two vectors now contain <code>[1, 9, 3]</code> and <code>[1, 2, 3]</code>.</li>
+<li>Print their second elements as <code>source=9</code> and <code>snapshot=2</code>. At scope exit, the span and both vectors are destroyed before the resource and its initial buffer.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/memory_and_runtime.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">array</span><span class="w"> </span><span class="kn">import</span> <span class="n">array</span>
@@ -153,7 +168,12 @@
         <span class="n">borrowed</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mi">9</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"source=</span><span class="si">{</span><span class="n">source</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"snapshot=</span><span class="si">{</span><span class="n">snapshot</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>source=9
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Create <code>source = array("i", [1, 2, 3])</code>, a mutable buffer of native C-style integers.</li>
+<li>Take the full slice <code>source[:]</code>. The slice makes an independent array, so <code>snapshot</code> has its own copy of the three values.</li>
+<li>Enter a <code>memoryview(source)</code> context. Its second element accesses the same buffer as <code>source[1]</code>, so assigning 9 changes <code>source</code> to <code>[1, 9, 3]</code>. <code>snapshot</code> still contains <code>[1, 2, 3]</code>.</li>
+<li>The context releases the view. Read the second element of each array and print <code>source=9</code> and <code>snapshot=2</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>source=9
 snapshot=2
 </code></pre></div></div>
 

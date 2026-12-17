@@ -39,7 +39,7 @@
 <p>The sample's <code>append_copy</code> supplies 7 when the second argument is omitted. C++ default arguments are specified at the declaration and evaluated when used at a call. Python evaluates a default expression when the function definition runs. A constant default such as 7 is straightforward. A default list would be shared across calls that omit it. To give each call a fresh list, use <code>None</code> as the default, then allocate the list inside the function. <a href="https://en.cppreference.com/cpp/language/default_arguments">C++ default arguments reference</a>, <a href="https://docs.python.org/3.10/tutorial/controlflow.html#default-argument-values">Python function defaults</a>.</p>
 <p>A return value sends a result to the caller. The sample uses a two-field result for minimum and maximum. C++ structured binding <code>const auto [low, high] = …</code> gives names to the two components. Python returns a tuple and unpacks it with <code>low, high = bounds(copied)</code>. Define empty-input behavior for a bounds function before exposing it. The example passes a nonempty vector or list.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Functions, arguments, and results languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Functions, arguments, and results languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functions.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -65,7 +65,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"copy last "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">copied</span><span class="p">.</span><span class="n">back</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"copy bounds "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">low</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>original</code> starts as the vector <code>[2, 5]</code>. The call to <code>append_copy(original)</code> passes the vector by value and supplies the default integer <code>7</code>.</li>
+<li>Inside <code>append_copy</code>, pushing <code>7</code> changes the parameter's vector to <code>[2, 5, 7]</code>. The returned vector is saved as <code>copied</code>.</li>
+<li><code>append_in_place(original, 11)</code> receives an lvalue reference. Its push updates the caller's vector to <code>[2, 5, 11]</code>.</li>
+<li><code>std::ranges::minmax(copied)</code> returns the two extrema, <code>2</code> and <code>7</code>. The structured binding names them <code>low</code> and <code>high</code>.</li>
+<li>The last elements of <code>original</code> and <code>copied</code> are <code>11</code> and <code>7</code>. The three output lines are <code>original last 11</code>, <code>copy last 7</code>, and <code>copy bounds 2 7</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functions.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">append_copy</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">7</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
@@ -95,7 +101,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>original</code> refers to <code>[2, 5]</code>. Calling <code>append_copy(original)</code> binds <code>values</code> to that list and uses the default value <code>7</code>.</li>
+<li>The call to <code>values.copy()</code> creates a separate list. The function appends <code>7</code> to it and returns <code>[2, 5, 7]</code>.</li>
+<li>In <code>append_in_place(original, 11)</code>, <code>values.append(11)</code> mutates the list shared with the caller, making <code>original</code> equal to <code>[2, 5, 11]</code>.</li>
+<li>Applying <code>min</code> and <code>max</code> to the copy produces the tuple <code>(2, 7)</code>. Unpacking binds <code>low = 2</code> and <code>high = 7</code>.</li>
+<li>Index <code>-1</code> reads the final elements of the respective lists. The three lines are <code>original last 11</code>, <code>copy last 7</code>, and <code>copy bounds 2 7</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functions.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -121,7 +133,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"copy last "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">copied</span><span class="p">.</span><span class="n">back</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"copy bounds "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">low</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>original</code> starts as the vector <code>[2, 5]</code>. The call to <code>append_copy(original)</code> passes the vector by value and supplies the default integer <code>7</code>.</li>
+<li>Inside <code>append_copy</code>, pushing <code>7</code> changes the parameter's vector to <code>[2, 5, 7]</code>. The returned vector is saved as <code>copied</code>.</li>
+<li><code>append_in_place(original, 11)</code> receives an lvalue reference. Its push updates the caller's vector to <code>[2, 5, 11]</code>.</li>
+<li><code>std::ranges::minmax(copied)</code> returns the two extrema, <code>2</code> and <code>7</code>. The structured binding names them <code>low</code> and <code>high</code>.</li>
+<li>The last elements of <code>original</code> and <code>copied</code> are <code>11</code> and <code>7</code>. The three output lines are <code>original last 11</code>, <code>copy last 7</code>, and <code>copy bounds 2 7</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functions.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">append_copy</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">7</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
@@ -151,7 +169,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>original last 11
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>original</code> refers to <code>[2, 5]</code>. Calling <code>append_copy(original)</code> binds <code>values</code> to that list and uses the default value <code>7</code>.</li>
+<li>The call to <code>values.copy()</code> creates a separate list. The function appends <code>7</code> to it and returns <code>[2, 5, 7]</code>.</li>
+<li>In <code>append_in_place(original, 11)</code>, <code>values.append(11)</code> mutates the list shared with the caller, making <code>original</code> equal to <code>[2, 5, 11]</code>.</li>
+<li>Applying <code>min</code> and <code>max</code> to the copy produces the tuple <code>(2, 7)</code>. Unpacking binds <code>low = 2</code> and <code>high = 7</code>.</li>
+<li>Index <code>-1</code> reads the final elements of the respective lists. The three lines are <code>original last 11</code>, <code>copy last 7</code>, and <code>copy bounds 2 7</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>original last 11
 copy last 7
 copy bounds 2 7
 </code></pre></div></div>

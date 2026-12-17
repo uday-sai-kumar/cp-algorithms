@@ -51,7 +51,7 @@
 </ul>
 <p>The runnable programs test the same four return values and one error case. Python uses a standard runner with its transcript captured so that the example emits the same short success label as C++. A failed run prints its diagnostic and returns a failing status.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Unit tests, invariants, and failure cases languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Unit tests, invariants, and failure cases languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/unit_testing.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -85,7 +85,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cerr</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"reversed interval was accepted</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Set up the four input and expected-result pairs <code>(-1, 0)</code>, <code>(0, 0)</code>, <code>(5, 5)</code>, and <code>(11, 10)</code>. The loop unpacks one pair at a time and calls <code>clamp_to(input, 0, 10)</code>.</li>
+<li>For -1, the below-range branch returns 0. For 0 and 5, the original values already fit, so both are returned. For 11, the above-range branch returns 10.</li>
+<li>Each returned result matches its paired expectation. If any differs, the test reports the failing input to standard error and exits with status 1.</li>
+<li>Call <code>clamp_to(2, 3, 1)</code>. Since the lower bound 3 exceeds the upper bound 1, the function throws <code>std::invalid_argument</code> before checking the value. The matching catch counts that expected failure as the fifth successful check and prints <code>passed=5</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/unit_testing.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
@@ -118,7 +123,12 @@
         <span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">transcript</span><span class="o">.</span><span class="n">getvalue</span><span class="p">())</span>
         <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"passed=5"</span><span class="p">)</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Load the two methods of <code>ClampTests</code> into a suite and run them with a text runner that writes its report into <code>StringIO</code>.</li>
+<li>In <code>test_examples</code>, run a subtest for each of -1, 0, 5, and 11. <code>max(value, 0)</code> produces 0, 0, 5, and 11. The enclosing <code>min(..., 10)</code> then produces 0, 0, 5, and 10, matching all four assertions.</li>
+<li>In <code>test_reversed_interval</code>, pass value 2 with low 3 and high 1. The guard raises <code>ValueError</code> and <code>assertRaises</code> treats that exception as the expected outcome.</li>
+<li>The suite result is successful, so the script prints <code>passed=5</code>, summarizing the four value checks and one exception check. If a check had failed, the captured report would go to standard error and the script would exit with status 1.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/unit_testing.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -152,7 +162,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cerr</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"reversed interval was accepted</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Set up the four input and expected-result pairs <code>(-1, 0)</code>, <code>(0, 0)</code>, <code>(5, 5)</code>, and <code>(11, 10)</code>. The loop unpacks one pair at a time and calls <code>clamp_to(input, 0, 10)</code>.</li>
+<li>For -1, the below-range branch returns 0. For 0 and 5, the original values already fit, so both are returned. For 11, the above-range branch returns 10.</li>
+<li>Each returned result matches its paired expectation. If any differs, the test reports the failing input to standard error and exits with status 1.</li>
+<li>Call <code>clamp_to(2, 3, 1)</code>. Since the lower bound 3 exceeds the upper bound 1, the function throws <code>std::invalid_argument</code> before checking the value. The matching catch counts that expected failure as the fifth successful check and prints <code>passed=5</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/unit_testing.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
@@ -185,7 +200,12 @@
         <span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">transcript</span><span class="o">.</span><span class="n">getvalue</span><span class="p">())</span>
         <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"passed=5"</span><span class="p">)</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>passed=5
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Load the two methods of <code>ClampTests</code> into a suite and run them with a text runner that writes its report into <code>StringIO</code>.</li>
+<li>In <code>test_examples</code>, run a subtest for each of -1, 0, 5, and 11. <code>max(value, 0)</code> produces 0, 0, 5, and 11. The enclosing <code>min(..., 10)</code> then produces 0, 0, 5, and 10, matching all four assertions.</li>
+<li>In <code>test_reversed_interval</code>, pass value 2 with low 3 and high 1. The guard raises <code>ValueError</code> and <code>assertRaises</code> treats that exception as the expected outcome.</li>
+<li>The suite result is successful, so the script prints <code>passed=5</code>, summarizing the four value checks and one exception check. If a check had failed, the captured report would go to standard error and the script would exit with status 1.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>passed=5
 </code></pre></div></div>
 
 <h2 id="practice">Practice</h2>

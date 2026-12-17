@@ -106,7 +106,7 @@
 <h2 id="temporary-files-and-structured-data">Temporary files and structured data</h2>
 <p>Python's <code>tempfile.TemporaryDirectory</code> creates a directory and cleans it up on context exit. In C++, <code>std::filesystem::temp_directory_path()</code> returns the parent location. An application still needs to create its own unique temporary file or directory with appropriate collision handling and cleanup. Keep delimiter and newline rules with the format. For example, use <code>newline=""</code> when passing a file to Python's CSV reader so the CSV parser handles line boundaries itself. See <a href="data_formats.html">Structured data</a>. <a href="https://docs.python.org/3/tutorial/inputoutput.html">Python input and output</a> · <a href="https://en.cppreference.com/w/cpp/filesystem.html">C++ filesystem</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Files, paths, streams, and cleanup languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Files, paths, streams, and cleanup languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/file_io.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;charconv&gt;</span>
@@ -139,7 +139,12 @@
 <span class="w">    </span><span class="n">output</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"count="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">sum="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">output</span><span class="p">.</span><span class="n">str</span><span class="p">();</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Put the two lines <code>3 4</code> and <code>5</code> into an <code>istringstream</code>. The count and sum start at zero.</li>
+<li><code>input &gt;&gt; token</code> skips whitespace, so it reads <code>"3"</code>, <code>"4"</code>, then <code>"5"</code> regardless of the line break. <code>from_chars</code> converts each token and the pointer check confirms that all of its characters were consumed.</li>
+<li>After each token, <code>(count, total)</code> progresses through <code>(1, 3)</code>, <code>(2, 7)</code>, and <code>(3, 12)</code>. A malformed token would take the conversion-error return before the counters changed.</li>
+<li>The next extraction reaches the end of the stream. The EOF check accepts that stopping condition, and <code>ostringstream</code> assembles <code>count=3</code> and <code>sum=12</code> on separate lines before <code>std::cout</code> writes them.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/file_io.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
@@ -159,7 +164,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Enter two <code>StringIO</code> context managers. The first holds the input text and the second collects the output. Initialize <code>count = 0</code> and <code>total = 0</code>.</li>
+<li>Split the first line into <code>["3", "4"]</code>. Convert each token with <code>int</code> and update <code>(count, total)</code> to <code>(1, 3)</code> then <code>(2, 7)</code>.</li>
+<li>The second line splits into <code>["5"]</code>, giving <code>(3, 12)</code>. Exhausting the input iterator ends the loop. A nonnumeric token would raise at <code>int(token)</code>.</li>
+<li>Write <code>count=3</code> and <code>sum=12</code> with their newlines to the output buffer. <code>getvalue()</code> returns that complete text and <code>end=""</code> avoids adding a second trailing newline. Leaving the block closes the buffers.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/file_io.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;charconv&gt;</span>
@@ -192,7 +202,12 @@
 <span class="w">    </span><span class="n">output</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"count="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">sum="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">output</span><span class="p">.</span><span class="n">str</span><span class="p">();</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Put the two lines <code>3 4</code> and <code>5</code> into an <code>istringstream</code>. The count and sum start at zero.</li>
+<li><code>input &gt;&gt; token</code> skips whitespace, so it reads <code>"3"</code>, <code>"4"</code>, then <code>"5"</code> regardless of the line break. <code>from_chars</code> converts each token and the pointer check confirms that all of its characters were consumed.</li>
+<li>After each token, <code>(count, total)</code> progresses through <code>(1, 3)</code>, <code>(2, 7)</code>, and <code>(3, 12)</code>. A malformed token would take the conversion-error return before the counters changed.</li>
+<li>The next extraction reaches the end of the stream. The EOF check accepts that stopping condition, and <code>ostringstream</code> assembles <code>count=3</code> and <code>sum=12</code> on separate lines before <code>std::cout</code> writes them.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/file_io.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
@@ -212,7 +227,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>count=3
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Enter two <code>StringIO</code> context managers. The first holds the input text and the second collects the output. Initialize <code>count = 0</code> and <code>total = 0</code>.</li>
+<li>Split the first line into <code>["3", "4"]</code>. Convert each token with <code>int</code> and update <code>(count, total)</code> to <code>(1, 3)</code> then <code>(2, 7)</code>.</li>
+<li>The second line splits into <code>["5"]</code>, giving <code>(3, 12)</code>. Exhausting the input iterator ends the loop. A nonnumeric token would raise at <code>int(token)</code>.</li>
+<li>Write <code>count=3</code> and <code>sum=12</code> with their newlines to the output buffer. <code>getvalue()</code> returns that complete text and <code>end=""</code> avoids adding a second trailing newline. Leaving the block closes the buffers.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>count=3
 sum=12
 </code></pre></div></div>
 

@@ -39,7 +39,7 @@
 <p>Check invariants during construction and before updates. This example verifies the incoming discount before subtracting. In C++, <code>int amount</code> restricts the operation to integer inputs after argument conversions. The Python annotation tells a type checker about that contract. If the class accepts untrusted, untyped callers, validate the value types and bounds explicitly.</p>
 <p>A Python mutable class attribute, such as <code>history = []</code>, is shared when every instance looks up the same list. Write <code>self.history = []</code> in <code>__init__</code> to give each ticket its own history. Assigning <code>local.currency = "EUR"</code> creates an instance attribute in this demo, so choose a clear API for class-wide defaults.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Constructors, members and factories languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Constructors, members and factories languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_members.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -85,7 +85,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="n">label</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">Ticket</span><span class="o">::</span><span class="n">currency</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="n">price</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">express</span><span class="p">.</span><span class="n">label</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">Ticket</span><span class="o">::</span><span class="n">currency</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">express</span><span class="p">.</span><span class="n">price</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>Ticket::standard("Local")</code> supplies 18 as the price and forwards the label into the constructor. The resulting <code>Ticket</code> is <code>local</code>.</li>
+<li>The constructors initialize <code>label_</code> before <code>price_</code> and then validate the stored values. The second construction makes <code>express</code> a const ticket with label <code>Express</code> and price 24.</li>
+<li><code>local.apply_discount(3)</code> checks <code>0 &lt;= 3</code> and <code>3 &lt;= 18</code>, then changes only <code>local.price_</code> from 18 to 15.</li>
+<li>Each <code>label()</code> borrows the ticket's stored string and each <code>price()</code> returns its integer. The shared <code>Ticket::currency</code> is <code>USD</code> for both lines.</li>
+<li>The first output line is <code>Local USD 15</code>. The second is <code>Express USD 24</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_members.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">class</span><span class="w"> </span><span class="nc">Ticket</span><span class="p">:</span>
@@ -129,7 +135,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Calling <code>Ticket.standard("Local")</code> binds <code>cls</code> to <code>Ticket</code>, so the class method calls <code>Ticket("Local", 18)</code>.</li>
+<li>The local constructor checks the nonempty label and nonnegative price, then stores them on that instance. <code>Ticket("Express", 24)</code> initializes a separate ticket.</li>
+<li><code>local.apply_discount(3)</code> binds <code>self</code> to the local ticket. The static helper evaluates <code>0 &lt;= 3 &lt;= 18</code> as true, so the update leaves the local price at 15.</li>
+<li>The <code>label</code> and <code>price</code> properties read instance attributes. <code>Ticket.currency</code> reads the shared class attribute <code>USD</code>.</li>
+<li><code>print</code> separates each line's three arguments with spaces, yielding <code>Local USD 15</code> followed by <code>Express USD 24</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_members.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -175,7 +187,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="n">label</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">Ticket</span><span class="o">::</span><span class="n">currency</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="n">price</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">express</span><span class="p">.</span><span class="n">label</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">Ticket</span><span class="o">::</span><span class="n">currency</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">express</span><span class="p">.</span><span class="n">price</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>Ticket::standard("Local")</code> supplies 18 as the price and forwards the label into the constructor. The resulting <code>Ticket</code> is <code>local</code>.</li>
+<li>The constructors initialize <code>label_</code> before <code>price_</code> and then validate the stored values. The second construction makes <code>express</code> a const ticket with label <code>Express</code> and price 24.</li>
+<li><code>local.apply_discount(3)</code> checks <code>0 &lt;= 3</code> and <code>3 &lt;= 18</code>, then changes only <code>local.price_</code> from 18 to 15.</li>
+<li>Each <code>label()</code> borrows the ticket's stored string and each <code>price()</code> returns its integer. The shared <code>Ticket::currency</code> is <code>USD</code> for both lines.</li>
+<li>The first output line is <code>Local USD 15</code>. The second is <code>Express USD 24</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_members.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">class</span><span class="w"> </span><span class="nc">Ticket</span><span class="p">:</span>
@@ -219,7 +237,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Local USD 15
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Calling <code>Ticket.standard("Local")</code> binds <code>cls</code> to <code>Ticket</code>, so the class method calls <code>Ticket("Local", 18)</code>.</li>
+<li>The local constructor checks the nonempty label and nonnegative price, then stores them on that instance. <code>Ticket("Express", 24)</code> initializes a separate ticket.</li>
+<li><code>local.apply_discount(3)</code> binds <code>self</code> to the local ticket. The static helper evaluates <code>0 &lt;= 3 &lt;= 18</code> as true, so the update leaves the local price at 15.</li>
+<li>The <code>label</code> and <code>price</code> properties read instance attributes. <code>Ticket.currency</code> reads the shared class attribute <code>USD</code>.</li>
+<li><code>print</code> separates each line's three arguments with spaces, yielding <code>Local USD 15</code> followed by <code>Express USD 24</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Local USD 15
 Express USD 24
 </code></pre></div></div>
 

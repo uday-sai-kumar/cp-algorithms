@@ -39,7 +39,7 @@
 <p>Prefer specific handlers. An exception caught broadly at a reporting boundary can gain useful context, but swallowing it may leave invalid state unnoticed. Python <code>raise NewError(...) from exc</code> retains the cause. If several context managers are acquired dynamically, <code>contextlib.ExitStack</code> can unwind them in reverse order.</p>
 <p>For an operation that mutates state, check input first and decide what a caller may observe after a failure. An operation with the strong exception guarantee leaves its observable state as it was before the failed change. A common pattern is to build a replacement using locals, then publish it with a commit step that cannot fail. Use <a href="generic_results.html">explicit result values</a> for expected failures that callers frequently branch on.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Exceptions and context management languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Exceptions and context management languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_exceptions.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -70,7 +70,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"continue</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Entering the <code>try</code> block constructs the local <code>Session</code>. Its constructor prints <code>enter</code>.</li>
+<li><code>divide(12, 0)</code> checks the denominator before dividing and throws <code>std::invalid_argument("zero denominator")</code>.</li>
+<li>Stack unwinding destroys the constructed session before the handler starts. The destructor prints <code>exit</code>.</li>
+<li>The handler binds a const reference to the exception and uses <code>what()</code> to print <code>caught zero denominator</code>.</li>
+<li>After the handler, execution resumes past the <code>try</code> statement and prints <code>continue</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_exceptions.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span>
@@ -105,7 +111,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>with session()</code> enters the context manager created by <code>@contextmanager</code>. The generator prints <code>enter</code> and suspends at <code>yield</code>.</li>
+<li>The call <code>divide(12, 0)</code> raises <code>ValueError("zero denominator")</code> before computing a quotient.</li>
+<li>The context manager raises that exception at the suspended <code>yield</code>. The generator's <code>finally</code> block runs, printing <code>exit</code> before the exception reaches the outer handler.</li>
+<li>The handler prints <code>caught zero denominator</code>. Execution then continues after the <code>try</code> statement and prints <code>continue</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_exceptions.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -136,7 +147,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"continue</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Entering the <code>try</code> block constructs the local <code>Session</code>. Its constructor prints <code>enter</code>.</li>
+<li><code>divide(12, 0)</code> checks the denominator before dividing and throws <code>std::invalid_argument("zero denominator")</code>.</li>
+<li>Stack unwinding destroys the constructed session before the handler starts. The destructor prints <code>exit</code>.</li>
+<li>The handler binds a const reference to the exception and uses <code>what()</code> to print <code>caught zero denominator</code>.</li>
+<li>After the handler, execution resumes past the <code>try</code> statement and prints <code>continue</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_exceptions.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span>
@@ -171,7 +188,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>enter
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>with session()</code> enters the context manager created by <code>@contextmanager</code>. The generator prints <code>enter</code> and suspends at <code>yield</code>.</li>
+<li>The call <code>divide(12, 0)</code> raises <code>ValueError("zero denominator")</code> before computing a quotient.</li>
+<li>The context manager raises that exception at the suspended <code>yield</code>. The generator's <code>finally</code> block runs, printing <code>exit</code> before the exception reaches the outer handler.</li>
+<li>The handler prints <code>caught zero denominator</code>. Execution then continues after the <code>try</code> statement and prints <code>continue</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>enter
 exit
 caught zero denominator
 continue

@@ -39,7 +39,7 @@
 <p><code>Stock snapshot = original</code> in C++ uses the copy constructor. The compiler-generated copy copies this class’s integer. <code>Stock&amp; shared = original</code> binds a reference to the original, so calling <code>shared.take(3)</code> changes the original. A C++ reference must be initialized and stays bound to its referent.</p>
 <p><code>shared = original</code> in Python binds another name to the same object. <code>copy(original)</code> asks for a shallow copy. This is sufficient because the stock’s single stored integer is immutable. If you add a mutable list of withdrawals, a shallow copy normally leaves both objects referring to that same list. Choose the desired copying policy as part of the class design. See <a href="oop_ownership.html">ownership and borrowing</a> for resource handles and <a href="oop_attributes.html">data attributes</a> for validating fields.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Classes, copies and aliases languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Classes, copies and aliases languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_basics.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -77,7 +77,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"snapshot="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="n">units</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"large request="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">accepted</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"accepted"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"declined"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>Stock original{8}</code> initializes <code>units_</code> to 8. The constructor accepts that count because it is nonnegative.</li>
+<li><code>Stock snapshot = original</code> copies the integer into a separate object. <code>Stock&amp; shared = original</code> binds a reference to the original.</li>
+<li><code>shared.take(3)</code> subtracts 3 from the original, leaving 5. <code>snapshot.take(1)</code> subtracts 1 from the still-independent count of 8, leaving 7.</li>
+<li><code>original.take(6)</code> sees that 6 exceeds the 5 available. It returns <code>false</code> before subtracting, so the original still holds 5.</li>
+<li>The two <code>units()</code> calls read the final counts. The program prints <code>original=5</code>, <code>snapshot=7</code>, and <code>large request=declined</code> on successive lines.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_basics.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy</span>
@@ -118,7 +124,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Stock(8)</code> passes the nonnegative validation and stores 8 in <code>original._units</code>.</li>
+<li><code>copy(original)</code> creates a separate shallow snapshot. Its count is an immutable integer. <code>shared = original</code> adds a second name for the original object.</li>
+<li><code>shared.take(3)</code> replaces the original's <code>_units</code> with 5. <code>snapshot.take(1)</code> replaces the snapshot's <code>_units</code> with 7.</li>
+<li><code>original.take(6)</code> returns <code>False</code> because 6 exceeds 5. The original's count stays 5.</li>
+<li>The <code>units</code> properties supply the two counts. The program prints <code>original=5</code>, <code>snapshot=7</code>, and <code>large request=declined</code> on successive lines.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_basics.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -156,7 +168,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"snapshot="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="n">units</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"large request="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">accepted</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"accepted"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"declined"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>Stock original{8}</code> initializes <code>units_</code> to 8. The constructor accepts that count because it is nonnegative.</li>
+<li><code>Stock snapshot = original</code> copies the integer into a separate object. <code>Stock&amp; shared = original</code> binds a reference to the original.</li>
+<li><code>shared.take(3)</code> subtracts 3 from the original, leaving 5. <code>snapshot.take(1)</code> subtracts 1 from the still-independent count of 8, leaving 7.</li>
+<li><code>original.take(6)</code> sees that 6 exceeds the 5 available. It returns <code>false</code> before subtracting, so the original still holds 5.</li>
+<li>The two <code>units()</code> calls read the final counts. The program prints <code>original=5</code>, <code>snapshot=7</code>, and <code>large request=declined</code> on successive lines.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_basics.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy</span>
@@ -197,7 +215,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>original=5
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Stock(8)</code> passes the nonnegative validation and stores 8 in <code>original._units</code>.</li>
+<li><code>copy(original)</code> creates a separate shallow snapshot. Its count is an immutable integer. <code>shared = original</code> adds a second name for the original object.</li>
+<li><code>shared.take(3)</code> replaces the original's <code>_units</code> with 5. <code>snapshot.take(1)</code> replaces the snapshot's <code>_units</code> with 7.</li>
+<li><code>original.take(6)</code> returns <code>False</code> because 6 exceeds 5. The original's count stays 5.</li>
+<li>The <code>units</code> properties supply the two counts. The program prints <code>original=5</code>, <code>snapshot=7</code>, and <code>large request=declined</code> on successive lines.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>original=5
 snapshot=7
 large request=declined
 </code></pre></div></div>

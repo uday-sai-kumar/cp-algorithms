@@ -38,7 +38,7 @@
 <p>The C++ example uses <code>std::from_chars</code> to parse a bounded character range. The result has an error code and a cursor. A complete-token parser checks both. For example, parsing <code>"42x"</code> can successfully consume <code>42</code> and leave the cursor at <code>x</code>. An out-of-range result is an error even if every character is a digit. The integer overload begins at the supplied address and allows a leading minus sign for signed inputs. Remove leading whitespace before passing the token. <a href="https://en.cppreference.com/cpp/utility/from_chars">C++ from_chars reference</a>.</p>
 <p>Python <code>int("-19")</code> returns an integer. <code>int("42x")</code> raises <code>ValueError</code>. Python's built-in parser also accepts surrounding whitespace, so add explicit format validation when the exact spelling matters. In contests, token extraction usually handles whitespace separately. <a href="io.html">Contest input and output</a>.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Values, types, and conversions languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Values, types, and conversions languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/values_types.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;charconv&gt;</span>
@@ -63,7 +63,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"truncated "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">truncated</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"letters "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The string view <code>token</code> covers the three characters of <code>"-19"</code>. Brace initialization sets the destination integer <code>parsed</code> to <code>0</code>.</li>
+<li><code>end</code> points just beyond those three characters. <code>std::from_chars</code> consumes the minus sign and both digits, stores <code>-19</code>, and returns success with its cursor equal to <code>end</code>. Both checks pass.</li>
+<li>The <code>double</code> named <code>measurement</code> holds <code>-3.75</code>. Converting it with <code>static_cast&lt;int&gt;</code> drops the fractional part toward zero and gives <code>-3</code>.</li>
+<li>The view named <code>message</code> refers to the five characters of <code>"score"</code>. The first insertion sequence writes that text, a space, and <code>parsed</code>, producing <code>score -19</code>.</li>
+<li>The next two lines use <code>truncated</code> and <code>message.size()</code>, so they read <code>truncated -3</code> and <code>letters 5</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/values_types.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -80,7 +86,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>token</code> starts as the string <code>"-19"</code>. Calling <code>int(token)</code> parses its sign and digits into the integer <code>-19</code>, which is bound to <code>parsed</code>.</li>
+<li><code>measurement</code> holds the float <code>-3.75</code>. The call <code>int(measurement)</code> truncates toward zero, so <code>truncated</code> becomes <code>-3</code>.</li>
+<li><code>message</code> is <code>"score"</code>. The first two calls to <code>print</code> separate their arguments with a space and write <code>score -19</code> and <code>truncated -3</code>.</li>
+<li><code>len(message)</code> counts five code points. The last call writes <code>letters 5</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/values_types.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;charconv&gt;</span>
@@ -105,7 +116,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"truncated "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">truncated</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"letters "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The string view <code>token</code> covers the three characters of <code>"-19"</code>. Brace initialization sets the destination integer <code>parsed</code> to <code>0</code>.</li>
+<li><code>end</code> points just beyond those three characters. <code>std::from_chars</code> consumes the minus sign and both digits, stores <code>-19</code>, and returns success with its cursor equal to <code>end</code>. Both checks pass.</li>
+<li>The <code>double</code> named <code>measurement</code> holds <code>-3.75</code>. Converting it with <code>static_cast&lt;int&gt;</code> drops the fractional part toward zero and gives <code>-3</code>.</li>
+<li>The view named <code>message</code> refers to the five characters of <code>"score"</code>. The first insertion sequence writes that text, a space, and <code>parsed</code>, producing <code>score -19</code>.</li>
+<li>The next two lines use <code>truncated</code> and <code>message.size()</code>, so they read <code>truncated -3</code> and <code>letters 5</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/values_types.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -122,7 +139,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>score -19
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>token</code> starts as the string <code>"-19"</code>. Calling <code>int(token)</code> parses its sign and digits into the integer <code>-19</code>, which is bound to <code>parsed</code>.</li>
+<li><code>measurement</code> holds the float <code>-3.75</code>. The call <code>int(measurement)</code> truncates toward zero, so <code>truncated</code> becomes <code>-3</code>.</li>
+<li><code>message</code> is <code>"score"</code>. The first two calls to <code>print</code> separate their arguments with a space and write <code>score -19</code> and <code>truncated -3</code>.</li>
+<li><code>len(message)</code> counts five code points. The last call writes <code>letters 5</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>score -19
 truncated -3
 letters 5
 </code></pre></div></div>

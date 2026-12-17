@@ -39,7 +39,7 @@
 <p>Both examples use runtime dispatch because different calls can choose different implementations. C++ templates and Python protocols can express other useful styles for this interface. A C++ concept checks a requirement when a template is compiled. A Python protocol lets an unrelated object qualify structurally during type checking. See <a href="generic_constraints.html">concepts and protocols</a> for those forms. For a single short operation, consider a function as the interface. <a href="generic_customization.html">Callable customization</a></p>
 <p>The demo documents a nonnegative unit count. C++ uses an unsigned 32-bit count and widens before multiplying. Callers should validate signed input before converting to unsigned. Python checks for negative counts at checkout.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Interfaces, dispatch and composition languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Interfaces, dispatch and composition languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_polymorphism.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
@@ -84,7 +84,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"per-unit quote="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">per_unit</span><span class="p">.</span><span class="n">quote</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"flat quote="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">flat</span><span class="p">.</span><span class="n">quote</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>make_unique&lt;PerUnit&gt;()</code> creates a <code>PerUnit</code> with an exclusive owner. The owner converts to <code>std::unique_ptr&lt;const Rate&gt;</code> for the checkout parameter and moves into <code>rate_</code>. The null check succeeds.</li>
+<li>The flat checkout takes ownership of a separate <code>Flat</code> object by the same conversion and move. Each checkout stores its own policy.</li>
+<li><code>per_unit.quote(5)</code> calls <code>charge</code> through the base pointer. Virtual dispatch selects <code>PerUnit::charge</code>, which multiplies 4 by 5 in <code>std::uint64_t</code> and returns 20.</li>
+<li><code>flat.quote(5)</code> dispatches to <code>Flat::charge</code>. The flat policy ignores the unit count and returns 12.</li>
+<li>The program prints <code>per-unit quote=20</code> and <code>flat quote=12</code> in that order. At scope exit the virtual destructor allows cleanup through each base pointer.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_polymorphism.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
@@ -125,7 +131,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>PerUnit()</code> and <code>Flat()</code> can be instantiated because both implement the abstract <code>charge</code> method. Each checkout keeps a reference to its supplied rate in <code>_rate</code>.</li>
+<li><code>per_unit.quote(5)</code> passes the nonnegative check. Looking up <code>charge</code> on <code>_rate</code> finds <code>PerUnit.charge</code>, which returns <code>4 * 5</code>, or 20.</li>
+<li>The first formatted string becomes <code>per-unit quote=20</code> and is printed.</li>
+<li><code>flat.quote(5)</code> passes the same check and calls <code>Flat.charge</code>. The flat method returns 12 and the second line is <code>flat quote=12</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_polymorphism.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
@@ -170,7 +181,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"per-unit quote="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">per_unit</span><span class="p">.</span><span class="n">quote</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"flat quote="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">flat</span><span class="p">.</span><span class="n">quote</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>make_unique&lt;PerUnit&gt;()</code> creates a <code>PerUnit</code> with an exclusive owner. The owner converts to <code>std::unique_ptr&lt;const Rate&gt;</code> for the checkout parameter and moves into <code>rate_</code>. The null check succeeds.</li>
+<li>The flat checkout takes ownership of a separate <code>Flat</code> object by the same conversion and move. Each checkout stores its own policy.</li>
+<li><code>per_unit.quote(5)</code> calls <code>charge</code> through the base pointer. Virtual dispatch selects <code>PerUnit::charge</code>, which multiplies 4 by 5 in <code>std::uint64_t</code> and returns 20.</li>
+<li><code>flat.quote(5)</code> dispatches to <code>Flat::charge</code>. The flat policy ignores the unit count and returns 12.</li>
+<li>The program prints <code>per-unit quote=20</code> and <code>flat quote=12</code> in that order. At scope exit the virtual destructor allows cleanup through each base pointer.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_polymorphism.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
@@ -211,7 +228,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>per-unit quote=20
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>PerUnit()</code> and <code>Flat()</code> can be instantiated because both implement the abstract <code>charge</code> method. Each checkout keeps a reference to its supplied rate in <code>_rate</code>.</li>
+<li><code>per_unit.quote(5)</code> passes the nonnegative check. Looking up <code>charge</code> on <code>_rate</code> finds <code>PerUnit.charge</code>, which returns <code>4 * 5</code>, or 20.</li>
+<li>The first formatted string becomes <code>per-unit quote=20</code> and is printed.</li>
+<li><code>flat.quote(5)</code> passes the same check and calls <code>Flat.charge</code>. The flat method returns 12 and the second line is <code>flat quote=12</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>per-unit quote=20
 flat quote=12
 </code></pre></div></div>
 

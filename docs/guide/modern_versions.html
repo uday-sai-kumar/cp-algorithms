@@ -188,7 +188,7 @@
 </table>
 <p>The Python version affects implementation details too. Free-threading changes whether pure Python threads can execute concurrently on cores. It does not remove the need to protect application invariants. Some dependencies may require a compatible build. For annotations, choose a tool that understands the target Python release and remember that runtime introspection can evaluate annotations. <a href="https://docs.python.org/3.14/whatsnew/3.14.html">Python 3.14 changes</a> · <a href="https://docs.python.org/3.15/whatsnew/3.15.html">Python 3.15 changes</a> · <a href="https://docs.python.org/3/howto/free-threading-python.html">Free-threaded Python</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="C++23 features and modern Python versions languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="C++23 features and modern Python versions languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/modern_versions.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -208,7 +208,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"mode="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">built</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"mode="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">mode</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Define <code>mode()</code> with two paths selected by C++23 <code>if consteval</code>. The return type is a view over the selected string literal.</li>
+<li>Evaluate <code>constexpr auto built = mode()</code> as a constant expression. The constant-evaluation branch returns <code>"compile"</code>, and the <code>static_assert</code> checks that result.</li>
+<li>Running <code>main</code> streams the stored view in <code>built</code>, producing <code>mode=compile</code>.</li>
+<li>The call to <code>mode()</code> inside the second stream expression is an ordinary runtime use. It selects the other branch and produces <code>mode=runtime</code>. An optimizer can still simplify the call while preserving this result.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/modern_versions.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="n">stage</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -222,7 +227,12 @@
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="k">for</span> <span class="n">stage</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"compile"</span><span class="p">,</span> <span class="s2">"runtime"</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">describe</span><span class="p">(</span><span class="n">stage</span><span class="p">))</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>When the script runs directly, iterate over the tuple <code>("compile", "runtime")</code>. These are values passed to the function.</li>
+<li>For the first call, <code>stage = "compile"</code>. The literal alternative <code>"compile" | "runtime"</code> matches, and the f-string returns <code>"mode=compile"</code> to the caller.</li>
+<li>The second call passes <code>"runtime"</code>. The same pattern accepts the other alternative, returning <code>"mode=runtime"</code>. The loop prints both returned strings in tuple order.</li>
+<li>An unexpected stage would reach <code>case _</code> and raise <code>ValueError</code>. The two labels in this demo illustrate pattern matching at runtime.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/modern_versions.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -242,7 +252,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"mode="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">built</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"mode="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">mode</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Define <code>mode()</code> with two paths selected by C++23 <code>if consteval</code>. The return type is a view over the selected string literal.</li>
+<li>Evaluate <code>constexpr auto built = mode()</code> as a constant expression. The constant-evaluation branch returns <code>"compile"</code>, and the <code>static_assert</code> checks that result.</li>
+<li>Running <code>main</code> streams the stored view in <code>built</code>, producing <code>mode=compile</code>.</li>
+<li>The call to <code>mode()</code> inside the second stream expression is an ordinary runtime use. It selects the other branch and produces <code>mode=runtime</code>. An optimizer can still simplify the call while preserving this result.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/modern_versions.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="n">stage</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -256,7 +271,12 @@
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="k">for</span> <span class="n">stage</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"compile"</span><span class="p">,</span> <span class="s2">"runtime"</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">describe</span><span class="p">(</span><span class="n">stage</span><span class="p">))</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>mode=compile
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>When the script runs directly, iterate over the tuple <code>("compile", "runtime")</code>. These are values passed to the function.</li>
+<li>For the first call, <code>stage = "compile"</code>. The literal alternative <code>"compile" | "runtime"</code> matches, and the f-string returns <code>"mode=compile"</code> to the caller.</li>
+<li>The second call passes <code>"runtime"</code>. The same pattern accepts the other alternative, returning <code>"mode=runtime"</code>. The loop prints both returned strings in tuple order.</li>
+<li>An unexpected stage would reach <code>case _</code> and raise <code>ValueError</code>. The two labels in this demo illustrate pattern matching at runtime.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>mode=compile
 mode=runtime
 </code></pre></div></div>
 

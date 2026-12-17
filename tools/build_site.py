@@ -397,10 +397,23 @@ def code_tab_button(panel_id, name):
     return f'<button type="button" role="tab" id="{panel_id}-tab" aria-controls="{panel_id}">{name}</button>'
 
 
-def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False):
+def with_dry_run(source, steps, panel_id, heading_level, language_label):
+    if steps is None:
+        return source
+    target = f"{panel_id}-dry-run"
+    heading = f"h{heading_level}"
+    return (f'<a class="code-dry-run-link" href="#{target}" '
+            f'aria-label="Jump to the {language_label} dry run">Jump to dry run</a>'
+            f'{source}<section class="code-dry-run prose" id="{target}" aria-labelledby="{target}-title">'
+            f'<{heading} id="{target}-title">{language_label} step-by-step dry run</{heading}>'
+            f'{steps}</section>')
+
+
+def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False, dry_runs=None):
     variants = topic.get("variants", ())
     if article is not None:
         variants = [item for item in variants if "upstream" not in item or article in item["upstream"]]
+    dry_runs = dry_runs or {}
     label = escape(topic["title"])
     tabs = []
     panes = []
@@ -408,6 +421,7 @@ def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False)
         panel_id = f"{anchor}-{language}" if anchor else language
         tabs.append(code_tab_button(panel_id, name))
         source = language_examples(topic[language], language, name, panel_id, heading_level, variants)
+        source = with_dry_run(source, dry_runs.get(language), panel_id, heading_level, name)
         panes.append(f'<div class="code-language" id="{panel_id}">{source}</div>')
     compare_attr = ""
     if compare:
@@ -418,8 +432,9 @@ def code_tabs(topic, *, anchor="", heading_level=2, article=None, compare=False)
         example_level = heading_level + 1 if variants else heading_level
         for language, name in LANGUAGES:
             heading = f"<h{heading_level}>{name}</h{heading_level}>" if variants else ""
-            source = language_examples(topic[language], language, name, f"{panel_id}-{language}",
-                                       example_level, variants)
+            column_id = f"{panel_id}-{language}"
+            source = language_examples(topic[language], language, name, column_id, example_level, variants)
+            source = with_dry_run(source, dry_runs.get(language), column_id, example_level, name)
             columns.append(f'<div class="compare-column">{heading}{source}</div>')
         panes.append(f'<div class="code-language" id="{panel_id}" hidden>'
                      f'<div class="code-comparison">{"".join(columns)}</div></div>')
@@ -461,14 +476,30 @@ def guide_sources(lesson):
             "python": lesson.get("python", f"guide/python/{slug}.py")}
 
 
+def guide_dry_runs(lesson):
+    path = ROOT / "guide/dry_runs" / f'{lesson["id"]}.md'
+    cpp, marker, python = path.read_text(encoding="utf-8").partition("\n<!-- python -->\n")
+    if not marker or "<!-- python -->" in python:
+        raise ValueError(f"Expected one Python dry-run marker in {path}")
+    runs = {}
+    for language, text in (("cpp", cpp), ("python", python)):
+        steps = markdown.markdown(text.strip())
+        if not steps.startswith("<ol>") or not steps.endswith("</ol>"):
+            raise ValueError(f"Expected an ordered {language} dry run in {path}")
+        runs[language] = steps
+    return runs
+
+
 def guide_example(lesson):
     sources = dict(lesson, **guide_sources(lesson))
-    sample = []
+    sample_input = ""
     if "input" in lesson:
-        sample.append(f'<h3 id="sample-input">Sample input</h3><pre><code>{escape(lesson["input"])}</code></pre>')
-    sample.append(f'<h3 id="output">Expected output</h3><pre><code>{escape(lesson["output"])}</code></pre>')
-    return (f'<div class="guide-example">{code_tabs(sources, heading_level=3, compare=True)}'
-            f'<p role="status" id="copy-status"></p><div class="prose">{"".join(sample)}</div></div>')
+        sample_input = (f'<div class="prose"><h3 id="sample-input">Sample input</h3>'
+                        f'<pre><code>{escape(lesson["input"])}</code></pre></div>')
+    sample_output = f'<h3 id="output">Expected output</h3><pre><code>{escape(lesson["output"])}</code></pre>'
+    tabs = code_tabs(sources, heading_level=3, compare=True, dry_runs=guide_dry_runs(lesson))
+    return (f'<div class="guide-example">{sample_input}{tabs}'
+            f'<p role="status" id="copy-status"></p><div class="prose">{sample_output}</div></div>')
 
 
 def guide_lesson(lesson):
@@ -536,7 +567,7 @@ def guide_files():
     intro = f"""<div class="intro"><h1>C++23 and Python language guide</h1>
 <p>Study both languages from your first program through generic programming, standard libraries, and concurrency.</p>
 <p><a href="guide/{ordered[0]['id']}.html">Start with {escape(ordered[0]['title'])}</a> or find a chapter below.
-Use Compare for both examples or choose one language to read it at full width.</p></div>"""
+Each example has a step-by-step dry run. Use Compare to read both languages together.</p></div>"""
     files["guide.html"] = site_page("Language guide", intro + search_box("Find a chapter") + "".join(sections),
                                    active_page="guide",
                                    headings=group_outline(group for group, _ in guide_sections()))

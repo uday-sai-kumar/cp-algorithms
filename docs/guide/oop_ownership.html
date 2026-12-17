@@ -39,7 +39,7 @@
 <p>Follow the C++ rule of zero by choosing members that already handle copying, moving, and destruction. Use <code>std::unique_ptr</code> for exclusive ownership, often created by <code>std::make_unique</code> for ordinary C++ objects. Use <code>std::shared_ptr</code> for genuinely shared ownership and <code>std::weak_ptr</code> when a relationship should observe a shared object without keeping it alive. A pair of owning pointers in a cycle can keep both objects alive. A weak pointer’s <code>lock()</code> returns a shared owner if the object is still alive. <a href="https://eel.is/c++draft/util.smartptr">C++ shared and weak pointers</a></p>
 <p>Copying a C++ value object and sharing a resource are different policies. Ask whether callers need a new resource, a shared owner, or a temporary borrow. In Python, design who may close the resource, and use <code>with</code>, <code>try/finally</code>, or an explicit close operation at that boundary.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Ownership, borrowing and RAII languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Ownership, borrowing and RAII languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_ownership.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdio&gt;</span>
@@ -73,7 +73,13 @@
 <span class="w">    </span><span class="n">owner</span><span class="p">.</span><span class="n">reset</span><span class="p">();</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"closed</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>On the successful path, <code>std::tmpfile()</code> returns an open file. <code>original</code> takes ownership as a <code>std::unique_ptr&lt;std::FILE, CloseFile&gt;</code> and passes the null check.</li>
+<li>The move to <code>owner</code> transfers the handle and leaves <code>original</code> empty. <code>borrowed</code> is a reference to the file and has no ownership responsibility.</li>
+<li><code>std::fputs</code> writes the bytes <code>OK</code>. <code>std::fseek</code> returns the position to the start so <code>std::fread</code> can fill the first two bytes of <code>data</code>.</li>
+<li>The third byte of the zero-initialized array remains the string terminator. Streaming <code>data</code> prints <code>read OK</code>.</li>
+<li><code>owner.reset()</code> invokes <code>CloseFile</code> to close the file. The borrow is unused after that point and the program prints <code>closed</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_ownership.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryFile</span>
@@ -91,7 +97,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The <code>with</code> statement creates a temporary binary file in read and write mode. The enter result is bound to <code>owner</code>.</li>
+<li><code>borrowed = owner</code> binds a second name to the same object. Writing <code>b"OK"</code> advances the file position and <code>seek(0)</code> returns it to the start.</li>
+<li><code>read(2)</code> obtains <code>b"OK"</code>. ASCII decoding produces <code>OK</code> and <code>print</code> emits <code>read OK</code>.</li>
+<li>Leaving the <code>with</code> block closes the file. The <code>owner</code> name still refers to the object, so the program checks <code>owner.closed</code> and prints <code>closed</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_ownership.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdio&gt;</span>
@@ -125,7 +136,13 @@
 <span class="w">    </span><span class="n">owner</span><span class="p">.</span><span class="n">reset</span><span class="p">();</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"closed</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>On the successful path, <code>std::tmpfile()</code> returns an open file. <code>original</code> takes ownership as a <code>std::unique_ptr&lt;std::FILE, CloseFile&gt;</code> and passes the null check.</li>
+<li>The move to <code>owner</code> transfers the handle and leaves <code>original</code> empty. <code>borrowed</code> is a reference to the file and has no ownership responsibility.</li>
+<li><code>std::fputs</code> writes the bytes <code>OK</code>. <code>std::fseek</code> returns the position to the start so <code>std::fread</code> can fill the first two bytes of <code>data</code>.</li>
+<li>The third byte of the zero-initialized array remains the string terminator. Streaming <code>data</code> prints <code>read OK</code>.</li>
+<li><code>owner.reset()</code> invokes <code>CloseFile</code> to close the file. The borrow is unused after that point and the program prints <code>closed</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_ownership.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryFile</span>
@@ -143,7 +160,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>read OK
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The <code>with</code> statement creates a temporary binary file in read and write mode. The enter result is bound to <code>owner</code>.</li>
+<li><code>borrowed = owner</code> binds a second name to the same object. Writing <code>b"OK"</code> advances the file position and <code>seek(0)</code> returns it to the start.</li>
+<li><code>read(2)</code> obtains <code>b"OK"</code>. ASCII decoding produces <code>OK</code> and <code>print</code> emits <code>read OK</code>.</li>
+<li>Leaving the <code>with</code> block closes the file. The <code>owner</code> name still refers to the object, so the program checks <code>owner.closed</code> and prints <code>closed</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>read OK
 closed
 </code></pre></div></div>
 

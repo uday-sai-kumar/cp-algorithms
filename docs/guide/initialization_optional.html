@@ -38,7 +38,7 @@
 <p>C++ <code>std::optional&lt;int&gt;</code> has two states. It can contain an integer or be empty. A default-constructed optional is empty and <code>std::optional&lt;int&gt;{0}</code> is full. Use <code>has_value()</code> or <code>if (score)</code> to test whether it contains a value. The <code>value()</code> member throws on an empty optional. The <code>value_or(fallback)</code> member returns the stored value or the given fallback. Ordinary argument expressions are evaluated before <code>value_or</code> runs, so use an explicit branch when computing the fallback is expensive. <a href="https://en.cppreference.com/cpp/utility/optional">C++ optional reference</a>.</p>
 <p>In Python, <code>int | None</code> describes either an integer or the singleton <code>None</code>. Use <code>score is None</code> when checking for absence. A truth test also treats legitimate values such as <code>0</code> and an empty collection as false. Consequently, <code>score or 12</code> replaces zero with 12. The sample preserves zero and applies the fallback only to absence. <a href="https://docs.python.org/3.10/library/stdtypes.html#truth-value-testing">Python truth value testing</a>.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Initialize variables and represent absence languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Initialize variables and represent absence languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/initialization_optional.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -59,7 +59,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"zero "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">choose_score</span><span class="p">(</span><span class="n">zero</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"earned "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">choose_score</span><span class="p">(</span><span class="n">earned</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>int rounds{}</code> initializes <code>rounds</code> to <code>0</code>. <code>missing</code> is an empty optional, while <code>zero</code> and <code>earned</code> hold <code>0</code> and <code>7</code>.</li>
+<li>Streaming <code>rounds</code> writes <code>rounds 0</code>.</li>
+<li>In <code>choose_score(missing, 12)</code>, the copied optional is empty. <code>value_or(12)</code> supplies the fallback, giving <code>missing 12</code>.</li>
+<li>In <code>choose_score(zero, 12)</code>, the optional contains <code>0</code>, so <code>value_or(12)</code> returns the stored integer and prints <code>zero 0</code>.</li>
+<li><code>choose_score(earned, 12)</code> returns the stored <code>7</code>, producing <code>earned 7</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/initialization_optional.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">choose_score</span><span class="p">(</span><span class="n">score</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">fallback</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -80,7 +86,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>rounds</code> starts at <code>0</code>. The three score bindings are <code>missing = None</code>, <code>zero = 0</code>, and <code>earned = 7</code>.</li>
+<li>The first <code>print</code> writes <code>rounds 0</code>.</li>
+<li>With <code>missing</code> passed into <code>choose_score</code>, the test <code>score is None</code> succeeds. The expression returns <code>12</code>, producing <code>missing 12</code>.</li>
+<li>With the integer <code>0</code> passed in, the identity check is false and the expression keeps the score. The line is <code>zero 0</code>.</li>
+<li>Passing <code>7</code> also selects the score, so the final line is <code>earned 7</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/initialization_optional.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -101,7 +113,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"zero "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">choose_score</span><span class="p">(</span><span class="n">zero</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"earned "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">choose_score</span><span class="p">(</span><span class="n">earned</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>int rounds{}</code> initializes <code>rounds</code> to <code>0</code>. <code>missing</code> is an empty optional, while <code>zero</code> and <code>earned</code> hold <code>0</code> and <code>7</code>.</li>
+<li>Streaming <code>rounds</code> writes <code>rounds 0</code>.</li>
+<li>In <code>choose_score(missing, 12)</code>, the copied optional is empty. <code>value_or(12)</code> supplies the fallback, giving <code>missing 12</code>.</li>
+<li>In <code>choose_score(zero, 12)</code>, the optional contains <code>0</code>, so <code>value_or(12)</code> returns the stored integer and prints <code>zero 0</code>.</li>
+<li><code>choose_score(earned, 12)</code> returns the stored <code>7</code>, producing <code>earned 7</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/initialization_optional.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">choose_score</span><span class="p">(</span><span class="n">score</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">fallback</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -122,7 +140,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>rounds 0
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>rounds</code> starts at <code>0</code>. The three score bindings are <code>missing = None</code>, <code>zero = 0</code>, and <code>earned = 7</code>.</li>
+<li>The first <code>print</code> writes <code>rounds 0</code>.</li>
+<li>With <code>missing</code> passed into <code>choose_score</code>, the test <code>score is None</code> succeeds. The expression returns <code>12</code>, producing <code>missing 12</code>.</li>
+<li>With the integer <code>0</code> passed in, the identity check is false and the expression keeps the score. The line is <code>zero 0</code>.</li>
+<li>Passing <code>7</code> also selects the score, so the final line is <code>earned 7</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>rounds 0
 missing 12
 zero 0
 earned 7

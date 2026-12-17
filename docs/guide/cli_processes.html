@@ -85,7 +85,7 @@
 <p>Python's <code>logging</code> uses loggers, handlers, and formatters. Give modules named loggers with <code>logging.getLogger(__name__)</code>. Configure handler destinations and verbosity at the entry point. For example, <code>logger.info("read %d records", count)</code> keeps the format and argument separate. In C++, <code>std::cerr</code> is enough for small diagnostics. A larger application usually uses a logging library to add timestamps, levels, structured fields, and buffering.</p>
 <p>Report the action and bounded context that helps someone fix a failure. A message such as “record 52 has an invalid score” is more useful than “bad input.” Keep standard output stable for scripts and online judges. Return a failing status when the program cannot produce its advertised result.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Command-line arguments, processes, and logging languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Command-line arguments, processes, and logging languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/cli_processes.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;charconv&gt;</span>
@@ -108,7 +108,12 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"limit="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>With no extra command-line arguments, <code>argc</code> is 1 because <code>argv[0]</code> holds the invocation name. Initialize <code>limit</code> to 3.</li>
+<li>The <code>argc == 3</code> condition is false, so the short-circuit check never reads <code>argv[1]</code>. The usage-error condition <code>argc != 1</code> is also false.</li>
+<li>The program reaches the output statement with the default still intact and prints <code>limit=3</code>.</li>
+<li>With <code>--limit 7</code>, the first branch would instead parse the text <code>"7"</code>. Since the conversion consumes all characters and the result is nonnegative, it would print <code>limit=7</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/cli_processes.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
@@ -125,7 +130,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Create an <code>ArgumentParser</code> and register <code>--limit</code> with an integer converter and default 3.</li>
+<li>With no extra arguments, <code>parse_args()</code> creates a namespace with <code>args.limit = 3</code>. The integer converter is used for a supplied argument.</li>
+<li>The explicit check <code>args.limit &lt; 0</code> is false, so the f-string prints <code>limit=3</code>.</li>
+<li>If the user passes <code>--limit 7</code>, the parser converts <code>"7"</code> to an integer and puts it in the namespace. A negative integer reaches <code>parser.error</code>, while invalid integer text fails during argument parsing.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/cli_processes.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;charconv&gt;</span>
@@ -148,7 +158,12 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"limit="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>With no extra command-line arguments, <code>argc</code> is 1 because <code>argv[0]</code> holds the invocation name. Initialize <code>limit</code> to 3.</li>
+<li>The <code>argc == 3</code> condition is false, so the short-circuit check never reads <code>argv[1]</code>. The usage-error condition <code>argc != 1</code> is also false.</li>
+<li>The program reaches the output statement with the default still intact and prints <code>limit=3</code>.</li>
+<li>With <code>--limit 7</code>, the first branch would instead parse the text <code>"7"</code>. Since the conversion consumes all characters and the result is nonnegative, it would print <code>limit=7</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/cli_processes.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
@@ -165,7 +180,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>limit=3
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Create an <code>ArgumentParser</code> and register <code>--limit</code> with an integer converter and default 3.</li>
+<li>With no extra arguments, <code>parse_args()</code> creates a namespace with <code>args.limit = 3</code>. The integer converter is used for a supplied argument.</li>
+<li>The explicit check <code>args.limit &lt; 0</code> is false, so the f-string prints <code>limit=3</code>.</li>
+<li>If the user passes <code>--limit 7</code>, the parser converts <code>"7"</code> to an integer and puts it in the namespace. A negative integer reaches <code>parser.error</code>, while invalid integer text fails during argument parsing.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>limit=3
 </code></pre></div></div>
 
 <h2 id="practice">Practice</h2>

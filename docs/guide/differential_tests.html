@@ -71,7 +71,7 @@
 <p>On failure, print the actual input, expected result, and observed result. Preserve the smallest failing fixture in the test suite. Try removing elements, shortening strings, or reducing magnitudes while preserving failure. A useful regression test survives changes to the generator.</p>
 <p>Independent useful properties provide a second layer. For this problem, permuting the input preserves the count. Appending a value <code>x</code> exactly adds the count of earlier values equal to <code>target - x</code>. The count lies between zero and the number of index pairs. Run large tests after proving the fast algorithm against small inputs, so resource bounds and arithmetic receive separate attention.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Brute-force and differential testing languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Brute-force and differential testing languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/differential_tests.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
@@ -133,7 +133,14 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"matched="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">trials</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Run both counters on the empty case. Neither finds a pair, so the first comparison succeeds with 0.</li>
+<li>Test <code>{1, 1, 1}</code> with target 2. The brute force enumerates the three distinct index pairs. The fast version looks up the complement 1 before inserting the current item, adding 0, 1, and 2 previous matches. Both return 3.</li>
+<li>In <code>{-2, 0, 2, 2}</code> with target 0, each 2 matches the earlier -2. The lone zero has no earlier zero, so both versions return 2.</li>
+<li>Start the generator at state 42. The first update gives state 1083814273 and <code>state &gt;&gt; 16</code> gives 16537. Its remainder modulo 16 is 9, the first generated length. The next samples produce <code>[-5, -2, 5, -4, 4, 4, 3, -5, 4]</code> and target 3.</li>
+<li>On that generated case, only the zero-based pair <code>(1, 2)</code> adds to 3. The fast loop finds the earlier -2 when it processes 5. Widening before subtraction or addition keeps the C++ arithmetic safe for ordinary <code>int</code> inputs to the counters.</li>
+<li>Continue through the other 299 generated cases. A mismatch would print diagnostic details and throw. Every comparison succeeds, so the three explicit cases plus 300 generated cases give <code>matched=303</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/differential_tests.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">brute_pairs</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">target</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -184,7 +191,14 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Check the empty list with target 0. The nested loop has no index pairs, and the fast loop has no values to visit, so each returns 0.</li>
+<li>On <code>[1, 1, 1]</code> with target 2, the brute force adds three true comparisons. <code>seen.get(1, 0)</code> returns 0, 1, and 2 on successive visits, before the current 1 is counted. These contributions also sum to 3.</li>
+<li>For <code>[-2, 0, 2, 2]</code> the running count stays at 0 after -2 and 0, then increases to 1 and 2 because both copies of 2 see the preceding -2.</li>
+<li><code>sample()</code> updates the enclosing <code>state</code> using <code>nonlocal</code> and reduces it modulo <code>2**32</code>. From seed 42, its first returned value is 16537, giving length 9. The first list is <code>[-5, -2, 5, -4, 4, 4, 3, -5, 4]</code> and the target is 3.</li>
+<li>Both counters find one pair in that generated case, from -2 at index 1 and 5 at index 2. Repeating the checks for all 300 generated cases raises no <code>AssertionError</code>.</li>
+<li>After all three explicit cases and 300 generated ones match, the final f-string prints <code>matched=303</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/differential_tests.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
@@ -246,7 +260,14 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"matched="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">trials</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Run both counters on the empty case. Neither finds a pair, so the first comparison succeeds with 0.</li>
+<li>Test <code>{1, 1, 1}</code> with target 2. The brute force enumerates the three distinct index pairs. The fast version looks up the complement 1 before inserting the current item, adding 0, 1, and 2 previous matches. Both return 3.</li>
+<li>In <code>{-2, 0, 2, 2}</code> with target 0, each 2 matches the earlier -2. The lone zero has no earlier zero, so both versions return 2.</li>
+<li>Start the generator at state 42. The first update gives state 1083814273 and <code>state &gt;&gt; 16</code> gives 16537. Its remainder modulo 16 is 9, the first generated length. The next samples produce <code>[-5, -2, 5, -4, 4, 4, 3, -5, 4]</code> and target 3.</li>
+<li>On that generated case, only the zero-based pair <code>(1, 2)</code> adds to 3. The fast loop finds the earlier -2 when it processes 5. Widening before subtraction or addition keeps the C++ arithmetic safe for ordinary <code>int</code> inputs to the counters.</li>
+<li>Continue through the other 299 generated cases. A mismatch would print diagnostic details and throw. Every comparison succeeds, so the three explicit cases plus 300 generated cases give <code>matched=303</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/differential_tests.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">brute_pairs</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">target</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -297,7 +318,14 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>matched=303
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Check the empty list with target 0. The nested loop has no index pairs, and the fast loop has no values to visit, so each returns 0.</li>
+<li>On <code>[1, 1, 1]</code> with target 2, the brute force adds three true comparisons. <code>seen.get(1, 0)</code> returns 0, 1, and 2 on successive visits, before the current 1 is counted. These contributions also sum to 3.</li>
+<li>For <code>[-2, 0, 2, 2]</code> the running count stays at 0 after -2 and 0, then increases to 1 and 2 because both copies of 2 see the preceding -2.</li>
+<li><code>sample()</code> updates the enclosing <code>state</code> using <code>nonlocal</code> and reduces it modulo <code>2**32</code>. From seed 42, its first returned value is 16537, giving length 9. The first list is <code>[-5, -2, 5, -4, 4, 4, 3, -5, 4]</code> and the target is 3.</li>
+<li>Both counters find one pair in that generated case, from -2 at index 1 and 5 at index 2. Repeating the checks for all 300 generated cases raises no <code>AssertionError</code>.</li>
+<li>After all three explicit cases and 300 generated ones match, the final f-string prints <code>matched=303</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>matched=303
 </code></pre></div></div>
 
 <h2 id="practice">Practice</h2>

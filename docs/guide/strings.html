@@ -86,7 +86,7 @@
 </code></pre></div>
 <p>Building a large output by repeated string concatenation can duplicate work. In C++, append to one owning string and reserve space when a useful estimate is known. In Python, collect pieces and join once. Treat extra delimiters and quoting consistently. For names that may contain the delimiter, use a real format parser such as the <a href="data_formats.html">CSV parser</a>. For repeated pattern searches on large inputs, see <a href="../reference/string/prefix-function.html">the string-processing reference</a> and <a href="functional_text.html">text and regex</a>.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Slices, substring search and joining languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Slices, substring search and joining languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/strings.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -120,7 +120,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"west_present="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">has_west</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"joined="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">joined</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Store <code>"north|east|south"</code> in an owning string and create a <code>string_view</code> borrowing that live storage. The first <code>find('|')</code> gets offset 5. Starting the next search at offset 6 finds the other delimiter at 10.</li>
+<li>Calculate <code>first + 1 = 6</code> and <code>second - first - 1 = 4</code>. C++ <code>substr(6, 4)</code> reads four characters beginning at 6, producing the view <code>east</code>.</li>
+<li>Form views for <code>north</code>, <code>east</code>, and <code>south</code>. The append loop builds the owning string <code>north</code>, then <code>north / east</code>, then <code>north / east / south</code>. It inserts a separator only before fields after the first.</li>
+<li>Searching for <code>"south"</code> finds offset 11. Searching for <code>"west"</code> returns <code>npos</code>, so <code>has_west</code> is false.</li>
+<li>The four lines are <code>middle=east</code>, <code>south_at=11</code>, <code>west_present=no</code>, and <code>joined=north / east / south</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/strings.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -147,7 +153,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Assign the text <code>"north|east|south"</code>. <code>find("|")</code> and the search starting at <code>first + 1</code> produce positions 5 and 10. Both searches succeed, so the error checks are skipped.</li>
+<li>Slice <code>text[6:10]</code> to obtain <code>"east"</code>. Python's upper endpoint is exclusive. The other two slices produce <code>"north"</code> and <code>"south"</code>.</li>
+<li><code>" / ".join(fields)</code> combines the tuple in order, producing <code>"north / east / south"</code> with separators between fields.</li>
+<li><code>text.find("south")</code> returns 11, and the membership expression for <code>"west"</code> is false. The conditional expression selects <code>"no"</code>.</li>
+<li>The f-strings print <code>middle=east</code>, <code>south_at=11</code>, <code>west_present=no</code>, and <code>joined=north / east / south</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/strings.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -181,7 +193,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"west_present="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">has_west</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"joined="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">joined</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Store <code>"north|east|south"</code> in an owning string and create a <code>string_view</code> borrowing that live storage. The first <code>find('|')</code> gets offset 5. Starting the next search at offset 6 finds the other delimiter at 10.</li>
+<li>Calculate <code>first + 1 = 6</code> and <code>second - first - 1 = 4</code>. C++ <code>substr(6, 4)</code> reads four characters beginning at 6, producing the view <code>east</code>.</li>
+<li>Form views for <code>north</code>, <code>east</code>, and <code>south</code>. The append loop builds the owning string <code>north</code>, then <code>north / east</code>, then <code>north / east / south</code>. It inserts a separator only before fields after the first.</li>
+<li>Searching for <code>"south"</code> finds offset 11. Searching for <code>"west"</code> returns <code>npos</code>, so <code>has_west</code> is false.</li>
+<li>The four lines are <code>middle=east</code>, <code>south_at=11</code>, <code>west_present=no</code>, and <code>joined=north / east / south</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/strings.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -208,7 +226,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>middle=east
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Assign the text <code>"north|east|south"</code>. <code>find("|")</code> and the search starting at <code>first + 1</code> produce positions 5 and 10. Both searches succeed, so the error checks are skipped.</li>
+<li>Slice <code>text[6:10]</code> to obtain <code>"east"</code>. Python's upper endpoint is exclusive. The other two slices produce <code>"north"</code> and <code>"south"</code>.</li>
+<li><code>" / ".join(fields)</code> combines the tuple in order, producing <code>"north / east / south"</code> with separators between fields.</li>
+<li><code>text.find("south")</code> returns 11, and the membership expression for <code>"west"</code> is false. The conditional expression selects <code>"no"</code>.</li>
+<li>The f-strings print <code>middle=east</code>, <code>south_at=11</code>, <code>west_present=no</code>, and <code>joined=north / east / south</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>middle=east
 south_at=11
 west_present=no
 joined=north / east / south

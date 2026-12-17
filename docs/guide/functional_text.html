@@ -38,7 +38,7 @@
 <p>Python <code>re.compile</code> creates a pattern object. <code>fullmatch</code> checks the entire input, <code>match</code> checks the beginning and <code>search</code> finds a substring anywhere. An absent match returns <code>None</code>. Use <code>group</code>, <code>groups</code>, <code>groupdict</code> and <code>span</code> to extract captured fields and positions. <code>findall</code> returns a list whose shape depends on the capture groups, while <code>finditer</code> yields match objects. <code>split</code> separates by a regex, <code>sub</code> replaces occurrences, and <code>subn</code> also returns the replacement count. Useful flags include <code>IGNORECASE</code>, <code>MULTILINE</code>, <code>DOTALL</code>, <code>VERBOSE</code> and <code>ASCII</code> for Python character semantics. Raw strings reduce double escaping, and <code>re.escape</code> protects literal text when constructing patterns. <a href="https://docs.python.org/3.10/library/re.html">Python re</a></p>
 <p>C++ <code>regex_match</code>, <code>regex_search</code>, <code>sregex_iterator</code> and <code>regex_replace</code> support similar workflows. <code>std::regex</code> defaults to modified ECMAScript grammar. Match results hold input iterators, so keep the source alive when reading captures. Match and output behavior can diverge across grammars. Use explicit ASCII classes when the problem means ASCII and test replacements independently. For capture references, Python replacement strings accept forms such as <code>\g&lt;1&gt;</code>, while default C++ replacement formatting uses <code>$1</code>. <a href="https://eel.is/c++draft/re.alg">C++ regex algorithms</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Text formatting and regular expressions languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Text formatting and regular expressions languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_text.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iomanip&gt;</span>
@@ -74,7 +74,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"rate="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">rendered</span><span class="p">.</span><span class="n">str</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="cp">#endif</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Compile the pattern with one group for <code>[a-z]+</code> and another for <code>[0-9]+</code>, separated by the literal <code>score=</code> after the initial <code>id=</code>.</li>
+<li><code>regex_match</code> accepts the entire input <code>id=oak score=27</code> and prints <code>valid=yes</code>.</li>
+<li>Read capture <code>1</code> as <code>oak</code> and capture <code>2</code> as <code>27</code>, producing <code>id=oak</code> and <code>score=27</code>.</li>
+<li>Replace each match of the single-character pattern <code>[0-9]</code> with <code>#</code>. Two digits are found, so print <code>censored=id=oak score=##</code>.</li>
+<li>Format <code>0.375</code> with three fractional digits. <code>std::format</code> and the fixed-precision stream fallback both print <code>rate=0.375</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_text.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
@@ -89,7 +95,12 @@
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"score=</span><span class="si">{</span><span class="n">score</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"censored="</span> <span class="o">+</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[0-9]"</span><span class="p">,</span> <span class="s2">"#"</span><span class="p">,</span> <span class="n">text</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rate=</span><span class="si">{</span><span class="mf">0.375</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Compile the raw-string pattern and apply <code>fullmatch</code> to <code>id=oak score=27</code>. The full input fits, so the truthy match gives <code>valid=yes</code>.</li>
+<li><code>match.groups()</code> returns the two captured strings <code>('oak', '27')</code>. Unpack and print <code>id=oak</code> and <code>score=27</code>.</li>
+<li><code>re.sub</code> finds both individual digits and replaces each with <code>#</code>, giving <code>censored=id=oak score=##</code>.</li>
+<li>The f-string format <code>.3f</code> keeps three fractional digits and prints <code>rate=0.375</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_text.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iomanip&gt;</span>
@@ -125,7 +136,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"rate="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">rendered</span><span class="p">.</span><span class="n">str</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="cp">#endif</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Compile the pattern with one group for <code>[a-z]+</code> and another for <code>[0-9]+</code>, separated by the literal <code>score=</code> after the initial <code>id=</code>.</li>
+<li><code>regex_match</code> accepts the entire input <code>id=oak score=27</code> and prints <code>valid=yes</code>.</li>
+<li>Read capture <code>1</code> as <code>oak</code> and capture <code>2</code> as <code>27</code>, producing <code>id=oak</code> and <code>score=27</code>.</li>
+<li>Replace each match of the single-character pattern <code>[0-9]</code> with <code>#</code>. Two digits are found, so print <code>censored=id=oak score=##</code>.</li>
+<li>Format <code>0.375</code> with three fractional digits. <code>std::format</code> and the fixed-precision stream fallback both print <code>rate=0.375</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_text.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
@@ -140,7 +157,12 @@
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"score=</span><span class="si">{</span><span class="n">score</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"censored="</span> <span class="o">+</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[0-9]"</span><span class="p">,</span> <span class="s2">"#"</span><span class="p">,</span> <span class="n">text</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rate=</span><span class="si">{</span><span class="mf">0.375</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>valid=yes
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Compile the raw-string pattern and apply <code>fullmatch</code> to <code>id=oak score=27</code>. The full input fits, so the truthy match gives <code>valid=yes</code>.</li>
+<li><code>match.groups()</code> returns the two captured strings <code>('oak', '27')</code>. Unpack and print <code>id=oak</code> and <code>score=27</code>.</li>
+<li><code>re.sub</code> finds both individual digits and replaces each with <code>#</code>, giving <code>censored=id=oak score=##</code>.</li>
+<li>The f-string format <code>.3f</code> keeps three fractional digits and prints <code>rate=0.375</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>valid=yes
 id=oak
 score=27
 censored=id=oak score=##

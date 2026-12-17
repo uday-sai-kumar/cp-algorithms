@@ -74,7 +74,7 @@
 <p>An ABI describes details such as calling convention, type layout, and symbol names. To expose compiled functionality to Python, keep the boundary small and document who allocates and frees each buffer. A C-compatible interface can pass integer widths, pointers, lengths, and error codes. Python can call suitable native libraries through <code>ctypes</code>. Production bindings may also use a native extension or a binding layer. Specify argument and return types when using <code>ctypes</code>. Let each allocation be released by the component and allocator that own it. Keep C++ exceptions on the C++ side and translate them at the boundary.</p>
 <p>The Python buffer protocol can expose contiguous or strided memory without copying. Check the element type, shape, stride, read-only flag, and lifetime before native access. A network or file format remains a separate contract even if both participants run on the same machine. <a href="https://docs.python.org/3/library/struct.html">Python struct</a> · <a href="https://docs.python.org/3/library/ctypes.html">Python ctypes</a> · <a href="https://en.cppreference.com/w/cpp/language/objects.html">C++ object representation</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Binary layout, endianness, and interoperability languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Binary layout, endianness, and interoperability languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/binary_interop.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -100,7 +100,12 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Call <code>encode(0x12345678, 42)</code>. The first argument fills a 32-bit unsigned ID and the second fills a 16-bit unsigned count.</li>
+<li>Shift the ID right by 24, 16, and 8 bits for the first three bytes. Each cast to <code>uint8_t</code> keeps the bottom eight bits of the shifted value. Casting the unshifted ID gives the fourth byte. The result so far is <code>12 34 56 78</code> in hexadecimal.</li>
+<li>Count 42 is <code>0x002a</code>. Shifting right by 8 yields <code>00</code> and casting the original count yields <code>2a</code>. Append those bytes to put the count in big-endian order as well.</li>
+<li>Iterate over the six bytes. Unary <code>+</code> promotes each to a number for streaming, and <code>std::hex</code> with zero fill and width 2 emits two hexadecimal digits per byte. The line is <code>12345678002a</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/binary_interop.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
@@ -109,7 +114,12 @@
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">record</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&gt;IH"</span><span class="p">,</span> <span class="mh">0x12345678</span><span class="p">,</span> <span class="mi">42</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">hex</span><span class="p">())</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Read the format string <code>"&gt;IH"</code> from left to right. <code>&gt;</code> requests big-endian order, <code>I</code> is a 4-byte unsigned integer, and <code>H</code> is a 2-byte unsigned integer with these standard sizes.</li>
+<li>Pack the ID <code>0x12345678</code> into the first four bytes, in order <code>12 34 56 78</code>.</li>
+<li>Convert 42 to its unsigned 16-bit representation <code>0x002a</code> and append bytes <code>00 2a</code>, making the complete record six bytes long.</li>
+<li><code>record.hex()</code> turns each byte into two lowercase hexadecimal digits without spaces, and <code>print</code> emits <code>12345678002a</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/binary_interop.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -135,7 +145,12 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Call <code>encode(0x12345678, 42)</code>. The first argument fills a 32-bit unsigned ID and the second fills a 16-bit unsigned count.</li>
+<li>Shift the ID right by 24, 16, and 8 bits for the first three bytes. Each cast to <code>uint8_t</code> keeps the bottom eight bits of the shifted value. Casting the unshifted ID gives the fourth byte. The result so far is <code>12 34 56 78</code> in hexadecimal.</li>
+<li>Count 42 is <code>0x002a</code>. Shifting right by 8 yields <code>00</code> and casting the original count yields <code>2a</code>. Append those bytes to put the count in big-endian order as well.</li>
+<li>Iterate over the six bytes. Unary <code>+</code> promotes each to a number for streaming, and <code>std::hex</code> with zero fill and width 2 emits two hexadecimal digits per byte. The line is <code>12345678002a</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/binary_interop.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
@@ -144,7 +159,12 @@
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">record</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&gt;IH"</span><span class="p">,</span> <span class="mh">0x12345678</span><span class="p">,</span> <span class="mi">42</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">hex</span><span class="p">())</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>12345678002a
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Read the format string <code>"&gt;IH"</code> from left to right. <code>&gt;</code> requests big-endian order, <code>I</code> is a 4-byte unsigned integer, and <code>H</code> is a 2-byte unsigned integer with these standard sizes.</li>
+<li>Pack the ID <code>0x12345678</code> into the first four bytes, in order <code>12 34 56 78</code>.</li>
+<li>Convert 42 to its unsigned 16-bit representation <code>0x002a</code> and append bytes <code>00 2a</code>, making the complete record six bytes long.</li>
+<li><code>record.hex()</code> turns each byte into two lowercase hexadecimal digits without spaces, and <code>print</code> emits <code>12345678002a</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>12345678002a
 </code></pre></div></div>
 
 <h2 id="practice">Practice</h2>

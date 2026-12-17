@@ -39,7 +39,7 @@
 <h2 id="bind-and-reuse-callables">Bind and reuse callables</h2>
 <p>Python <code>partial</code> binds positional and keyword arguments, and <code>partialmethod</code> adapts this to method descriptors. C++ lambdas make binding explicit, with <code>bind_front</code> and feature-tested C++23 <code>bind_back</code> as alternatives. Use <code>cache</code> for unbounded memoization or <code>lru_cache(maxsize=...)</code> for bounded reuse. Cached calls require hashable arguments, can retain their inputs and return values, and distinguish some calls with differently ordered keyword arguments. <code>cache_info</code> reports hits and misses, and <code>cache_clear</code> resets state. Use <code>cached_property</code> for a value computed once per eligible instance. <code>wraps</code> preserves wrapped function metadata, <code>singledispatch</code> dispatches from the type of the first argument, and <code>cmp_to_key</code> adapts a comparison function for a key-based API. <a href="https://docs.python.org/3.10/library/functools.html">Python functools</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Transform, filter, fold and functools languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Transform, filter, fold and functools languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_transforms.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -68,7 +68,12 @@
 <span class="cp">#endif</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"fold="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">folded</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Start from <code>[1, 2, 3, 5]</code> and build a view that retains even values or the specific value <code>5</code>. Its retained elements are <code>2</code> and <code>5</code>.</li>
+<li>The transform calls the captured shift <code>x + 3</code> as the loop traverses the view, so the collected vector is <code>[5, 8]</code>. Print <code>mapped=5,8</code>.</li>
+<li>Accumulate from seed <code>0</code> to get <code>0 + 5 + 8 = 13</code>, and print <code>sum=13</code>.</li>
+<li>Run the subtraction fold from initial value <code>20</code> over <code>[5, 3]</code>. Either library branch computes <code>20 - 5 = 15</code>, then <code>15 - 3 = 12</code>, giving <code>fold=12</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_transforms.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span><span class="p">,</span> <span class="n">reduce</span>
@@ -79,7 +84,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="s2">"mapped="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">result</span><span class="p">)))</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sum=</span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">result</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fold=</span><span class="si">{</span><span class="n">reduce</span><span class="p">(</span><span class="n">sub</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>partial(add, 3)</code> creates a shift function equivalent to <code>3 + x</code>.</li>
+<li>The lazy <code>filter</code> passes <code>2</code> because it is even and <code>5</code> because the predicate accepts it explicitly. <code>1</code> and <code>3</code> fail the predicate.</li>
+<li><code>map</code> applies the shift only to those two values when <code>list</code> consumes the pipeline. The list <code>[5, 8]</code> prints <code>mapped=5,8</code>.</li>
+<li><code>sum</code> adds the two values for <code>sum=13</code>.</li>
+<li><code>reduce(sub, [5, 3], 20)</code> subtracts from the seed in order, producing <code>15</code> and then <code>12</code>, so print <code>fold=12</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_transforms.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -108,7 +119,12 @@
 <span class="cp">#endif</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"fold="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">folded</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Start from <code>[1, 2, 3, 5]</code> and build a view that retains even values or the specific value <code>5</code>. Its retained elements are <code>2</code> and <code>5</code>.</li>
+<li>The transform calls the captured shift <code>x + 3</code> as the loop traverses the view, so the collected vector is <code>[5, 8]</code>. Print <code>mapped=5,8</code>.</li>
+<li>Accumulate from seed <code>0</code> to get <code>0 + 5 + 8 = 13</code>, and print <code>sum=13</code>.</li>
+<li>Run the subtraction fold from initial value <code>20</code> over <code>[5, 3]</code>. Either library branch computes <code>20 - 5 = 15</code>, then <code>15 - 3 = 12</code>, giving <code>fold=12</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_transforms.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span><span class="p">,</span> <span class="n">reduce</span>
@@ -119,7 +135,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="s2">"mapped="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">result</span><span class="p">)))</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sum=</span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">result</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fold=</span><span class="si">{</span><span class="n">reduce</span><span class="p">(</span><span class="n">sub</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>mapped=5,8
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>partial(add, 3)</code> creates a shift function equivalent to <code>3 + x</code>.</li>
+<li>The lazy <code>filter</code> passes <code>2</code> because it is even and <code>5</code> because the predicate accepts it explicitly. <code>1</code> and <code>3</code> fail the predicate.</li>
+<li><code>map</code> applies the shift only to those two values when <code>list</code> consumes the pipeline. The list <code>[5, 8]</code> prints <code>mapped=5,8</code>.</li>
+<li><code>sum</code> adds the two values for <code>sum=13</code>.</li>
+<li><code>reduce(sub, [5, 3], 20)</code> subtracts from the seed in order, producing <code>15</code> and then <code>12</code>, so print <code>fold=12</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>mapped=5,8
 sum=13
 fold=12
 </code></pre></div></div>

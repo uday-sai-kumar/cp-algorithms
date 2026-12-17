@@ -38,7 +38,12 @@
 <p>C++ <code>std::cin &gt;&gt; value</code> extracts a token. The <code>&gt;&gt;</code> operator ignores the usual whitespace when reading integers. The sample disables synchronization with C streams and unties <code>cin</code> from <code>cout</code> for batch input. After disabling synchronization, keep the sample on C++ streams throughout. When line boundaries, spaces, or empty strings matter, use <code>std::getline</code> and handle any newline left by preceding token reads.</p>
 <p>Python's <code>sys.stdin.buffer.read().split()</code> reads the entire remaining input as bytes, splits it into tokens, and passes them through <code>int</code> as the iterator advances. This suits many batch tasks and uses memory proportional to input size. For huge inputs, use line-based reading through <code>sys.stdin.buffer</code> or <code>input()</code> and process each line as it arrives. A loop over fixed-sized input chunks needs to preserve an unfinished token across a chunk boundary.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Contest program and fast input languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="prose"><h3 id="sample-input">Sample input</h3><pre><code>2
+3
+7 -3 5
+4
+1 2 3 4
+</code></pre></div><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Contest program and fast input languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/io.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
@@ -62,7 +67,13 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>main()</code> disables synchronization with C streams and unties <code>cin</code> from <code>cout</code>. The first extraction reads <code>cases = 2</code>.</li>
+<li>The first case reads <code>count = 3</code> and initializes <code>total = 0</code>. Extracting <code>7</code>, <code>-3</code>, and <code>5</code> updates <code>total</code> to <code>7</code>, <code>4</code>, and <code>9</code>.</li>
+<li>The first pass through the case loop prints <code>9</code> and a newline.</li>
+<li>The second case reads <code>count = 4</code> and initializes a fresh <code>total = 0</code>. The four extracted values <code>1</code>, <code>2</code>, <code>3</code>, and <code>4</code> give totals <code>1</code>, <code>3</code>, <code>6</code>, and <code>10</code>.</li>
+<li>The second pass prints <code>10</code>. The case counter then reaches <code>2</code> and the outer loop ends.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/io.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
@@ -82,7 +93,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">solve</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>read().split()</code> supplies byte tokens in the order <code>2, 3, 7, -3, 5, 4, 1, 2, 3, 4</code>. The mapped iterator converts tokens to integers as <code>next</code> requests them.</li>
+<li>The first <code>next</code> obtains the case count <code>2</code>. For the first case, the next token gives <code>count = 3</code>, and the sum consumes <code>7</code>, <code>-3</code>, and <code>5</code> to produce <code>9</code>.</li>
+<li>Appending the first total as a string leaves <code>output = ["9"]</code>.</li>
+<li>In the second case, <code>count = 4</code>. The generator supplies <code>1</code>, <code>2</code>, <code>3</code>, and <code>4</code> to <code>sum</code>, so the second total is <code>10</code> and <code>output</code> becomes <code>["9", "10"]</code>.</li>
+<li>Joining with newlines and adding a final newline creates <code>"9\n10\n"</code>. <code>sys.stdout.write</code> emits both lines in one call.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/io.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
@@ -106,7 +123,13 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>main()</code> disables synchronization with C streams and unties <code>cin</code> from <code>cout</code>. The first extraction reads <code>cases = 2</code>.</li>
+<li>The first case reads <code>count = 3</code> and initializes <code>total = 0</code>. Extracting <code>7</code>, <code>-3</code>, and <code>5</code> updates <code>total</code> to <code>7</code>, <code>4</code>, and <code>9</code>.</li>
+<li>The first pass through the case loop prints <code>9</code> and a newline.</li>
+<li>The second case reads <code>count = 4</code> and initializes a fresh <code>total = 0</code>. The four extracted values <code>1</code>, <code>2</code>, <code>3</code>, and <code>4</code> give totals <code>1</code>, <code>3</code>, <code>6</code>, and <code>10</code>.</li>
+<li>The second pass prints <code>10</code>. The case counter then reaches <code>2</code> and the outer loop ends.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/io.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
@@ -126,12 +149,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">solve</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="sample-input">Sample input</h3><pre><code>2
-3
-7 -3 5
-4
-1 2 3 4
-</code></pre><h3 id="output">Expected output</h3><pre><code>9
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>read().split()</code> supplies byte tokens in the order <code>2, 3, 7, -3, 5, 4, 1, 2, 3, 4</code>. The mapped iterator converts tokens to integers as <code>next</code> requests them.</li>
+<li>The first <code>next</code> obtains the case count <code>2</code>. For the first case, the next token gives <code>count = 3</code>, and the sum consumes <code>7</code>, <code>-3</code>, and <code>5</code> to produce <code>9</code>.</li>
+<li>Appending the first total as a string leaves <code>output = ["9"]</code>.</li>
+<li>In the second case, <code>count = 4</code>. The generator supplies <code>1</code>, <code>2</code>, <code>3</code>, and <code>4</code> to <code>sum</code>, so the second total is <code>10</code> and <code>output</code> becomes <code>["9", "10"]</code>.</li>
+<li>Joining with newlines and adding a final newline creates <code>"9\n10\n"</code>. <code>sys.stdout.write</code> emits both lines in one call.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>9
 10
 </code></pre></div></div>
 

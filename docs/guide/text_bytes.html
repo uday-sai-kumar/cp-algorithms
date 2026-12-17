@@ -37,7 +37,7 @@
 <h2 id="read-the-c-storage-type">Read the C++ storage type</h2>
 <p>C++ <code>std::string</code> stores <code>char</code> elements. It supports byte-oriented operations for UTF-8 input but does not automatically decode code points. C++ also provides UTF-8 literals with a <code>u8</code> prefix. Since C++20 these have <code>char8_t</code> code units. A <code>std::u8string_view</code> can view them without copying. Its size still counts UTF-8 units. The sample prints the unit values as hex and counts units that start a code point, which works for its known-valid UTF-8 literal. For arbitrary byte input, a leading-byte count does not check continuation structure or validity. <a href="https://en.cppreference.com/cpp/language/string_literal">C++ string literals reference</a>.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Strings, bytes, and Unicode languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Strings, bytes, and Unicode languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/text_bytes.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
@@ -61,7 +61,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The literal <code>u8"caf\u00E9"</code> supplies the UTF-8 code units <code>63 61 66 c3 a9</code> in hexadecimal. The <code>std::u8string_view</code> covers five units.</li>
+<li>Masking each of <code>63</code>, <code>61</code>, and <code>66</code> with <code>0xc0</code> gives <code>0x40</code>. Each is a starting unit, so the counter rises from <code>0</code> to <code>3</code>.</li>
+<li>The unit <code>c3</code> gives <code>0xc0</code> under the mask and starts the fourth code point. The last unit, <code>a9</code>, gives <code>0x80</code> and continues that code point, leaving the total at <code>4</code>.</li>
+<li>The first two lines print the count and the view size as decimal values, <code>code points 4</code> and <code>UTF-8 bytes 5</code>.</li>
+<li>The second loop converts each <code>char8_t</code> to an unsigned number and streams it in hexadecimal with a width of two and zero fill. The third line is <code>hex 63 61 66 c3 a9</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/text_bytes.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -74,7 +80,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The expression <code>"caf\u00E9"</code> builds a <code>str</code> containing <code>c</code>, <code>a</code>, <code>f</code>, and precomposed <code>é</code>.</li>
+<li>Encoding the string in UTF-8 produces five bytes. The first three are ASCII and the final two, <code>c3</code> and <code>a9</code> in hexadecimal, encode <code>é</code>.</li>
+<li><code>len(text)</code> counts the four code points while <code>len(encoded)</code> counts the five bytes. The first two lines are <code>code points 4</code> and <code>UTF-8 bytes 5</code>.</li>
+<li>Iterating over <code>encoded</code> yields integer byte values. Formatting each with <code>02x</code> produces two-digit lowercase hexadecimal strings, which the <code>*</code> passes to <code>print</code> as separate arguments. The third line is <code>hex 63 61 66 c3 a9</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/text_bytes.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
@@ -98,7 +109,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The literal <code>u8"caf\u00E9"</code> supplies the UTF-8 code units <code>63 61 66 c3 a9</code> in hexadecimal. The <code>std::u8string_view</code> covers five units.</li>
+<li>Masking each of <code>63</code>, <code>61</code>, and <code>66</code> with <code>0xc0</code> gives <code>0x40</code>. Each is a starting unit, so the counter rises from <code>0</code> to <code>3</code>.</li>
+<li>The unit <code>c3</code> gives <code>0xc0</code> under the mask and starts the fourth code point. The last unit, <code>a9</code>, gives <code>0x80</code> and continues that code point, leaving the total at <code>4</code>.</li>
+<li>The first two lines print the count and the view size as decimal values, <code>code points 4</code> and <code>UTF-8 bytes 5</code>.</li>
+<li>The second loop converts each <code>char8_t</code> to an unsigned number and streams it in hexadecimal with a width of two and zero fill. The third line is <code>hex 63 61 66 c3 a9</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/text_bytes.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -111,7 +128,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>code points 4
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The expression <code>"caf\u00E9"</code> builds a <code>str</code> containing <code>c</code>, <code>a</code>, <code>f</code>, and precomposed <code>é</code>.</li>
+<li>Encoding the string in UTF-8 produces five bytes. The first three are ASCII and the final two, <code>c3</code> and <code>a9</code> in hexadecimal, encode <code>é</code>.</li>
+<li><code>len(text)</code> counts the four code points while <code>len(encoded)</code> counts the five bytes. The first two lines are <code>code points 4</code> and <code>UTF-8 bytes 5</code>.</li>
+<li>Iterating over <code>encoded</code> yields integer byte values. Formatting each with <code>02x</code> produces two-digit lowercase hexadecimal strings, which the <code>*</code> passes to <code>print</code> as separate arguments. The third line is <code>hex 63 61 66 c3 a9</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>code points 4
 UTF-8 bytes 5
 hex 63 61 66 c3 a9
 </code></pre></div></div>

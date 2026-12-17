@@ -39,7 +39,7 @@
 <p>A C++ comparator must be a strict weak ordering. An element cannot compare before itself, and the ordering must be transitive. Use <code>&gt;</code> for descending values. <code>&gt;=</code> would make equal values compare before each other and violate the contract. The C++ algorithm can evaluate the projection repeatedly. Precompute expensive keys when their cost is significant. For N elements, stable sort takes O(N log N) comparisons when enough additional memory is available and O(N log² N) comparisons otherwise. Python sorting takes O(N log N) worst-case time and can exploit existing order. <a href="https://eel.is/c++draft/stable.sort">C++ stable sort</a></p>
 <p>In either language, keep the key based on stable data during the sort. If equal scores should use names as a tie-breaker, include names as a secondary key in the explicit ordering. See <a href="sorting.html">sorting and searching</a> for related patterns.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Generic functions and stable record sorting languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Generic functions and stable record sorting languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_records.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -66,7 +66,13 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="n">score</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Build the original vector in the order <code>Iris 9</code>, <code>Pavel 6</code>, <code>Mina 9</code>.</li>
+<li>Passing it to <code>stable_rank(results, &amp;Result::score)</code> deduces <code>Item = Result</code> and <code>Key = int Result::*</code>. The by-value parameter copies the vector, so the original stays in the input order.</li>
+<li>The member-pointer projection selects each score. <code>std::ranges::greater{}</code> puts the two 9s before the 6.</li>
+<li>The stable sort keeps Iris ahead of Mina because Iris appeared first among the two tied records. The function returns the reordered vector.</li>
+<li>The loop visits the returned records by const reference and prints <code>Iris 9</code>, <code>Mina 9</code>, and <code>Pavel 6</code> on successive lines.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_records.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span>
@@ -95,7 +101,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Build three frozen <code>Result</code> objects and store them in a list in the order Iris, Pavel, Mina.</li>
+<li><code>stable_rank</code> calls <code>sorted</code> with <code>lambda record: record.score</code> as its key. The key values for the input records are 9, 6, and 9.</li>
+<li>Sorting with <code>reverse=True</code> puts the 9s first while preserving the input order of those two tied records. The result is a new list of references to the existing objects.</li>
+<li>The loop reads each record's name and score. It prints <code>Iris 9</code>, <code>Mina 9</code>, and <code>Pavel 6</code> on successive lines.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_records.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -122,7 +133,13 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="n">score</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Build the original vector in the order <code>Iris 9</code>, <code>Pavel 6</code>, <code>Mina 9</code>.</li>
+<li>Passing it to <code>stable_rank(results, &amp;Result::score)</code> deduces <code>Item = Result</code> and <code>Key = int Result::*</code>. The by-value parameter copies the vector, so the original stays in the input order.</li>
+<li>The member-pointer projection selects each score. <code>std::ranges::greater{}</code> puts the two 9s before the 6.</li>
+<li>The stable sort keeps Iris ahead of Mina because Iris appeared first among the two tied records. The function returns the reordered vector.</li>
+<li>The loop visits the returned records by const reference and prints <code>Iris 9</code>, <code>Mina 9</code>, and <code>Pavel 6</code> on successive lines.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_records.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span>
@@ -151,7 +168,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Iris 9
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Build three frozen <code>Result</code> objects and store them in a list in the order Iris, Pavel, Mina.</li>
+<li><code>stable_rank</code> calls <code>sorted</code> with <code>lambda record: record.score</code> as its key. The key values for the input records are 9, 6, and 9.</li>
+<li>Sorting with <code>reverse=True</code> puts the 9s first while preserving the input order of those two tied records. The result is a new list of references to the existing objects.</li>
+<li>The loop reads each record's name and score. It prints <code>Iris 9</code>, <code>Mina 9</code>, and <code>Pavel 6</code> on successive lines.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Iris 9
 Mina 9
 Pavel 6
 </code></pre></div></div>

@@ -40,7 +40,7 @@
 <h2 id="feature-tested-materialization">Feature-tested materialization</h2>
 <p>A C++23 language mode alone does not guarantee every C++23 library feature is available. <code>&lt;version&gt;</code> exposes <code>__cpp_lib_ranges_to_container</code> for <code>std::ranges::to</code> and <code>__cpp_lib_ranges_zip</code> for <code>views::zip</code>. Feature-test the facility or use a portable alternative. In this example the fallback copies elements from the iterator by a loop and produces identical results. <a href="https://eel.is/c++draft/version.syn">C++ library feature-test macros</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Generators, iterators and C++ views languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Generators, iterators and C++ views languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_lazy_iteration.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -64,7 +64,13 @@
 <span class="cp">#endif</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"rest="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">stored</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">','</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">stored</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create the lazy range for integers <code>1</code> through <code>9</code>. The filter keeps <code>2</code>, <code>4</code>, <code>6</code>, <code>8</code>, and the transform squares them when needed.</li>
+<li><code>take(3)</code> exposes only the first three results, <code>4</code>, <code>16</code>, <code>36</code>.</li>
+<li>Dereference the view's first iterator to print <code>first=4</code>. This leaves the view available from its beginning for another traversal.</li>
+<li>Apply <code>drop(1)</code> to the original three-result view. The new view starts at <code>16</code> and has elements <code>16</code>, <code>36</code>.</li>
+<li>Materialize these two values with <code>ranges::to</code> or the fallback append loop. Index the resulting vector to print <code>rest=16,36</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_lazy_iteration.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">islice</span>
@@ -78,7 +84,12 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"first=</span><span class="si">{</span><span class="nb">next</span><span class="p">(</span><span class="n">squares</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="n">stored</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">squares</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"rest="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">stored</span><span class="p">)))</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Create the <code>even_squares(10)</code> generator and wrap it in <code>islice</code> with a limit of three yields. Neither call consumes a square yet.</li>
+<li><code>next(squares)</code> starts the generator. It skips odd <code>1</code>, yields <code>2 * 2 = 4</code>, and prints <code>first=4</code>.</li>
+<li><code>list(squares)</code> advances the same iterator, skipping <code>3</code> and <code>5</code> and collecting <code>4 * 4 = 16</code> and <code>6 * 6 = 36</code> as its second and third yields.</li>
+<li>The slice has now used all three allowed yields. Convert the two stored values to strings and print <code>rest=16,36</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/functional_lazy_iteration.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -102,7 +113,13 @@
 <span class="cp">#endif</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"rest="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">stored</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">','</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">stored</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create the lazy range for integers <code>1</code> through <code>9</code>. The filter keeps <code>2</code>, <code>4</code>, <code>6</code>, <code>8</code>, and the transform squares them when needed.</li>
+<li><code>take(3)</code> exposes only the first three results, <code>4</code>, <code>16</code>, <code>36</code>.</li>
+<li>Dereference the view's first iterator to print <code>first=4</code>. This leaves the view available from its beginning for another traversal.</li>
+<li>Apply <code>drop(1)</code> to the original three-result view. The new view starts at <code>16</code> and has elements <code>16</code>, <code>36</code>.</li>
+<li>Materialize these two values with <code>ranges::to</code> or the fallback append loop. Index the resulting vector to print <code>rest=16,36</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/functional_lazy_iteration.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">islice</span>
@@ -116,7 +133,12 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"first=</span><span class="si">{</span><span class="nb">next</span><span class="p">(</span><span class="n">squares</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="n">stored</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">squares</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"rest="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">stored</span><span class="p">)))</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>first=4
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Create the <code>even_squares(10)</code> generator and wrap it in <code>islice</code> with a limit of three yields. Neither call consumes a square yet.</li>
+<li><code>next(squares)</code> starts the generator. It skips odd <code>1</code>, yields <code>2 * 2 = 4</code>, and prints <code>first=4</code>.</li>
+<li><code>list(squares)</code> advances the same iterator, skipping <code>3</code> and <code>5</code> and collecting <code>4 * 4 = 16</code> and <code>6 * 6 = 36</code> as its second and third yields.</li>
+<li>The slice has now used all three allowed yields. Convert the two stored values to strings and print <code>rest=16,36</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>first=4
 rest=16,36
 </code></pre></div></div>
 

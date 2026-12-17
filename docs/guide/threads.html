@@ -88,7 +88,7 @@
 </ul>
 <p>Standard GIL-enabled CPython builds generally execute Python bytecode in one thread at a time. Threads still overlap many blocking I/O operations, and some native code releases the GIL. Free-threaded builds have different execution characteristics. In either case, rely on explicit synchronization for multi-step shared-state operations. See <a href="parallel_work.html">Parallel work and the memory model</a>. <a href="https://docs.python.org/3/library/threading.html">Python threading</a> · <a href="https://en.cppreference.com/w/cpp/language/multithread.html">C++ multithreading</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Threads, locks, conditions, and queues languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Threads, locks, conditions, and queues languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/threads.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -110,7 +110,12 @@
 <span class="w">    </span><span class="p">}</span><span class="w">  </span><span class="c1">// Both workers join before the result is read.</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"total="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Start with <code>total = 0</code> and one mutex. The lambda captures these objects by reference, so both workers share the same counter and lock.</li>
+<li>Start two <code>std::jthread</code> workers. Each calls <code>deposit</code> and runs 51 iterations for <code>i</code> from 0 through 50.</li>
+<li>For each iteration, the lock guard acquires the mutex, the thread increments <code>total</code>, and the guard releases the mutex at the end of that iteration. The worker order can vary, but after any <code>k</code> completed increments the protected value is <code>k</code>.</li>
+<li>Exiting the inner scope destroys the thread objects and joins the workers. All <code>51 + 51 = 102</code> increments have completed before the final read, so <code>main</code> prints <code>total=102</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/threads.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">threading</span><span class="w"> </span><span class="kn">import</span> <span class="n">Lock</span><span class="p">,</span> <span class="n">Thread</span>
@@ -136,7 +141,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Initialize <code>total = 0</code> and a <code>Lock</code>. The <code>nonlocal total</code> declaration makes <code>deposit</code> update the binding in the enclosing <code>main</code>.</li>
+<li>Construct two <code>Thread</code> objects targeting that same function and call <code>start()</code> on each. Each worker executes the body of <code>range(51)</code> exactly 51 times.</li>
+<li>Every <code>with lock:</code> block grants one worker exclusive access while it reads and updates the count. Which thread adds a particular increment is scheduling-dependent, but the protected counter progresses from 0 to 102.</li>
+<li>Join both workers before reading the final binding. The f-string therefore prints <code>total=102</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/threads.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -158,7 +168,12 @@
 <span class="w">    </span><span class="p">}</span><span class="w">  </span><span class="c1">// Both workers join before the result is read.</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"total="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Start with <code>total = 0</code> and one mutex. The lambda captures these objects by reference, so both workers share the same counter and lock.</li>
+<li>Start two <code>std::jthread</code> workers. Each calls <code>deposit</code> and runs 51 iterations for <code>i</code> from 0 through 50.</li>
+<li>For each iteration, the lock guard acquires the mutex, the thread increments <code>total</code>, and the guard releases the mutex at the end of that iteration. The worker order can vary, but after any <code>k</code> completed increments the protected value is <code>k</code>.</li>
+<li>Exiting the inner scope destroys the thread objects and joins the workers. All <code>51 + 51 = 102</code> increments have completed before the final read, so <code>main</code> prints <code>total=102</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/threads.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">threading</span><span class="w"> </span><span class="kn">import</span> <span class="n">Lock</span><span class="p">,</span> <span class="n">Thread</span>
@@ -184,7 +199,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>total=102
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Initialize <code>total = 0</code> and a <code>Lock</code>. The <code>nonlocal total</code> declaration makes <code>deposit</code> update the binding in the enclosing <code>main</code>.</li>
+<li>Construct two <code>Thread</code> objects targeting that same function and call <code>start()</code> on each. Each worker executes the body of <code>range(51)</code> exactly 51 times.</li>
+<li>Every <code>with lock:</code> block grants one worker exclusive access while it reads and updates the count. Which thread adds a particular increment is scheduling-dependent, but the protected counter progresses from 0 to 102.</li>
+<li>Join both workers before reading the final binding. The f-string therefore prints <code>total=102</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>total=102
 </code></pre></div></div>
 
 <h2 id="practice">Practice</h2>

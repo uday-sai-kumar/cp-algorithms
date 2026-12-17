@@ -38,7 +38,7 @@
 <p>Constructing a <code>std::span</code> or <code>std::string_view</code> borrows storage. Changing an element through either an owning container or a writable span is visible through the other. Preserve the owner and the viewed elements. If a vector reallocates, every pointer, reference and iterator into its old storage becomes invalid. With enough capacity, an insertion still invalidates vector positions at or after the insertion. Erasure invalidates positions at or after the erased range. Reserve before creating the view. Discard a view if a mutation invalidates its data or makes its recorded length wrong.</p>
 <p>A slice of a Python list makes another list with the same element references. Replacing a slot in its owner leaves the copied slot alone. Mutating an object referenced by both lists is visible from both. Iterating while modifying the owner can also skip or revisit elements. Use a copied list for an unchanged traversal or build a fresh result. <a href="https://eel.is/c++draft/vector.modifiers">C++ vector modifiers</a>, <a href="https://docs.python.org/3.10/library/stdtypes.html#mutable-sequence-types">Python mutable sequences</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Sequence storage, views and invalidation languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Sequence storage, views and invalidation languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/library_sequences.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -57,7 +57,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"owner="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">owner</span><span class="p">.</span><span class="n">front</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"after_append="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">owner</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create the owning vector <code>owner = [2, 4]</code> and copy both elements to <code>snapshot = [2, 4]</code>.</li>
+<li>Borrow the vector through <code>std::span</code>. Assign <code>9</code> through <code>view.front()</code>, so <code>owner</code> becomes <code>[9, 4]</code> and the snapshot stays <code>[2, 4]</code>.</li>
+<li>Leave the span's scope, then append <code>6</code> to the vector. The owner now contains <code>[9, 4, 6]</code>.</li>
+<li>Read the first element of the independent copy and the first element of the owner to print <code>snapshot=2</code> and <code>owner=9</code>.</li>
+<li>Read the vector's new length to print <code>after_append=3</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/library_sequences.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="n">owner</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
@@ -67,7 +73,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"snapshot=</span><span class="si">{</span><span class="n">snapshot</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"owner=</span><span class="si">{</span><span class="n">owner</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"after_append=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Set <code>owner</code> to <code>[2, 4]</code> and take <code>owner[:]</code> to create a separate list with the same two values.</li>
+<li>Replace slot <code>0</code> of <code>owner</code> with <code>9</code>. Its contents are <code>[9, 4]</code> and the copied list remains <code>[2, 4]</code>.</li>
+<li>Append <code>6</code> to <code>owner</code>, giving <code>[9, 4, 6]</code>.</li>
+<li>Index into the two lists to print <code>snapshot=2</code> and <code>owner=9</code>.</li>
+<li>Apply <code>len(owner)</code> to print <code>after_append=3</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/library_sequences.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -86,7 +98,13 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"owner="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">owner</span><span class="p">.</span><span class="n">front</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"after_append="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">owner</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create the owning vector <code>owner = [2, 4]</code> and copy both elements to <code>snapshot = [2, 4]</code>.</li>
+<li>Borrow the vector through <code>std::span</code>. Assign <code>9</code> through <code>view.front()</code>, so <code>owner</code> becomes <code>[9, 4]</code> and the snapshot stays <code>[2, 4]</code>.</li>
+<li>Leave the span's scope, then append <code>6</code> to the vector. The owner now contains <code>[9, 4, 6]</code>.</li>
+<li>Read the first element of the independent copy and the first element of the owner to print <code>snapshot=2</code> and <code>owner=9</code>.</li>
+<li>Read the vector's new length to print <code>after_append=3</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/library_sequences.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="n">owner</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
@@ -96,7 +114,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"snapshot=</span><span class="si">{</span><span class="n">snapshot</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"owner=</span><span class="si">{</span><span class="n">owner</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"after_append=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>snapshot=2
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Set <code>owner</code> to <code>[2, 4]</code> and take <code>owner[:]</code> to create a separate list with the same two values.</li>
+<li>Replace slot <code>0</code> of <code>owner</code> with <code>9</code>. Its contents are <code>[9, 4]</code> and the copied list remains <code>[2, 4]</code>.</li>
+<li>Append <code>6</code> to <code>owner</code>, giving <code>[9, 4, 6]</code>.</li>
+<li>Index into the two lists to print <code>snapshot=2</code> and <code>owner=9</code>.</li>
+<li>Apply <code>len(owner)</code> to print <code>after_append=3</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>snapshot=2
 owner=9
 after_append=3
 </code></pre></div></div>

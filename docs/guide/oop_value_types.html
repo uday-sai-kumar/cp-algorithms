@@ -40,7 +40,7 @@
 <p><code>print(point)</code> calls <code>str(point)</code>, which can use <code>__str__</code> for presentation. <code>repr(point)</code> provides a debugging representation. Python addition looks up <code>__add__</code> on the operand type. Returning <code>NotImplemented</code> for an unsupported operand lets Python try the reflected operation where applicable, then raise <code>TypeError</code> if neither operand handles it. It differs from throwing <code>NotImplementedError</code>. <code>len(x)</code> uses <code>__len__</code>. Implement that method when an object genuinely models a sized collection. <a href="https://docs.python.org/3.10/reference/datamodel.html#special-method-names">Python special methods</a></p>
 <p>Hashing must respect equality. If equal keys compare by their coordinates, a matching hash function must give them equal hashes. Use values that stay stable while the objects are keys.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Value types, operators and special methods languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Value types, operators and special methods languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_value_types.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -71,7 +71,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"ordered="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"equal="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Point</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">}</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create the aggregate points <code>p = (1, 2)</code> and <code>q = (3, 4)</code>. The call to <code>operator+</code> receives them by value and sums their coordinates to construct <code>(4, 6)</code>.</li>
+<li>Class template argument deduction gives <code>points</code> the type <code>std::array&lt;Point, 3&gt;</code>. It stores copies of <code>p</code> and <code>q</code> along with the sum.</li>
+<li>Streaming <code>points[2]</code> uses the custom <code>operator&lt;&lt;</code>, which writes <code>Point(4, 6)</code>. The array size is 3, so the next line is <code>count=3</code>.</li>
+<li><code>p &lt; q</code> uses the defaulted three-way comparison. The first coordinates compare as <code>1 &lt; 3</code>, so the third line is <code>ordered=yes</code>.</li>
+<li>The generated equality operator compares both coordinates of <code>p</code> with those of a new <code>Point{1, 2}</code>. They match, so the final line is <code>equal=yes</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_value_types.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
@@ -103,7 +109,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The dataclass-generated initializer creates <code>p = Point(1, 2)</code> and <code>q = Point(3, 4)</code>.</li>
+<li>The expression <code>p + q</code> calls <code>Point.__add__</code>. Its type check accepts <code>q</code> and it returns a new <code>Point(4, 6)</code>. The list stores references to all three objects.</li>
+<li><code>print(points[2])</code> calls the sum's <code>__str__</code> and prints <code>Point(4, 6)</code>. <code>len(points)</code> then gives 3 and the next line is <code>count=3</code>.</li>
+<li>The generated ordering compares the same-type field tuples <code>(1, 2)</code> and <code>(3, 4)</code>. The result is true, so it prints <code>ordered=yes</code>.</li>
+<li>The generated equality compares <code>p</code> with a separate <code>Point(1, 2)</code>. Their field values match, so it prints <code>equal=yes</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_value_types.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -134,7 +146,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"ordered="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"equal="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Point</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">}</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Create the aggregate points <code>p = (1, 2)</code> and <code>q = (3, 4)</code>. The call to <code>operator+</code> receives them by value and sums their coordinates to construct <code>(4, 6)</code>.</li>
+<li>Class template argument deduction gives <code>points</code> the type <code>std::array&lt;Point, 3&gt;</code>. It stores copies of <code>p</code> and <code>q</code> along with the sum.</li>
+<li>Streaming <code>points[2]</code> uses the custom <code>operator&lt;&lt;</code>, which writes <code>Point(4, 6)</code>. The array size is 3, so the next line is <code>count=3</code>.</li>
+<li><code>p &lt; q</code> uses the defaulted three-way comparison. The first coordinates compare as <code>1 &lt; 3</code>, so the third line is <code>ordered=yes</code>.</li>
+<li>The generated equality operator compares both coordinates of <code>p</code> with those of a new <code>Point{1, 2}</code>. They match, so the final line is <code>equal=yes</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_value_types.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
@@ -166,7 +184,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Point(4, 6)
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The dataclass-generated initializer creates <code>p = Point(1, 2)</code> and <code>q = Point(3, 4)</code>.</li>
+<li>The expression <code>p + q</code> calls <code>Point.__add__</code>. Its type check accepts <code>q</code> and it returns a new <code>Point(4, 6)</code>. The list stores references to all three objects.</li>
+<li><code>print(points[2])</code> calls the sum's <code>__str__</code> and prints <code>Point(4, 6)</code>. <code>len(points)</code> then gives 3 and the next line is <code>count=3</code>.</li>
+<li>The generated ordering compares the same-type field tuples <code>(1, 2)</code> and <code>(3, 4)</code>. The result is true, so it prints <code>ordered=yes</code>.</li>
+<li>The generated equality compares <code>p</code> with a separate <code>Point(1, 2)</code>. Their field values match, so it prints <code>equal=yes</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Point(4, 6)
 count=3
 ordered=yes
 equal=yes

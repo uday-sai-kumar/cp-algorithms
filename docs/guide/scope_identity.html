@@ -38,7 +38,7 @@
 <p>Two objects can hold equal values while remaining independent. The examples create a list or vector and a separate copy with the same elements. Python's <code>==</code> compares those elements, and <code>is</code> tests whether two names refer to the same object. In C++, the example tests whether two references denote the same vector by comparing addresses. A mutation through an alias is visible through every name for the same object. The separate copy retains its earlier value. <a href="https://docs.python.org/3.10/reference/datamodel.html#objects-values-and-types">Python objects, values, and types</a>.</p>
 <p>Do not use identity to compare ordinary Python string or integer values. Internally reused objects can make identity look like equality in some small examples. The code still needs value equality. Use identity checks for a known singleton such as <code>None</code> or when aliasing itself matters.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Scope, binding, and object identity languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Scope, binding, and object identity languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/scope_identity.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -67,7 +67,13 @@
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">independent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">();</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"counters "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">independent</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>values</code> holds <code>[3]</code>. The reference declared with <code>auto&amp;</code> makes <code>alias</code> denote that vector, and <code>auto separate = values</code> creates a distinct vector with the same element.</li>
+<li>Equal vector contents make <code>values == separate</code> true. The two addresses in <code>&amp;alias == &amp;values</code> also compare equal because the reference denotes <code>values</code>. The code prints <code>same value true</code> and <code>same object true</code>.</li>
+<li>Writing <code>8</code> through <code>alias.front()</code> changes <code>values</code> to <code>[8]</code>. The independent vector still holds <code>[3]</code>, producing <code>after edit 8 3</code>.</li>
+<li>Each call to <code>make_counter()</code> constructs a fresh mutable lambda whose captured <code>count</code> starts at <code>0</code>. The instances stored in <code>a</code> and <code>b</code> own separate counts.</li>
+<li>The separate statements call <code>a()</code> twice, returning <code>1</code> and <code>2</code>, then <code>b()</code> once, returning <code>1</code>. Printing those stored results gives <code>counters 1 2 1</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/scope_identity.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
@@ -99,7 +105,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>values</code> is the list <code>[3]</code>. Assigning it to <code>alias</code> binds a second name to the same list, while <code>values.copy()</code> creates <code>separate</code>.</li>
+<li>The contents of <code>values</code> and <code>separate</code> compare equal. The identity test <code>alias is values</code> also succeeds. The first two lines are <code>same value true</code> and <code>same object true</code>.</li>
+<li>Assigning <code>8</code> to <code>alias[0]</code> mutates the original list. The copy retains <code>3</code>, so the next line is <code>after edit 8 3</code>.</li>
+<li>Two calls to <code>make_counter()</code> create two independent enclosing <code>count</code> bindings initialized to <code>0</code>. Each returned <code>advance</code> function changes its own binding through <code>nonlocal</code>.</li>
+<li>The last <code>print</code> evaluates its arguments from left to right. The two calls to <code>a</code> produce <code>1</code> and <code>2</code>, and the first call to <code>b</code> produces <code>1</code>. It writes <code>counters 1 2 1</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/scope_identity.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -128,7 +140,13 @@
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">independent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">();</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"counters "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">independent</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>values</code> holds <code>[3]</code>. The reference declared with <code>auto&amp;</code> makes <code>alias</code> denote that vector, and <code>auto separate = values</code> creates a distinct vector with the same element.</li>
+<li>Equal vector contents make <code>values == separate</code> true. The two addresses in <code>&amp;alias == &amp;values</code> also compare equal because the reference denotes <code>values</code>. The code prints <code>same value true</code> and <code>same object true</code>.</li>
+<li>Writing <code>8</code> through <code>alias.front()</code> changes <code>values</code> to <code>[8]</code>. The independent vector still holds <code>[3]</code>, producing <code>after edit 8 3</code>.</li>
+<li>Each call to <code>make_counter()</code> constructs a fresh mutable lambda whose captured <code>count</code> starts at <code>0</code>. The instances stored in <code>a</code> and <code>b</code> own separate counts.</li>
+<li>The separate statements call <code>a()</code> twice, returning <code>1</code> and <code>2</code>, then <code>b()</code> once, returning <code>1</code>. Printing those stored results gives <code>counters 1 2 1</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/scope_identity.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
@@ -160,7 +178,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>same value true
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>values</code> is the list <code>[3]</code>. Assigning it to <code>alias</code> binds a second name to the same list, while <code>values.copy()</code> creates <code>separate</code>.</li>
+<li>The contents of <code>values</code> and <code>separate</code> compare equal. The identity test <code>alias is values</code> also succeeds. The first two lines are <code>same value true</code> and <code>same object true</code>.</li>
+<li>Assigning <code>8</code> to <code>alias[0]</code> mutates the original list. The copy retains <code>3</code>, so the next line is <code>after edit 8 3</code>.</li>
+<li>Two calls to <code>make_counter()</code> create two independent enclosing <code>count</code> bindings initialized to <code>0</code>. Each returned <code>advance</code> function changes its own binding through <code>nonlocal</code>.</li>
+<li>The last <code>print</code> evaluates its arguments from left to right. The two calls to <code>a</code> produce <code>1</code> and <code>2</code>, and the first call to <code>b</code> produces <code>1</code>. It writes <code>counters 1 2 1</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>same value true
 same object true
 after edit 8 3
 counters 1 2 1

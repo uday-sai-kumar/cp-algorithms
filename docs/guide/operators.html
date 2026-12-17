@@ -38,7 +38,7 @@
 <p>For integers, let <code>a = b*q + r</code> with nonzero <code>b</code>. Both languages maintain this relationship but choose different quotients for negative values. C++ truncates <code>a / b</code> toward zero, so <code>-7 / 3</code> gives <code>-2</code> and <code>-7 % 3</code> gives <code>-1</code>. Python <code>-7 // 3</code> floors to <code>-3</code> and <code>-7 % 3</code> gives <code>2</code>. Python <code>/</code> produces true division, ordinarily a float for integer inputs.</p>
 <p>Use the appropriate rule for grouping numbers into buckets. A bucket of width 3 based on <code>floor(x / 3)</code> places <code>-1</code> in bucket <code>-1</code>. Truncation would place it in bucket 0. The C++ sample adjusts a truncating quotient by one when the nonzero remainder and divisor have opposite signs. The Python sample computes an exact truncating quotient by dividing the absolute values and restoring the sign. It can therefore handle values whose exact quotient would be lost through a float conversion. <a href="numbers.html">Integers, arithmetic, and bits</a>.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Expressions, operators, and precedence languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Expressions, operators, and precedence languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/operators.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -58,7 +58,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"precedence "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"guard "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">safe_check</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"true"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"false"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>With <code>a = -7</code> and <code>b = 3</code>, C++ integer division truncates toward zero. <code>quotient</code> becomes <code>-2</code> and <code>remainder</code> becomes <code>-1</code>, which supply <code>trunc -2 -1</code>.</li>
+<li>The nonzero remainder and the divisor have opposite signs, so <code>adjust</code> is true. Subtracting one from the quotient and adding <code>3</code> to the remainder gives <code>-3</code> and <code>2</code>, which supply <code>floor -3 2</code>.</li>
+<li><code>denominator != 0</code> is false. The built-in <code>&amp;&amp;</code> short-circuits before division, so <code>safe_check</code> is false.</li>
+<li>In <code>2 + 3 * 4</code>, the product is <code>12</code> and the sum is <code>14</code>. The third output line is <code>precedence 14</code>.</li>
+<li>The conditional expression selects the literal <code>"false"</code> for <code>safe_check</code>, so the final line is <code>guard false</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/operators.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -78,7 +84,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>With <code>a = -7</code> and <code>b = 3</code>, dividing the absolute values with <code>//</code> gives a magnitude of <code>2</code>. The differing signs make <code>quotient</code> equal to <code>-2</code>, and <code>a - b * quotient</code> gives the remainder <code>-1</code>.</li>
+<li><code>divmod(-7, 3)</code> uses floor division and returns <code>(-3, 2)</code>. The first two output lines show both results in order, <code>trunc -2 -1</code> and <code>floor -3 2</code>.</li>
+<li>The comparison <code>denominator != 0</code> is false. The <code>and</code> expression short-circuits before evaluating <code>12 // denominator</code>, so <code>safe_check</code> is false.</li>
+<li>Multiplication precedes addition in <code>2 + 3 * 4</code>. The third line is <code>precedence 14</code>.</li>
+<li>The final conditional expression turns the false result into the lowercase text <code>"false"</code>, producing <code>guard false</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/operators.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -98,7 +110,13 @@
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"precedence "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"guard "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">safe_check</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"true"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"false"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>With <code>a = -7</code> and <code>b = 3</code>, C++ integer division truncates toward zero. <code>quotient</code> becomes <code>-2</code> and <code>remainder</code> becomes <code>-1</code>, which supply <code>trunc -2 -1</code>.</li>
+<li>The nonzero remainder and the divisor have opposite signs, so <code>adjust</code> is true. Subtracting one from the quotient and adding <code>3</code> to the remainder gives <code>-3</code> and <code>2</code>, which supply <code>floor -3 2</code>.</li>
+<li><code>denominator != 0</code> is false. The built-in <code>&amp;&amp;</code> short-circuits before division, so <code>safe_check</code> is false.</li>
+<li>In <code>2 + 3 * 4</code>, the product is <code>12</code> and the sum is <code>14</code>. The third output line is <code>precedence 14</code>.</li>
+<li>The conditional expression selects the literal <code>"false"</code> for <code>safe_check</code>, so the final line is <code>guard false</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/operators.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -118,7 +136,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>trunc -2 -1
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>With <code>a = -7</code> and <code>b = 3</code>, dividing the absolute values with <code>//</code> gives a magnitude of <code>2</code>. The differing signs make <code>quotient</code> equal to <code>-2</code>, and <code>a - b * quotient</code> gives the remainder <code>-1</code>.</li>
+<li><code>divmod(-7, 3)</code> uses floor division and returns <code>(-3, 2)</code>. The first two output lines show both results in order, <code>trunc -2 -1</code> and <code>floor -3 2</code>.</li>
+<li>The comparison <code>denominator != 0</code> is false. The <code>and</code> expression short-circuits before evaluating <code>12 // denominator</code>, so <code>safe_check</code> is false.</li>
+<li>Multiplication precedes addition in <code>2 + 3 * 4</code>. The third line is <code>precedence 14</code>.</li>
+<li>The final conditional expression turns the false result into the lowercase text <code>"false"</code>, producing <code>guard false</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>trunc -2 -1
 floor -3 2
 precedence 14
 guard false

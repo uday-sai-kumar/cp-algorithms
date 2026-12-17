@@ -38,7 +38,7 @@
 <p>Python <code>mapping[key]</code> raises <code>KeyError</code> for an absent key in a plain dictionary. <code>mapping.get(key, fallback)</code> reads without inserting, while <code>mapping.setdefault(key, initial)</code> inserts only for a missing key. The default argument expression is evaluated before the call. <code>keys()</code>, <code>values()</code> and <code>items()</code> are live views. Adding or removing keys during iteration can raise an error or skip entries. For a safe key-removal pass, iterate over <code>list(mapping)</code>.</p>
 <p>In C++, <code>operator[]</code> inserts a value-initialized mapped value when the key is absent. Use <code>find</code>, <code>contains</code> or <code>at</code> for a lookup without insertion. <code>try_emplace</code> avoids constructing a mapped object from its arguments when the key already exists. <code>insert_or_assign</code> has an explicit replacement policy. <code>unordered_map::reserve</code> can reduce rehashing. Rehash invalidates iterators, while references and pointers to existing elements survive. Map insertions preserve iterators and references, and map erasure invalidates those to erased elements. <a href="https://eel.is/c++draft/map.modifiers">C++ map modifiers</a>, <a href="https://eel.is/c++draft/unord.map.modifiers">C++ unordered-map modifiers</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Hash maps and ordered maps languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Hash maps and ordered maps languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/library_maps.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -62,7 +62,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Start the hash map with <code>beta: 2</code> and <code>alpha: 5</code>. <code>try_emplace("alpha", 99)</code> encounters the existing key and retains its value <code>5</code>.</li>
+<li><code>insert_or_assign("gamma", 7)</code> adds the third key. The <code>find("delta")</code> lookup returns <code>end()</code> and leaves the map with three entries.</li>
+<li>Read <code>alpha</code> with <code>at</code> and convert the failed lookup to its fallback to print <code>found=5</code> and <code>missing=-1</code>.</li>
+<li>Read the hash map's size and print <code>size=3</code>.</li>
+<li>Copy its entries into a <code>std::map</code>. Walking that map in key order and joining with commas prints <code>keys=alpha,beta,gamma</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/library_maps.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"beta"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"alpha"</span><span class="p">:</span> <span class="mi">5</span><span class="p">}</span>
@@ -72,7 +78,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"missing=</span><span class="si">{</span><span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'delta'</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"size=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"keys="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="p">)))</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Start <code>counts</code> with <code>beta: 2</code> and <code>alpha: 5</code>. <code>setdefault("alpha", 99)</code> returns the stored <code>5</code>.</li>
+<li>Assign <code>7</code> to <code>counts["gamma"]</code>. The insertion-order keys are now <code>beta</code>, <code>alpha</code>, <code>gamma</code>.</li>
+<li>The <code>alpha</code> subscript and <code>get('delta', -1)</code> produce <code>found=5</code> and <code>missing=-1</code>. The fallback probe leaves the dictionary with three keys.</li>
+<li>Print <code>size=3</code> from <code>len(counts)</code>.</li>
+<li>Sort the keys lexicographically and join them to print <code>keys=alpha,beta,gamma</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/library_maps.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -96,7 +108,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Start the hash map with <code>beta: 2</code> and <code>alpha: 5</code>. <code>try_emplace("alpha", 99)</code> encounters the existing key and retains its value <code>5</code>.</li>
+<li><code>insert_or_assign("gamma", 7)</code> adds the third key. The <code>find("delta")</code> lookup returns <code>end()</code> and leaves the map with three entries.</li>
+<li>Read <code>alpha</code> with <code>at</code> and convert the failed lookup to its fallback to print <code>found=5</code> and <code>missing=-1</code>.</li>
+<li>Read the hash map's size and print <code>size=3</code>.</li>
+<li>Copy its entries into a <code>std::map</code>. Walking that map in key order and joining with commas prints <code>keys=alpha,beta,gamma</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/library_maps.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"beta"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"alpha"</span><span class="p">:</span> <span class="mi">5</span><span class="p">}</span>
@@ -106,7 +124,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"missing=</span><span class="si">{</span><span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'delta'</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"size=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"keys="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="p">)))</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>found=5
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Start <code>counts</code> with <code>beta: 2</code> and <code>alpha: 5</code>. <code>setdefault("alpha", 99)</code> returns the stored <code>5</code>.</li>
+<li>Assign <code>7</code> to <code>counts["gamma"]</code>. The insertion-order keys are now <code>beta</code>, <code>alpha</code>, <code>gamma</code>.</li>
+<li>The <code>alpha</code> subscript and <code>get('delta', -1)</code> produce <code>found=5</code> and <code>missing=-1</code>. The fallback probe leaves the dictionary with three keys.</li>
+<li>Print <code>size=3</code> from <code>len(counts)</code>.</li>
+<li>Sort the keys lexicographically and join them to print <code>keys=alpha,beta,gamma</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>found=5
 missing=-1
 size=3
 keys=alpha,beta,gamma

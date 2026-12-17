@@ -37,7 +37,7 @@
 <p>A binary heap guarantees parent–child order. It exposes the extremum in constant time and has logarithmic insertion and removal. Building from an existing array with <code>heapq.heapify</code> or <code>std::make_heap</code> is linear. Heap storage order alone gives no sorted iterator. Python <code>heapq</code> builds a min heap on a list. Use <code>heap[0]</code> to inspect and <code>heappop</code> to remove. <code>heappushpop</code> returns the smaller of the new item and the old minimum, with heap size unchanged when the heap was nonempty. <code>heapreplace</code> pops the previous minimum then inserts the new item, and raises on an empty heap. <code>nsmallest</code> and <code>nlargest</code> extract a limited number of extrema. <code>heapq.merge</code> lazily merges already sorted inputs. <a href="https://docs.python.org/3.10/library/heapq.html">Python heapq</a>, <a href="https://eel.is/c++draft/alg.heap.operations">C++ heap operations</a></p>
 <p>In C++, <code>priority_queue&lt;T&gt;</code> uses <code>less</code> by default, so <code>top</code> is the greatest element. Use <code>greater&lt;T&gt;</code> for a min heap with comparable entries. For ties, compare tuples such as <code>(priority, arrival_index, item)</code>. The serial resolves every tie before payload comparison, even when payloads lack a natural order. A comparator must implement strict weak ordering. If a queued priority changes, push a fresh entry and skip stale ones on pop, or use an indexed priority queue that supports updating keys.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Stacks, queues and priority heaps languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Stacks, queues and priority heaps languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/library_queues_heaps.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;functional&gt;</span>
@@ -72,7 +72,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Push <code>4</code>, then <code>9</code>, into both the stack and queue. The stack top is <code>9</code> and the queue front is <code>4</code>.</li>
+<li>Enqueue <code>(2, 0, "station")</code>, <code>(1, 1, "mall")</code> and <code>(1, 2, "shop")</code>. The <code>greater</code> comparator places the lexicographically smallest tuple at the top.</li>
+<li>Inspect the stack top and queue front to print <code>last_in=9</code> and <code>first_in=4</code>. Both data structures keep their entries.</li>
+<li>Pop tuple <code>(1, 1, "mall")</code> first. Its priority <code>1</code> precedes <code>2</code>, and its arrival index <code>1</code> breaks the tie with <code>shop</code> at index <code>2</code>.</li>
+<li>Pop <code>shop</code> and then <code>station</code>. Printing each tuple's name in that order gives <code>priority_order=mall,shop,station</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/library_queues_heaps.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
@@ -85,7 +91,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"last_in=</span><span class="si">{</span><span class="n">lifo</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"first_in=</span><span class="si">{</span><span class="n">fifo</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"priority_order="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">heappop</span><span class="p">(</span><span class="n">jobs</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">))))</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Initialize <code>lifo = [4, 9]</code> and <code>fifo = deque([4, 9])</code>. Heapify the three task tuples, comparing priority before arrival index.</li>
+<li><code>lifo.pop()</code> removes the last element <code>9</code> and prints <code>last_in=9</code>. The stack now contains <code>[4]</code>.</li>
+<li><code>fifo.popleft()</code> removes the first element <code>4</code> and prints <code>first_in=4</code>. The deque now contains <code>[9]</code>.</li>
+<li>The generator starts with <code>range(len(jobs))</code> of length three. It pops <code>mall</code> first, then <code>shop</code> because both have priority <code>1</code> and their indices are <code>1</code> and <code>2</code>.</li>
+<li>The third pop yields <code>station</code> at priority <code>2</code>. Joining the three names prints <code>priority_order=mall,shop,station</code> and leaves the heap empty.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/library_queues_heaps.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;functional&gt;</span>
@@ -120,7 +132,13 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Push <code>4</code>, then <code>9</code>, into both the stack and queue. The stack top is <code>9</code> and the queue front is <code>4</code>.</li>
+<li>Enqueue <code>(2, 0, "station")</code>, <code>(1, 1, "mall")</code> and <code>(1, 2, "shop")</code>. The <code>greater</code> comparator places the lexicographically smallest tuple at the top.</li>
+<li>Inspect the stack top and queue front to print <code>last_in=9</code> and <code>first_in=4</code>. Both data structures keep their entries.</li>
+<li>Pop tuple <code>(1, 1, "mall")</code> first. Its priority <code>1</code> precedes <code>2</code>, and its arrival index <code>1</code> breaks the tie with <code>shop</code> at index <code>2</code>.</li>
+<li>Pop <code>shop</code> and then <code>station</code>. Printing each tuple's name in that order gives <code>priority_order=mall,shop,station</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/library_queues_heaps.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
@@ -133,7 +151,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"last_in=</span><span class="si">{</span><span class="n">lifo</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"first_in=</span><span class="si">{</span><span class="n">fifo</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"priority_order="</span> <span class="o">+</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">heappop</span><span class="p">(</span><span class="n">jobs</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">))))</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>last_in=9
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Initialize <code>lifo = [4, 9]</code> and <code>fifo = deque([4, 9])</code>. Heapify the three task tuples, comparing priority before arrival index.</li>
+<li><code>lifo.pop()</code> removes the last element <code>9</code> and prints <code>last_in=9</code>. The stack now contains <code>[4]</code>.</li>
+<li><code>fifo.popleft()</code> removes the first element <code>4</code> and prints <code>first_in=4</code>. The deque now contains <code>[9]</code>.</li>
+<li>The generator starts with <code>range(len(jobs))</code> of length three. It pops <code>mall</code> first, then <code>shop</code> because both have priority <code>1</code> and their indices are <code>1</code> and <code>2</code>.</li>
+<li>The third pop yields <code>station</code> at priority <code>2</code>. Joining the three names prints <code>priority_order=mall,shop,station</code> and leaves the heap empty.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>last_in=9
 first_in=4
 priority_order=mall,shop,station
 </code></pre></div></div>

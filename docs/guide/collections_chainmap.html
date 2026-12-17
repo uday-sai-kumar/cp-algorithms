@@ -37,7 +37,7 @@
 <p>Assignment, deletion, <code>clear</code>, <code>pop</code> and <code>popitem</code> operate on the first mapping. If a key exists only in a deeper layer, deletion through the chain raises <code>KeyError</code>. Deleting an override reveals the inherited value. <code>new_child()</code> returns a chain with a new first mapping. Supply a mapping explicitly to use it as that child layer. <code>.parents</code> returns a chain that omits the first mapping. These operations reuse lower layers, allowing updated defaults to remain visible. Union operators are available from Python 3.9. Materialize <code>dict(chain)</code> for a separate mapping of the current effective keys and values. Referenced values are still shared.</p>
 <p>Python's regular dictionaries can also merge layers with <code>defaults | overrides</code>, which eagerly creates a merged dictionary. C++ can recreate live lookup with an ordered sequence of references to maps, probing each using <code>find</code>. Check the number of layers when performance matters. For very frequent reads with infrequent changes, a deliberate flattened snapshot minimizes per-read work. <a href="https://docs.python.org/3.10/library/stdtypes.html#mapping-types-dict">Python dictionary operators</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="ChainMap and layered lookup languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="ChainMap and layered lookup languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/collections_chainmap.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;functional&gt;</span>
@@ -69,7 +69,13 @@
 <span class="w">    </span><span class="n">overrides</span><span class="p">.</span><span class="n">erase</span><span class="p">(</span><span class="s">"theme"</span><span class="p">);</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"fallback="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">lookup</span><span class="p">({</span><span class="n">overrides</span><span class="p">,</span><span class="w"> </span><span class="n">defaults</span><span class="p">},</span><span class="w"> </span><span class="s">"theme"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Place <code>theme: light</code> in <code>defaults</code> and leave <code>overrides</code> empty. Looking up <code>theme</code> with the order <code>[overrides, defaults]</code> reaches the second map and prints <code>inherited=light</code>.</li>
+<li>Set <code>theme: dark</code> in <code>overrides</code>. The same lookup now succeeds in the first map and prints <code>overridden=dark</code>.</li>
+<li>Search <code>[child, overrides, defaults]</code> with <code>theme: night</code> in <code>child</code>. The first map supplies <code>scoped=night</code>.</li>
+<li>Search <code>[overrides, defaults]</code> again without using the child layer. The first map supplies <code>parent=dark</code>.</li>
+<li>Erase <code>theme</code> from <code>overrides</code>. The lookup reaches <code>defaults</code> again and prints <code>fallback=light</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/collections_chainmap.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChainMap</span>
@@ -84,7 +90,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"parent=</span><span class="si">{</span><span class="n">child</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="s1">'theme'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="k">del</span> <span class="n">config</span><span class="p">[</span><span class="s2">"theme"</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fallback=</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">'theme'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Build <code>ChainMap({}, {"theme": "light"})</code>. Its empty first mapping misses, so the default layer supplies <code>inherited=light</code>.</li>
+<li>Assign <code>config['theme'] = 'dark'</code>, which writes only to the first mapping. Reading that override prints <code>overridden=dark</code>.</li>
+<li><code>new_child</code> inserts <code>{"theme": "night"}</code> as a new first lookup layer. Reading through the child prints <code>scoped=night</code>.</li>
+<li><code>child.parents</code> skips the <code>night</code> layer and searches the original override first, printing <code>parent=dark</code>.</li>
+<li>Delete <code>theme</code> through <code>config</code> to remove the override. The original default is still present, so print <code>fallback=light</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/collections_chainmap.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;functional&gt;</span>
@@ -116,7 +128,13 @@
 <span class="w">    </span><span class="n">overrides</span><span class="p">.</span><span class="n">erase</span><span class="p">(</span><span class="s">"theme"</span><span class="p">);</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"fallback="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">lookup</span><span class="p">({</span><span class="n">overrides</span><span class="p">,</span><span class="w"> </span><span class="n">defaults</span><span class="p">},</span><span class="w"> </span><span class="s">"theme"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Place <code>theme: light</code> in <code>defaults</code> and leave <code>overrides</code> empty. Looking up <code>theme</code> with the order <code>[overrides, defaults]</code> reaches the second map and prints <code>inherited=light</code>.</li>
+<li>Set <code>theme: dark</code> in <code>overrides</code>. The same lookup now succeeds in the first map and prints <code>overridden=dark</code>.</li>
+<li>Search <code>[child, overrides, defaults]</code> with <code>theme: night</code> in <code>child</code>. The first map supplies <code>scoped=night</code>.</li>
+<li>Search <code>[overrides, defaults]</code> again without using the child layer. The first map supplies <code>parent=dark</code>.</li>
+<li>Erase <code>theme</code> from <code>overrides</code>. The lookup reaches <code>defaults</code> again and prints <code>fallback=light</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/collections_chainmap.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChainMap</span>
@@ -131,7 +149,13 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"parent=</span><span class="si">{</span><span class="n">child</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="s1">'theme'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="k">del</span> <span class="n">config</span><span class="p">[</span><span class="s2">"theme"</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fallback=</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">'theme'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>inherited=light
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Build <code>ChainMap({}, {"theme": "light"})</code>. Its empty first mapping misses, so the default layer supplies <code>inherited=light</code>.</li>
+<li>Assign <code>config['theme'] = 'dark'</code>, which writes only to the first mapping. Reading that override prints <code>overridden=dark</code>.</li>
+<li><code>new_child</code> inserts <code>{"theme": "night"}</code> as a new first lookup layer. Reading through the child prints <code>scoped=night</code>.</li>
+<li><code>child.parents</code> skips the <code>night</code> layer and searches the original override first, printing <code>parent=dark</code>.</li>
+<li>Delete <code>theme</code> through <code>config</code> to remove the override. The original default is still present, so print <code>fallback=light</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>inherited=light
 overridden=dark
 scoped=night
 parent=dark

@@ -75,7 +75,7 @@ python3<span class="w"> </span>-m<span class="w"> </span>cProfile<span class="w"
 </table>
 <p>C++ sanitizers add instrumented checks and overhead. For a debug run on compatible compilers, <code>-g -O1 -fsanitize=address,undefined</code> is a common configuration. Python <code>tracemalloc</code> records Python allocation sites and lets you compare snapshots. Native allocations and total process use may need system instrumentation. See <a href="dates_and_time.html">Clocks and durations</a> for the measurement code and <a href="memory_and_runtime.html">Memory and the runtime</a> for allocation models. <a href="https://docs.python.org/3/library/timeit.html">Python timeit</a> · <a href="https://docs.python.org/3/library/profile.html">Python profiling</a></p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Complexity, benchmarking, and profiling languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Complexity, benchmarking, and profiling languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/profiling.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -92,7 +92,12 @@ python3<span class="w"> </span>-m<span class="w"> </span>cProfile<span class="w"
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"linear="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">linear</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">quadratic="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">quadratic</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Set <code>n = 100</code> and initialize <code>linear</code> and <code>quadratic</code> to zero. The counters measure iterations of the two loop bodies in source code.</li>
+<li>For <code>i = 0</code>, increment <code>linear</code> to 1. The inner loop runs from <code>j = 1</code> through <code>99</code>, so <code>quadratic</code> becomes 99.</li>
+<li>For <code>i = 1</code>, increment <code>linear</code> to 2 and run <code>j = 2</code> through <code>99</code>. The inner loop adds 98, bringing <code>quadratic</code> to 197. Each later outer iteration starts the inner loop one position further to the right.</li>
+<li>At <code>i = 99</code>, the inner body runs zero times. The outer body has run 100 times, and the inner body has run <code>99 + 98 + ... + 1 + 0 = 4950</code> times. The two printed lines are <code>linear=100</code> and <code>quadratic=4950</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/profiling.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
@@ -105,7 +110,12 @@ python3<span class="w"> </span>-m<span class="w"> </span>cProfile<span class="w"
             <span class="n">quadratic</span> <span class="o">+=</span> <span class="mi">1</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"linear=</span><span class="si">{</span><span class="n">linear</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"quadratic=</span><span class="si">{</span><span class="n">quadratic</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>range(n)</code> produces the outer indices 0 through 99. The <code>linear</code> counter increases once per index.</li>
+<li>At <code>i = 0</code>, <code>range(i + 1, n)</code> runs from 1 through 99. The underscore is an unused loop variable because the code counts visits, bringing the counters to <code>(1, 99)</code>.</li>
+<li>At <code>i = 1</code> the inner range starts at 2 and adds 98 visits. The counters reach <code>(2, 197)</code>. For every <code>i</code>, the inner range contains exactly <code>99 - i</code> indices.</li>
+<li>The last range, <code>range(100, 100)</code>, is empty. Summing the counts gives 4950 inner visits and 100 outer visits, so the f-strings print <code>linear=100</code> and <code>quadratic=4950</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/profiling.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -122,7 +132,12 @@ python3<span class="w"> </span>-m<span class="w"> </span>cProfile<span class="w"
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"linear="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">linear</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">quadratic="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">quadratic</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>Set <code>n = 100</code> and initialize <code>linear</code> and <code>quadratic</code> to zero. The counters measure iterations of the two loop bodies in source code.</li>
+<li>For <code>i = 0</code>, increment <code>linear</code> to 1. The inner loop runs from <code>j = 1</code> through <code>99</code>, so <code>quadratic</code> becomes 99.</li>
+<li>For <code>i = 1</code>, increment <code>linear</code> to 2 and run <code>j = 2</code> through <code>99</code>. The inner loop adds 98, bringing <code>quadratic</code> to 197. Each later outer iteration starts the inner loop one position further to the right.</li>
+<li>At <code>i = 99</code>, the inner body runs zero times. The outer body has run 100 times, and the inner body has run <code>99 + 98 + ... + 1 + 0 = 4950</code> times. The two printed lines are <code>linear=100</code> and <code>quadratic=4950</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/profiling.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
@@ -135,7 +150,12 @@ python3<span class="w"> </span>-m<span class="w"> </span>cProfile<span class="w"
             <span class="n">quadratic</span> <span class="o">+=</span> <span class="mi">1</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"linear=</span><span class="si">{</span><span class="n">linear</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"quadratic=</span><span class="si">{</span><span class="n">quadratic</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>linear=100
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>range(n)</code> produces the outer indices 0 through 99. The <code>linear</code> counter increases once per index.</li>
+<li>At <code>i = 0</code>, <code>range(i + 1, n)</code> runs from 1 through 99. The underscore is an unused loop variable because the code counts visits, bringing the counters to <code>(1, 99)</code>.</li>
+<li>At <code>i = 1</code> the inner range starts at 2 and adds 98 visits. The counters reach <code>(2, 197)</code>. For every <code>i</code>, the inner range contains exactly <code>99 - i</code> indices.</li>
+<li>The last range, <code>range(100, 100)</code>, is empty. Summing the counts gives 4950 inner visits and 100 outer visits, so the f-strings print <code>linear=100</code> and <code>quadratic=4950</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>linear=100
 quadratic=4950
 </code></pre></div></div>
 

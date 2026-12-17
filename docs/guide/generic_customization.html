@@ -39,7 +39,7 @@
 <p>This wrapper counts attempts and prints before calling the underlying function. If the callback raises an exception, the count still advances. Moving the update after a successful call would count completions. Choose the behavior the application needs and make the state’s lifetime clear.</p>
 <p>A C++ template gives callers a concrete closure type and can avoid runtime indirection. <code>std::function</code> can store different copyable callable targets under one fixed signature. C++23 <code>std::move_only_function</code> supports move-only callable targets in implementations that provide it. Python stores the callable reference directly and calls it dynamically.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Callable customization and decorators languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Callable customization and decorators languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_customization.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;functional&gt;</span>
@@ -62,7 +62,13 @@
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scale</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"results "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>count_calls</code> deduces the multiplier lambda's closure type for <code>Function</code> and receives the lambda by value.</li>
+<li>The returned mutable lambda stores the moved callable and its own <code>calls = 0</code>. <code>main</code> binds it to <code>scale</code>.</li>
+<li>Calling <code>scale(3, 4)</code> increments the counter to 1 and prints <code>call 1</code>. <code>std::invoke</code> forwards the arguments to the multiplier, which returns <code>12</code> into <code>first</code>.</li>
+<li>Calling <code>scale(2, 5)</code> uses the same closure, so it prints <code>call 2</code>. The multiplier returns <code>10</code> into <code>second</code>.</li>
+<li>After both calls finish, <code>main</code> prints <code>results 12 10</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_customization.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
@@ -99,7 +105,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Defining <code>scale</code> passes the original function to <code>count_calls</code>. This call initializes the enclosed <code>calls</code> counter to zero.</li>
+<li><code>@wraps(function)</code> copies metadata to the wrapper. <code>count_calls</code> returns that wrapper and Python binds it to <code>scale</code>. Its <code>ParamSpec</code> annotations describe the forwarded arguments for static checking.</li>
+<li><code>scale(3, 4)</code> increments the nonlocal counter to 1, prints <code>call 1</code>, then invokes the original with both positional arguments. The return value is 12.</li>
+<li><code>scale(2, factor=5)</code> increments the same counter to 2 and prints <code>call 2</code>. The wrapper forwards <code>2</code> as a positional argument and <code>factor=5</code> as a keyword, returning 10.</li>
+<li><code>main</code> prints both saved return values as <code>results 12 10</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_customization.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;functional&gt;</span>
@@ -122,7 +134,13 @@
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scale</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"results "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>count_calls</code> deduces the multiplier lambda's closure type for <code>Function</code> and receives the lambda by value.</li>
+<li>The returned mutable lambda stores the moved callable and its own <code>calls = 0</code>. <code>main</code> binds it to <code>scale</code>.</li>
+<li>Calling <code>scale(3, 4)</code> increments the counter to 1 and prints <code>call 1</code>. <code>std::invoke</code> forwards the arguments to the multiplier, which returns <code>12</code> into <code>first</code>.</li>
+<li>Calling <code>scale(2, 5)</code> uses the same closure, so it prints <code>call 2</code>. The multiplier returns <code>10</code> into <code>second</code>.</li>
+<li>After both calls finish, <code>main</code> prints <code>results 12 10</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_customization.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
@@ -159,7 +177,13 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>call 1
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>Defining <code>scale</code> passes the original function to <code>count_calls</code>. This call initializes the enclosed <code>calls</code> counter to zero.</li>
+<li><code>@wraps(function)</code> copies metadata to the wrapper. <code>count_calls</code> returns that wrapper and Python binds it to <code>scale</code>. Its <code>ParamSpec</code> annotations describe the forwarded arguments for static checking.</li>
+<li><code>scale(3, 4)</code> increments the nonlocal counter to 1, prints <code>call 1</code>, then invokes the original with both positional arguments. The return value is 12.</li>
+<li><code>scale(2, factor=5)</code> increments the same counter to 2 and prints <code>call 2</code>. The wrapper forwards <code>2</code> as a positional argument and <code>factor=5</code> as a keyword, returning 10.</li>
+<li><code>main</code> prints both saved return values as <code>results 12 10</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>call 1
 call 2
 results 12 10
 </code></pre></div></div>

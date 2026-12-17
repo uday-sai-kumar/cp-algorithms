@@ -39,7 +39,7 @@
 <p>The C++ function takes <code>const Notice&amp;</code> so it can refer to the original derived object. Replacing that parameter with a <code>Notice</code> value copies only the base subobject. This is slicing, and the copied concrete base then renders the ordinary message. Use an owning pointer when the caller transfers ownership or needs to store heterogeneous derived objects for later use. <a href="oop_polymorphism.html">Dispatch and composition</a></p>
 <p>Python names refer to whole objects, so binding an urgent notice to a parameter annotated <code>Notice</code> preserves its concrete type. A different method signature can still break existing callers at runtime. Type checking and tests catch broken contracts.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Inheritance and overrides languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Inheritance and overrides languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_inheritance.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -76,7 +76,12 @@
 <span class="w">    </span><span class="n">print_notice</span><span class="p">(</span><span class="n">ordinary</span><span class="p">);</span>
 <span class="w">    </span><span class="n">print_notice</span><span class="p">(</span><span class="n">urgent</span><span class="p">);</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>ordinary</code> is constructed as a <code>Notice</code> whose private string is <code>Door open</code>. <code>urgent</code> is an <code>UrgentNotice</code> whose initializer passes the same text to its <code>Notice</code> base.</li>
+<li>The first <code>print_notice</code> binds <code>const Notice&amp;</code> to <code>ordinary</code>. The virtual call resolves to <code>Notice::render()</code> and prints <code>Door open</code>.</li>
+<li>The second <code>print_notice</code> binds the same reference type to the base subobject of <code>urgent</code>. The complete object is still an <code>UrgentNotice</code>, so the virtual call selects its override.</li>
+<li>Inside the override, the qualified <code>Notice::render()</code> call supplies <code>Door open</code>. The override prepends <code>URGENT</code> and <code>print_notice</code> prints <code>URGENT Door open</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_inheritance.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="k">class</span><span class="w"> </span><span class="nc">Notice</span><span class="p">:</span>
@@ -103,7 +108,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Notice("Door open")</code> stores the string in <code>_text</code>. <code>print_notice</code> calls that object's <code>render()</code> and prints <code>Door open</code>.</li>
+<li><code>UrgentNotice("Door open")</code> uses the inherited <code>Notice.__init__</code>. The same field is initialized on the new urgent instance.</li>
+<li>For the urgent instance, method lookup finds <code>UrgentNotice.render</code>. Its <code>super().render()</code> reaches <code>Notice.render</code> through the method resolution order and reads the instance's <code>_text</code>.</li>
+<li>The override adds <code>URGENT</code> to that result. The second call to <code>print_notice</code> prints <code>URGENT Door open</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/oop_inheritance.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -140,7 +150,12 @@
 <span class="w">    </span><span class="n">print_notice</span><span class="p">(</span><span class="n">ordinary</span><span class="p">);</span>
 <span class="w">    </span><span class="n">print_notice</span><span class="p">(</span><span class="n">urgent</span><span class="p">);</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>ordinary</code> is constructed as a <code>Notice</code> whose private string is <code>Door open</code>. <code>urgent</code> is an <code>UrgentNotice</code> whose initializer passes the same text to its <code>Notice</code> base.</li>
+<li>The first <code>print_notice</code> binds <code>const Notice&amp;</code> to <code>ordinary</code>. The virtual call resolves to <code>Notice::render()</code> and prints <code>Door open</code>.</li>
+<li>The second <code>print_notice</code> binds the same reference type to the base subobject of <code>urgent</code>. The complete object is still an <code>UrgentNotice</code>, so the virtual call selects its override.</li>
+<li>Inside the override, the qualified <code>Notice::render()</code> call supplies <code>Door open</code>. The override prepends <code>URGENT</code> and <code>print_notice</code> prints <code>URGENT Door open</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/oop_inheritance.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="k">class</span><span class="w"> </span><span class="nc">Notice</span><span class="p">:</span>
@@ -167,7 +182,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Door open
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Notice("Door open")</code> stores the string in <code>_text</code>. <code>print_notice</code> calls that object's <code>render()</code> and prints <code>Door open</code>.</li>
+<li><code>UrgentNotice("Door open")</code> uses the inherited <code>Notice.__init__</code>. The same field is initialized on the new urgent instance.</li>
+<li>For the urgent instance, method lookup finds <code>UrgentNotice.render</code>. Its <code>super().render()</code> reaches <code>Notice.render</code> through the method resolution order and reads the instance's <code>_text</code>.</li>
+<li>The override adds <code>URGENT</code> to that result. The second call to <code>print_notice</code> prints <code>URGENT Door open</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>Door open
 URGENT Door open
 </code></pre></div></div>
 

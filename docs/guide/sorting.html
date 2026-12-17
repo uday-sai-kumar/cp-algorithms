@@ -38,7 +38,7 @@
 <p>On an ascending list of keys, the first key greater than or equal to a target is the <strong>lower bound</strong>. In the sample, score 7 begins after score 5. C++ <code>lower_bound</code> returns an iterator. Python <code>bisect_left</code> returns an insertion index. Examine the result before assuming the key exists. An end iterator or an index equal to the length means there is no key at the boundary. A boundary at a larger score means the target is absent even though insertion has a valid position.</p>
 <p>Both passes must use compatible ordering. After sorting records by name, a binary search by score is unsupported unless score keys happen to form the required sorted sequence. When <code>bisect_left</code> receives a key function, it applies that function to the records. Supply the target as the key value itself, here the integer 7. <a href="https://docs.python.org/3.10/library/bisect.html#bisect.bisect_left">Python bisect reference</a>, <a href="../reference/num_methods/binary_search.html">Binary search</a>.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Sort records and search a boundary languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Sort records and search a boundary languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/sorting.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -62,7 +62,12 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">score</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The vector starts with <code>(7, "maya")</code>, <code>(5, "ana")</code>, and <code>(7, "dev")</code> in that order.</li>
+<li>The projection <code>&amp;Result::score</code> selects the integer key. Stable sort moves <code>ana</code> to the front and keeps <code>maya</code> ahead of <code>dev</code> among the equal scores of <code>7</code>.</li>
+<li><code>lower_bound</code> returns an iterator to the first projected score at least <code>7</code>. It points at the record for <code>maya</code>, so printing its name writes <code>maya</code>.</li>
+<li>The range-based loop uses the structured binding <code>[score, name]</code> to read each record. Printing the name first and the score second produces <code>ana 5</code>, <code>maya 7</code>, and <code>dev 7</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/sorting.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_left</span>
@@ -80,7 +85,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The list begins as <code>[(7, "maya"), (5, "ana"), (7, "dev")]</code>. <code>itemgetter(0)</code> takes the score from each tuple.</li>
+<li><code>entries.sort(key=itemgetter(0))</code> sorts by score in place. Stability keeps the two score-<code>7</code> records in their original relative order, so the list becomes <code>[(5, "ana"), (7, "maya"), (7, "dev")]</code>.</li>
+<li><code>bisect_left</code> searches those keys for the first position at least <code>7</code>. The insertion index is <code>1</code>, and <code>entries[1][1]</code> is <code>"maya"</code>, which is printed first.</li>
+<li>Each iteration unpacks a tuple into <code>score</code> and <code>name</code>. The remaining lines are <code>ana 5</code>, <code>maya 7</code>, and <code>dev 7</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/sorting.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
@@ -104,7 +114,12 @@
 <span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">score</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The vector starts with <code>(7, "maya")</code>, <code>(5, "ana")</code>, and <code>(7, "dev")</code> in that order.</li>
+<li>The projection <code>&amp;Result::score</code> selects the integer key. Stable sort moves <code>ana</code> to the front and keeps <code>maya</code> ahead of <code>dev</code> among the equal scores of <code>7</code>.</li>
+<li><code>lower_bound</code> returns an iterator to the first projected score at least <code>7</code>. It points at the record for <code>maya</code>, so printing its name writes <code>maya</code>.</li>
+<li>The range-based loop uses the structured binding <code>[score, name]</code> to read each record. Printing the name first and the score second produces <code>ana 5</code>, <code>maya 7</code>, and <code>dev 7</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/sorting.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_left</span>
@@ -122,7 +137,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>maya
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>The list begins as <code>[(7, "maya"), (5, "ana"), (7, "dev")]</code>. <code>itemgetter(0)</code> takes the score from each tuple.</li>
+<li><code>entries.sort(key=itemgetter(0))</code> sorts by score in place. Stability keeps the two score-<code>7</code> records in their original relative order, so the list becomes <code>[(5, "ana"), (7, "maya"), (7, "dev")]</code>.</li>
+<li><code>bisect_left</code> searches those keys for the first position at least <code>7</code>. The insertion index is <code>1</code>, and <code>entries[1][1]</code> is <code>"maya"</code>, which is printed first.</li>
+<li>Each iteration unpacks a tuple into <code>score</code> and <code>name</code>. The remaining lines are <code>ana 5</code>, <code>maya 7</code>, and <code>dev 7</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>maya
 ana 5
 maya 7
 dev 7

@@ -39,7 +39,7 @@
 <p>The C++ sample caps the size at 65,536 so every stored square fits in 32 unsigned bits. Both table constructions perform O(N) work and store O(N) integers. With the required constant expression, the C++ compiler pays the construction cost at build time. Large lookup tables can increase build time and binary size. Compute a value directly for sparse queries or choose runtime construction when size depends on input.</p>
 <p>The program also performs a lookup using <code>query</code>, an ordinary C++ variable. Compile-time construction and runtime indexing coexist. <code>at</code> checks the index bounds.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Constant evaluation and compile-time tables languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Constant evaluation and compile-time tables languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_constexpr.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -68,7 +68,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"table[4]="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">position</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"table[5]="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>squares&lt;6&gt;()</code> instantiates with <code>N = 6</code>, which passes the size assertion. The <code>constexpr</code> variable requires the array to be initialized during constant evaluation.</li>
+<li>The loop assigns the square of each index from 0 through 5. The resulting <code>std::array&lt;std::uint32_t, 6&gt;</code> holds <code>[0, 1, 4, 9, 16, 25]</code>.</li>
+<li>The immediate call <code>one_based(3)</code> gives <code>position = 4</code> at compile time. The next <code>static_assert</code> verifies that <code>table[4]</code> is 16.</li>
+<li><code>query</code> is an ordinary variable initialized to 5. <code>table.at(query)</code> checks the index and selects 25. The two lines are <code>table[4]=16</code> and <code>table[5]=25</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_constexpr.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Final</span>
@@ -91,7 +96,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>When the module executes, <code>TABLE: Final = squares(6)</code> calls <code>squares</code>. <code>Final</code> describes the binding to a type checker.</li>
+<li><code>range(6)</code> supplies indices 0 through 5. The tuple consumes their squares in order, giving <code>TABLE = (0, 1, 4, 9, 16, 25)</code>.</li>
+<li>In <code>main</code>, the expression <code>3 + 1</code> sets <code>position</code> to 4 and the assertion checks that <code>TABLE[4]</code> equals 16.</li>
+<li>Setting <code>query = 5</code> selects <code>TABLE[5] = 25</code>. The program prints <code>table[4]=16</code> and <code>table[5]=25</code> in order.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_constexpr.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;array&gt;</span>
@@ -120,7 +130,12 @@
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"table[4]="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">position</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span>
 <span class="w">              </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"table[5]="</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li><code>squares&lt;6&gt;()</code> instantiates with <code>N = 6</code>, which passes the size assertion. The <code>constexpr</code> variable requires the array to be initialized during constant evaluation.</li>
+<li>The loop assigns the square of each index from 0 through 5. The resulting <code>std::array&lt;std::uint32_t, 6&gt;</code> holds <code>[0, 1, 4, 9, 16, 25]</code>.</li>
+<li>The immediate call <code>one_based(3)</code> gives <code>position = 4</code> at compile time. The next <code>static_assert</code> verifies that <code>table[4]</code> is 16.</li>
+<li><code>query</code> is an ordinary variable initialized to 5. <code>table.at(query)</code> checks the index and selects 25. The two lines are <code>table[4]=16</code> and <code>table[5]=25</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_constexpr.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Final</span>
@@ -143,7 +158,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>table[4]=16
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li>When the module executes, <code>TABLE: Final = squares(6)</code> calls <code>squares</code>. <code>Final</code> describes the binding to a type checker.</li>
+<li><code>range(6)</code> supplies indices 0 through 5. The tuple consumes their squares in order, giving <code>TABLE = (0, 1, 4, 9, 16, 25)</code>.</li>
+<li>In <code>main</code>, the expression <code>3 + 1</code> sets <code>position</code> to 4 and the assertion checks that <code>TABLE[4]</code> equals 16.</li>
+<li>Setting <code>query = 5</code> selects <code>TABLE[5] = 25</code>. The program prints <code>table[4]=16</code> and <code>table[5]=25</code> in order.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>table[4]=16
 table[5]=25
 </code></pre></div></div>
 

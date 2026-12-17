@@ -49,7 +49,7 @@
 </code></pre></div>
 <p>This return type is well formed when <code>item.label()</code> can initialize a <code>std::string</code>. For new code, a named concept can express that requirement and explain a rejection at the call site. Use <code>if constexpr</code> to choose an implementation inside an already selected candidate. For example, <code>if constexpr (std::is_integral_v&lt;T&gt;)</code> can pick an integer path in a function template. It serves a different phase from an overload constraint.</p>
 <h2 id="example">Runnable example</h2>
-<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Concepts, protocols and structural interfaces languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><section class="code-panel">
+<div class="guide-example"><div class="code-tabs" data-code-tabs data-code-compare><div class="code-tab-list" role="tablist" aria-label="Concepts, protocols and structural interfaces languages" hidden><button type="button" role="tab" id="cpp-tab" aria-controls="cpp">C++23</button><button type="button" role="tab" id="python-tab" aria-controls="python">Python</button><button type="button" role="tab" id="compare-tab" aria-controls="compare">Compare</button></div><div class="code-language" id="cpp"><a class="code-dry-run-link" href="#cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_constraints.cpp">View source</a>
 <button type="button" data-copy="cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;concepts&gt;</span>
@@ -79,7 +79,12 @@
 <span class="w">    </span><span class="k">static_assert</span><span class="p">(</span><span class="o">!</span><span class="n">Labelled</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">);</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">describe</span><span class="p">(</span><span class="n">Parcel</span><span class="p">{})</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">describe</span><span class="p">(</span><span class="n">Invoice</span><span class="p">{</span><span class="mi">8</span><span class="p">})</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="code-language" id="python"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="cpp-dry-run" aria-labelledby="cpp-dry-run-title"><h3 id="cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The compile-time assertions verify that <code>Parcel</code> and <code>Invoice</code> satisfy <code>Labelled</code> because each has a const-callable <code>label()</code> returning exactly <code>std::string</code>. <code>int</code> fails the requirement.</li>
+<li><code>describe(Parcel{})</code> deduces the constrained argument type <code>Parcel</code> and binds the temporary to the function's const reference.</li>
+<li>The parcel label returns <code>parcel</code> at runtime. <code>describe</code> adds brackets, so the first line is <code>[parcel]</code>.</li>
+<li><code>Invoice{8}</code> initializes <code>number</code> to 8. The <code>Invoice</code> instantiation of <code>describe</code> calls its label method to obtain <code>invoice 8</code>, then wraps it and prints <code>[invoice 8]</code>.</li>
+</ol></section></div><div class="code-language" id="python"><a class="code-dry-run-link" href="#python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_constraints.py">View source</a>
 <button type="button" data-copy="python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Protocol</span>
@@ -114,7 +119,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="python-dry-run" aria-labelledby="python-dry-run-title"><h3 id="python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Labelled</code> describes the required <code>label()</code> method for static type checking. <code>Parcel</code> and <code>Invoice</code> have the method without inheriting from the protocol.</li>
+<li><code>describe(Parcel())</code> receives the new parcel object. At runtime, <code>item.label()</code> finds <code>Parcel.label</code> and returns <code>parcel</code>.</li>
+<li><code>describe</code> adds brackets and the first call to <code>print</code> emits <code>[parcel]</code>.</li>
+<li><code>Invoice(8)</code> stores 8 as <code>_number</code>. This call to <code>describe</code> finds <code>Invoice.label</code>, wraps the returned <code>invoice 8</code> in brackets, and prints <code>[invoice 8]</code>.</li>
+</ol></section></div><div class="code-language" id="compare" hidden><div class="code-comparison"><div class="compare-column"><a class="code-dry-run-link" href="#compare-cpp-dry-run" aria-label="Jump to the C++23 dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>C++23</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/cpp/generic_constraints.cpp">View source</a>
 <button type="button" data-copy="compare-cpp-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="C++23 source"><code id="compare-cpp-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;concepts&gt;</span>
@@ -144,7 +154,12 @@
 <span class="w">    </span><span class="k">static_assert</span><span class="p">(</span><span class="o">!</span><span class="n">Labelled</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">);</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">describe</span><span class="p">(</span><span class="n">Parcel</span><span class="p">{})</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">describe</span><span class="p">(</span><span class="n">Invoice</span><span class="p">{</span><span class="mi">8</span><span class="p">})</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
 <span class="p">}</span>
-</code></pre></section></div><div class="compare-column"><section class="code-panel">
+</code></pre></section><section class="code-dry-run prose" id="compare-cpp-dry-run" aria-labelledby="compare-cpp-dry-run-title"><h3 id="compare-cpp-dry-run-title">C++23 step-by-step dry run</h3><ol>
+<li>The compile-time assertions verify that <code>Parcel</code> and <code>Invoice</code> satisfy <code>Labelled</code> because each has a const-callable <code>label()</code> returning exactly <code>std::string</code>. <code>int</code> fails the requirement.</li>
+<li><code>describe(Parcel{})</code> deduces the constrained argument type <code>Parcel</code> and binds the temporary to the function's const reference.</li>
+<li>The parcel label returns <code>parcel</code> at runtime. <code>describe</code> adds brackets, so the first line is <code>[parcel]</code>.</li>
+<li><code>Invoice{8}</code> initializes <code>number</code> to 8. The <code>Invoice</code> instantiation of <code>describe</code> calls its label method to obtain <code>invoice 8</code>, then wraps it and prints <code>[invoice 8]</code>.</li>
+</ol></section></div><div class="compare-column"><a class="code-dry-run-link" href="#compare-python-dry-run" aria-label="Jump to the Python dry run">Jump to dry run</a><section class="code-panel">
 <div class="code-header"><h3>Python</h3><a href="https://github.com/uday-sai-kumar/cp-algorithms/blob/main/guide/python/generic_constraints.py">View source</a>
 <button type="button" data-copy="compare-python-code" hidden>Copy code</button></div>
 <pre class="highlight" tabindex="0" aria-label="Python source"><code id="compare-python-code"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Protocol</span>
@@ -179,7 +194,12 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>[parcel]
+</code></pre></section><section class="code-dry-run prose" id="compare-python-dry-run" aria-labelledby="compare-python-dry-run-title"><h3 id="compare-python-dry-run-title">Python step-by-step dry run</h3><ol>
+<li><code>Labelled</code> describes the required <code>label()</code> method for static type checking. <code>Parcel</code> and <code>Invoice</code> have the method without inheriting from the protocol.</li>
+<li><code>describe(Parcel())</code> receives the new parcel object. At runtime, <code>item.label()</code> finds <code>Parcel.label</code> and returns <code>parcel</code>.</li>
+<li><code>describe</code> adds brackets and the first call to <code>print</code> emits <code>[parcel]</code>.</li>
+<li><code>Invoice(8)</code> stores 8 as <code>_number</code>. This call to <code>describe</code> finds <code>Invoice.label</code>, wraps the returned <code>invoice 8</code> in brackets, and prints <code>[invoice 8]</code>.</li>
+</ol></section></div></div></div></div><p role="status" id="copy-status"></p><div class="prose"><h3 id="output">Expected output</h3><pre><code>[parcel]
 [invoice 8]
 </code></pre></div></div>
 
