@@ -71,9 +71,10 @@ that environment to verify the generated site, run both test suites, compile
 the headers independently, and compare the example output across languages.
 Set `CXX` to select the C++ compiler.
 
-The cheat-sheet pages link to separate A4 C++23 and Python editions. To
-regenerate the PDFs from the same card data, install ReportLab in the docs
-environment and run `python tools/build_cheat_pdfs.py`.
+The cheat-sheet pages link to separate C++23 and Python PDFs and a combined A4
+edition with both languages side by side. To regenerate the separate editions
+from the card data, install ReportLab in the docs environment and run
+`python tools/build_cheat_pdfs.py`.
 
 ## Enable GitHub Pages
 

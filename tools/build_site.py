@@ -101,7 +101,11 @@ SHEET_PAGES = (
     ("cheatsheets/language", "Language cheat sheet"),
     ("cheatsheets/algorithms", "Algorithms cheat sheet"),
 )
-SHEET_PDFS = {"cheatsheets/cpp23.pdf", "cheatsheets/python.pdf"}
+SHEET_DOWNLOADS = {
+    "cpp23.pdf": "C++23 PDF",
+    "python.pdf": "Python PDF",
+    "cpp23-python.pdf": "Combined C++23 and Python PDF",
+}
 
 
 @cache
@@ -736,6 +740,8 @@ def cheat_sheet_files(topics, articles):
     algorithm_sections.sort(key=lambda section: opening.get(section["id"], 3))
     validate_sheet(language_sections, lesson_links, "lesson")
     validate_sheet(algorithm_sections, algorithm_links, "topic")
+    downloads = "\n".join(f'<a href="{filename}" download>{label}</a>'
+                          for filename, label in SHEET_DOWNLOADS.items())
     files = {}
     for (page, title), sections in zip(SHEET_PAGES, (language_sections, algorithm_sections), strict=True):
         algorithms = page.endswith("/algorithms")
@@ -761,8 +767,7 @@ def cheat_sheet_files(topics, articles):
         body = f"""<div class="sheet-hero">
 <p class="sheet-kicker">C++23 / PYTHON 3.10+</p><h1>{title}</h1><p>{summary}</p>
 <nav aria-label="Cheat sheets"><ul>{nav}</ul></nav>
-<div class="sheet-actions">{shortcut}<a href="cpp23.pdf" download>C++23 PDF</a>
-<a href="python.pdf" download>Python PDF</a>
+<div class="sheet-actions">{shortcut}{downloads}
 <button type="button" data-print-sheet hidden>Print page</button></div>
 </div>
 <div class="sheet-filter">{filters}</div>{intro}
@@ -826,8 +831,8 @@ def main():
     if args.check:
         actual = {p.relative_to(docs).as_posix() for p in docs.rglob("*")
                   if p.is_file() and p.relative_to(docs).parts[0] != "reference"}
-        # The two A4 editions are built by the separate PDF generator.
-        actual.difference_update(SHEET_PDFS)
+        # PDF downloads are published separately from the generated HTML.
+        actual.difference_update(f"cheatsheets/{filename}" for filename in SHEET_DOWNLOADS)
         changes = set(files) ^ actual
         changes.update(name for name in files.keys() & actual
                        if (docs / name).read_bytes() != files[name])
